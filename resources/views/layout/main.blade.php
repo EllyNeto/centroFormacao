@@ -12,7 +12,7 @@
     	
    <meta charset="utf-8">
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
-	<meta name="author" content="Equipe de Desenvolvimento - Centro de Formação" >
+	<meta name="author" content="Equipa de Desenvolvimento - Centro de Formação" >
 	<meta name="robots" content="noindex, nofollow" >
 	<meta name="keywords" content="centro de formação, educação, gestão escolar, admin dashboard, instituição de ensino" >
 	<meta name="description" content="Sistema de Gestão do Centro de Formação - Plataforma completa para administração de cursos, formandos, formadores e finanças institucionais" >

@@ -17,17 +17,20 @@
 						<span class="nav-text">Curso</span>
 					</a>
 					</li>
+
+					{{-- Secção Módulo de Sala de aula--}} 
+					<li>
+					<a  href="{{ route('classroom.index')}}" aria-expanded="false">
+						<i class="material-symbols-outlined">meeting_room</i>
+						<span class="nav-text">Sala</span>
+					</a>
+					</li>
+
 					{{-- Seção Módulo de Formador --}}
-					<li><a class="has-arrow " href="javascript:void(0);" aria-expanded="false">
+					<li><a href="{{ route('teacher.index')}}" aria-expanded="false">
 						<i class="material-symbols-outlined">person</i>
 						<span class="nav-text">Formador</span>
 					</a>
-					<ul aria-expanded="false">
-						{{-- Link para a listagem de formadores 
-						<li><a href="#">Listar</a></li>
-						{{-- Link para registo de novo formador 
-						<li><a href="#">Adicionar novo</a></li>
-					</ul>
 					</li>
 					{{-- Seção Módulo de Turma 
 					<li><a class="has-arrow " href="javascript:void(0);" aria-expanded="false">

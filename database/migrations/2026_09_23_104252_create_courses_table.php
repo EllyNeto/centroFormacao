@@ -21,6 +21,7 @@ class CreateCoursesTable extends Migration
             $table->boolean('status');
             $table->float('value');
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 
