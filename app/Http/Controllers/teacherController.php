@@ -72,7 +72,7 @@ class teacherController extends Controller
         $teacher = Teacher::findOrFail($id);
 
         if (class_exists(Room::class) && Schema::hasTable('rooms')) {
-            $teacher->load('rooms');
+            $teacher->load(['rooms.course', 'rooms.classroom']);
         }
 
         return view('admin.teacher.details.index', compact('teacher'));

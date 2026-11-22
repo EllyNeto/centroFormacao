@@ -113,7 +113,7 @@
 									<tbody>
 										@forelse ($rooms as $room)
 											<tr>
-												<td><strong>{{ $room->code_room ?? 'TURMA-' . $room->id }}</strong></td>
+												<td><strong>{{ $room->name ?? ($room->code_room ?? 'TURMA-' . $room->id) }}</strong></td>
 												<td>{{ $room->course->name ?? 'N/A' }}</td>
 												<td>
 													@if($room->classroom)

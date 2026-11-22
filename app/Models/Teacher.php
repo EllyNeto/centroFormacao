@@ -29,8 +29,8 @@ class Teacher extends Model
     /**
      * Turmas associadas a este formador.
      */
-    // public function rooms(): HasMany
-    // {
-    //     return $this->hasMany(Room::class);
-    // }
+    public function rooms(): HasMany
+    {
+        return $this->hasMany(Room::class);
+    }
 }

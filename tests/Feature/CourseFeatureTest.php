@@ -60,6 +60,25 @@ class CourseFeatureTest extends TestCase
         ]);
     }
 
+    public function test_can_store_a_course_without_description(): void
+    {
+        $data = [
+            'name' => 'Curso Sem Descrição',
+            'description' => null,
+            'duration' => 20,
+            'status' => 1,
+            'value' => 10000.00,
+        ];
+
+        $response = $this->post(route('course.store'), $data);
+
+        $response->assertRedirect(route('course.index'));
+        $this->assertDatabaseHas('courses', [
+            'name' => 'Curso Sem Descrição',
+            'description' => null,
+        ]);
+    }
+
     public function test_can_show_course_details(): void
     {
         $course = $this->createCourse();

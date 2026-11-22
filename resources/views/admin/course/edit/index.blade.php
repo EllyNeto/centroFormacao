@@ -108,12 +108,11 @@
 
                                 <div class="col-12 mb-3">
                                     <label for="description" class="form-label text-primary fw-semibold">
-                                        Descrição e Objectivos <span class="text-danger">*</span>
+                                        Descrição e Objectivos
                                     </label>
                                     <textarea name="description" id="description" 
                                               class="form-control @error('description') is-invalid @enderror" 
-                                              rows="5" 
-                                              required>{{ old('description', $course->description) }}</textarea>
+                                              rows="5">{{ old('description', $course->description) }}</textarea>
                                     @error('description')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror

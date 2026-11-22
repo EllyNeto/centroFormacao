@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\classroomController;
 use App\Http\Controllers\courseController;
+use App\Http\Controllers\roomController;
 use App\Http\Controllers\teacherController;
 use Illuminate\Support\Facades\Route;
 
@@ -48,14 +49,14 @@ Route::put('/formador/update/{id}', [teacherController::class, 'update'])->name(
 Route::delete('/formador/{id}', [teacherController::class, 'destroy'])->name('teacher.destroy');
 
 // Rotas de Gestão de Turmas
-// Route::get('/turma/listar', [RoomController::class, 'index'])->name('room.index');
-// Route::get('/turma/adicionar', [RoomController::class, 'create'])->name('room.create');
-// Route::post('/turma', [RoomController::class, 'store'])->name('room.store');
-// Route::get('/turma/{id}', [RoomController::class, 'show'])->name('room.show');
-// Route::get('/turma/{id}/imprimir-formandos', [RoomController::class, 'printStudents'])->name('room.printStudents');
-// Route::get('/turma/edit/{id}', [RoomController::class, 'edit'])->name('room.edit');
-// Route::put('/turma/update/{id}', [RoomController::class, 'update'])->name('room.update');
-// Route::delete('/turma/{id}', [RoomController::class, 'destroy'])->name('room.destroy');
+Route::get('/turma/listar', [roomController::class, 'index'])->name('room.index');
+Route::get('/turma/adicionar', [roomController::class, 'create'])->name('room.create');
+Route::post('/turma', [roomController::class, 'store'])->name('room.store');
+Route::get('/turma/{id}', [roomController::class, 'show'])->name('room.show');
+Route::get('/turma/{id}/imprimir-formandos', [roomController::class, 'printStudents'])->name('room.printStudents');
+Route::get('/turma/edit/{id}', [roomController::class, 'edit'])->name('room.edit');
+Route::put('/turma/update/{id}', [roomController::class, 'update'])->name('room.update');
+Route::delete('/turma/{id}', [roomController::class, 'destroy'])->name('room.destroy');
 
 // Rotas de Gestão de Formandos (Alunos)
 // Route::get('/formando/listar', [StudentController::class, 'index'])->name('student.index');
@@ -66,7 +67,7 @@ Route::delete('/formador/{id}', [teacherController::class, 'destroy'])->name('te
 // Route::put('/formando/update/{id}', [StudentController::class, 'update'])->name('student.update');
 // Route::delete('/formando/{id}', [StudentController::class, 'destroy'])->name('student.destroy');
 
-// Rotas de Gestão de Inscrições / Matrículas
+// Rotas de Gestão de Inscrições
 // Route::get('/inscricao/listar', [EnrollmentController::class, 'index'])->name('enrollment.index');
 // Route::get('/inscricao/adicionar', [EnrollmentController::class, 'create'])->name('enrollment.create');
 // Route::post('/inscricao', [EnrollmentController::class, 'store'])->name('enrollment.store');

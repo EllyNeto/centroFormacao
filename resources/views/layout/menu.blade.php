@@ -32,17 +32,11 @@
 						<span class="nav-text">Formador</span>
 					</a>
 					</li>
-					{{-- Seção Módulo de Turma 
-					<li><a class="has-arrow " href="javascript:void(0);" aria-expanded="false">
+					{{-- Seção Módulo de Turma --}}
+					<li><a href="{{ route('room.index')}}" aria-expanded="false">
 						<i class="material-symbols-outlined">groups</i>
 						<span class="nav-text">Turma</span>
 					</a>
-						<ul aria-expanded="false">
-							{{-- Link para a listagem de turmas 
-							<li><a href="#">Listar</a></li>
-							{{-- Link para criação de nova turma 
-							<li><a href="#">Adicionar novo</a></li>
-						</ul>
 					</li>
 					{{-- Seção Módulo de Estudante 
 					<li><a href="#">

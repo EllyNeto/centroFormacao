@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Classroom;
-// use App\Models\Room;
+use App\Models\Room;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -19,9 +19,9 @@ class classroomController extends Controller
     {
         $query = Classroom::query();
 
-        // if (class_exists(Room::class) && Schema::hasTable('rooms')) {
-        //     $query->withCount('rooms');
-        // }
+        if (class_exists(Room::class) && Schema::hasTable('rooms')) {
+            $query->withCount('rooms');
+        }
 
         $classrooms = $query->latest()->paginate(10);
 
@@ -60,9 +60,9 @@ class classroomController extends Controller
     {
         $classroom = Classroom::findOrFail($id);
 
-        // if (class_exists(Room::class) && Schema::hasTable('rooms')) {
-        //     $classroom->load('rooms');
-        // }
+        if (class_exists(Room::class) && Schema::hasTable('rooms')) {
+            $classroom->load(['rooms.course', 'rooms.teacher']);
+        }
 
         return view('admin.classroom.details.index', compact('classroom'));
     }
@@ -97,9 +97,9 @@ class classroomController extends Controller
 
         $classroom->update($validated);
 
-        // if ($classroom->wasChanged('capacity') && class_exists(Room::class) && Schema::hasTable('rooms')) {
-        //     $classroom->rooms()->update(['max_capacity' => $classroom->capacity]);
-        // }
+        if ($classroom->wasChanged('capacity') && class_exists(Room::class) && Schema::hasTable('rooms')) {
+            $classroom->rooms()->update(['max_capacity' => $classroom->capacity]);
+        }
 
         return redirect()->route('classroom.index')
             ->with('success', 'Sala actualizada com sucesso.');
@@ -112,9 +112,9 @@ class classroomController extends Controller
     {
         $classroom = Classroom::findOrFail($id);
 
-        // if (class_exists(Room::class) && Schema::hasTable('rooms') && $classroom->rooms()->exists()) {
-        //     $classroom->rooms()->update(['classroom_id' => null]);
-        // }
+        if (class_exists(Room::class) && Schema::hasTable('rooms') && $classroom->rooms()->exists()) {
+            $classroom->rooms()->update(['classroom_id' => null]);
+        }
 
         $classroom->delete();
 

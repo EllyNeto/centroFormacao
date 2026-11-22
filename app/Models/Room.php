@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Room extends Model
+{
+    use SoftDeletes;
+
+    protected $table = 'rooms';
+
+    protected $fillable = [
+        'name',
+        'course_id',
+        'teacher_id',
+        'classroom_id',
+        'max_capacity',
+        'status',
+        'shift',
+        'start_time',
+        'end_time',
+        'start_date',
+        'end_date',
+        'days_of_week',
+    ];
+
+    protected $casts = [
+        'max_capacity' => 'integer',
+        'start_date' => 'date',
+        'end_date' => 'date',
+        'days_of_week' => 'array',
+        'deleted_at' => 'datetime',
+    ];
+
+    /**
+     * Curso associado a esta turma.
+     */
+    public function course(): BelongsTo
+    {
+        return $this->belongsTo(Course::class);
+    }
+
+    /**
+     * Formador responsável por esta turma.
+     */
+    public function teacher(): BelongsTo
+    {
+        return $this->belongsTo(Teacher::class);
+    }
+
+    /**
+     * Sala física atribuída a esta turma.
+     */
+    public function classroom(): BelongsTo
+    {
+        return $this->belongsTo(Classroom::class);
+    }
+
+    /**
+     * Formandos matriculados nesta turma.
+     */
+    public function students(): HasMany
+    {
+        return $this->hasMany(Student::class);
+    }
+
+    /**
+     * Inscrições associadas a esta turma.
+     */
+    public function enrollments(): HasMany
+    {
+        return $this->hasMany(Enrollment::class);
+    }
+
+    /**
+     * Número total de vagas ocupadas na turma.
+     */
+    public function occupiedSeats(): int
+    {
+        if (isset($this->attributes['students_count']) && (int) $this->attributes['students_count'] > 0) {
+            return (int) $this->attributes['students_count'];
+        }
+
+        if ($this->relationLoaded('students')) {
+            $studentsCount = $this->students->count();
+            if ($studentsCount > 0) {
+                return $studentsCount;
+            }
+        }
+
+        if (isset($this->attributes['enrollments_count'])) {
+            return (int) $this->attributes['enrollments_count'];
+        }
+
+        if ($this->relationLoaded('enrollments')) {
+            return $this->enrollments->count();
+        }
+
+        return 0;
+    }
+
+    /**
+     * Número de vagas disponíveis na turma.
+     */
+    public function availableSeats(): int
+    {
+        return max(0, (int) $this->max_capacity - $this->occupiedSeats());
+    }
+
+    /**
+     * Percentagem de ocupação da turma (0 a 100).
+     */
+    public function occupancyPercentage(): int
+    {
+        if ((int) $this->max_capacity <= 0) {
+            return 0;
+        }
+
+        return (int) min(100, round(($this->occupiedSeats() / $this->max_capacity) * 100));
+    }
+}

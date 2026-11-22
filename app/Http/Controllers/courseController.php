@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Course;
+use App\Models\Room;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class courseController extends Controller
 {
@@ -32,7 +34,7 @@ class courseController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'description' => 'required|string',
+            'description' => 'nullable|string',
             'duration' => 'required|integer|min:1',
             'status' => 'required|boolean',
             'value' => 'required|numeric|min:0',
@@ -63,7 +65,7 @@ class courseController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'description' => 'required|string',
+            'description' => 'nullable|string',
             'duration' => 'required|integer|min:1',
             'status' => 'required|boolean',
             'value' => 'required|numeric|min:0',
@@ -81,6 +83,10 @@ class courseController extends Controller
     public function show($id)
     {
         $course = Course::findOrFail($id);
+
+        if (class_exists(Room::class) && Schema::hasTable('rooms')) {
+            $course->load(['rooms.teacher', 'rooms.classroom']);
+        }
 
         return view('admin.course.details.index', compact('course'));
     }
