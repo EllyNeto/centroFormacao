@@ -85,9 +85,8 @@
                             </div>
                         </div>
 
-                        {{-- Rodapé do Cartão com botões de cancelamento e atualização --}}
+                        {{-- Rodapé do Cartão com botão de actualização --}}
                         <div class="card-footer text-end">
-                            <a href="{{ route('classroom.index') }}" class="btn btn-danger light me-2">Cancelar</a>
                             <button type="submit" class="btn btn-primary">
                                 <i class="fa fa-refresh me-1"></i> Actualizar Sala
                             </button>

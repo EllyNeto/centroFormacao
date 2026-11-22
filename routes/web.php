@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\classroomController;
 use App\Http\Controllers\courseController;
+use App\Http\Controllers\teacherController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -37,14 +38,14 @@ Route::get('/sala/edit/{id}', [classroomController::class, 'edit'])->name('class
 Route::put('/sala/update/{id}', [classroomController::class, 'update'])->name('classroom.update');
 Route::delete('/sala/{id}', [classroomController::class, 'destroy'])->name('classroom.destroy');
 
-// Rotas de Gestão de Formadores (Professores)
-// Route::get('/formador/listar', [TeacherController::class, 'index'])->name('teacher.index');
-// Route::get('/formador/adicionar', [TeacherController::class, 'create'])->name('teacher.create');
-// Route::post('/formador', [TeacherController::class, 'store'])->name('teacher.store');
-// Route::get('/formador/{id}', [TeacherController::class, 'show'])->name('teacher.show');
-// Route::get('/formador/edit/{id}', [TeacherController::class, 'edit'])->name('teacher.edit');
-// Route::put('/formador/update/{id}', [TeacherController::class, 'update'])->name('teacher.update');
-// Route::delete('/formador/{id}', [TeacherController::class, 'destroy'])->name('teacher.destroy');
+// Rotas de Gestão de Formadores
+Route::get('/formador/listar', [teacherController::class, 'index'])->name('teacher.index');
+Route::get('/formador/adicionar', [teacherController::class, 'create'])->name('teacher.create');
+Route::post('/formador', [teacherController::class, 'store'])->name('teacher.store');
+Route::get('/formador/{id}', [teacherController::class, 'show'])->name('teacher.show');
+Route::get('/formador/edit/{id}', [teacherController::class, 'edit'])->name('teacher.edit');
+Route::put('/formador/update/{id}', [teacherController::class, 'update'])->name('teacher.update');
+Route::delete('/formador/{id}', [teacherController::class, 'destroy'])->name('teacher.destroy');
 
 // Rotas de Gestão de Turmas
 // Route::get('/turma/listar', [RoomController::class, 'index'])->name('room.index');

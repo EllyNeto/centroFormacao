@@ -1,7 +1,7 @@
 {{-- 
     Vista: Listagem de Salas de Aula Físicas (admin/classroom/list/index.blade.php)
     Descrição: Apresenta a tabela responsiva com todas as salas de aula cadastradas, 
-               capacidade de lugares, total de turmas associadas e ações disponíveis (Ver, Editar, Eliminar).
+               capacidade de lugares, total de turmas associadas e acções disponíveis (Ver, Editar, Eliminar).
 --}}
 @extends('layout.main')
 
@@ -22,7 +22,7 @@
 							<h4 class="card-title mb-1">Gestão de Salas de Aula</h4>
 							<p class="m-0 subtitle text-muted">Espaços físicos e capacidade de lugares.</p>
 						</div>
-						{{-- Botão de ação para criar nova sala --}}
+						{{-- Botão de acção para criar nova sala --}}
 						<a href="{{ route('classroom.create') }}" class="btn btn-primary btn-sm">
 							<i class="fa fa-plus me-1"></i> Adicionar Nova Sala
 						</a>
@@ -39,7 +39,7 @@
 							</div>
 						@endif
 
-						{{-- Exibição de mensagem de Erro (ex: bloqueio de eliminação de sala ativa) --}}
+						{{-- Exibição de mensagem de Erro (ex: bloqueio de eliminação de sala activa) --}}
 						@if (session('error'))
 							<div class="alert alert-danger alert-dismissible fade show mb-4">
 								<i class="fa fa-exclamation-triangle me-2"></i> {{ session('error') }}
@@ -82,7 +82,7 @@
 												</span>
 											</td>
 
-											{{-- Menu suspenso de ações por registo --}}
+											{{-- Menu suspenso de acções por registo --}}
 											<td class="text-end action-cell">
 												<div class="dropdown dropup ms-auto text-end c-pointer">
 													<div class="btn-link" data-bs-toggle="dropdown" data-bs-placement="top" aria-expanded="false" role="button">

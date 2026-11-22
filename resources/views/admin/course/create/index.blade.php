@@ -126,9 +126,6 @@
                         </div>
 
                         <div class="card-footer px-4 py-3 bg-light border-top d-flex justify-content-end align-items-center gap-2">
-                            <a href="{{ route('course.index') }}" class="btn btn-danger light btn-sm">
-                                Cancelar
-                            </a>
                             <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center">
                                 <i class="fa fa-save me-1"></i> Guardar Curso
                             </button>
