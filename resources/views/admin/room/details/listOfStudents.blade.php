@@ -79,18 +79,13 @@
             </div>
         </div>
 
-        {{-- Lista Nominal dos Formandos Matriculados ou Inscritos --}}
+        {{-- Lista Nominal dos Formandos Matriculados --}}
         @php
-            $students = $room->relationLoaded('students')
-                ? $room->students
-                : ((class_exists(\App\Models\Student::class) && \Illuminate\Support\Facades\Schema::hasTable('students')) ? $room->students : collect());
-            $enrollments = $room->relationLoaded('enrollments')
-                ? $room->enrollments
-                : ((class_exists(\App\Models\Enrollment::class) && \Illuminate\Support\Facades\Schema::hasTable('enrollments')) ? $room->enrollments : collect());
+            $students = $room->relationLoaded('students') ? $room->students : collect();
+            $registrations = $room->relationLoaded('registrations') ? $room->registrations : collect();
 
-            // Se existirem formandos matriculados, lista-os; caso contrário, lista as inscrições aceites nesta turma
             $hasStudents = $students->count() > 0;
-            $hasEnrollments = $enrollments->count() > 0;
+            $hasRegistrations = $registrations->count() > 0;
         @endphp
 
         <table class="students-table">
@@ -116,14 +111,14 @@
                             <td></td>
                         </tr>
                     @endforeach
-                @elseif($hasEnrollments)
-                    @foreach($enrollments as $index => $enrollment)
+                @elseif($hasRegistrations)
+                    @foreach($registrations as $index => $registration)
                         <tr>
                             <td class="text-center">{{ $index + 1 }}</td>
-                            <td>INS-{{ str_pad($enrollment->id, 4, '0', STR_PAD_LEFT) }}</td>
-                            <td><strong>{{ $enrollment->name }}</strong></td>
-                            <td>{{ $enrollment->number_of_identify ?? '-' }}</td>
-                            <td>{{ $enrollment->phone ?? '-' }}</td>
+                            <td>{{ $registration->formattedCode() }}</td>
+                            <td><strong>{{ $registration->enrollment->name ?? 'N/A' }}</strong></td>
+                            <td>{{ $registration->enrollment->number_of_identify ?? '-' }}</td>
+                            <td>{{ $registration->enrollment->phone ?? '-' }}</td>
                             <td></td>
                         </tr>
                     @endforeach

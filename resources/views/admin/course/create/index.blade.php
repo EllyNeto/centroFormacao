@@ -62,7 +62,7 @@
 
                                 <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
                                     <label for="duration" class="form-label text-primary fw-semibold">
-                                        Carga Horária (Horas) <span class="text-danger">*</span>
+                                        Carga Horária <span class="text-danger">*</span>
                                     </label>
                                     <div class="input-group">
                                         <input type="number" name="duration" id="duration" 
@@ -80,7 +80,7 @@
 
                                 <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
                                     <label for="value" class="form-label text-primary fw-semibold">
-                                        Preço do Curso (Kz) <span class="text-danger">*</span>
+                                        Preço do Curso<span class="text-danger">*</span>
                                     </label>
                                     <div class="input-group">
                                         <input type="number" name="value" id="value" 
@@ -111,7 +111,7 @@
 
                                 <div class="col-12 mb-3">
                                     <label for="description" class="form-label text-primary fw-semibold">
-                                        Descrição e Objectivos
+                                        Observação
                                     </label>
                                     <textarea name="description" id="description" 
                                               class="form-control @error('description') is-invalid @enderror"

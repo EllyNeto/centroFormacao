@@ -19,6 +19,7 @@ class roomController extends Controller
     public function index(): View
     {
         $rooms = Room::with(['course', 'teacher', 'classroom'])
+            ->withCount('registrations')
             ->latest()
             ->paginate(10);
 
@@ -170,9 +171,8 @@ class roomController extends Controller
      */
     private function findRoomWithRelations(int $id): Room
     {
-        $room = Room::with(['course', 'teacher', 'classroom'])->findOrFail($id);
+        $room = Room::with(['course', 'teacher', 'classroom', 'registrations.enrollment'])->findOrFail($id);
         $room->setRelation('students', collect());
-        $room->setRelation('enrollments', collect());
 
         return $room;
     }

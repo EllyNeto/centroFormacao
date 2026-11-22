@@ -85,11 +85,11 @@
                                 </div>
                             </div>
 
-                            {{-- Bloco 5: Descrição e Objectivos --}}
+                            {{-- Bloco 5: Observação --}}
                             <div class="col-md-12 mb-3">
                                 <div class="p-3 border rounded bg-light">
                                     <h6 class="text-primary mb-1">
-                                        <i class="fa fa-info-circle me-1"></i> Descrição e Objectivos
+                                        <i class="fa fa-info-circle me-1"></i> Observação
                                     </h6>
                                     <p class="mb-0 cf-pre-line">{{ $course->description ?: 'Nenhuma descrição registada para este curso.' }}</p>
                                 </div>

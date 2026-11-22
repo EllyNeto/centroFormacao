@@ -67,7 +67,7 @@
                             categoryPercentage: isMobile ? 0.78 : 0.65
                         },
                         {
-                            label: 'Formandos Matriculados',
+                            label: 'Matrículas Registadas',
                             backgroundColor: 'rgba(16, 185, 129, 0.85)',
                             hoverBackgroundColor: '#059669',
                             borderColor: '#10b981',

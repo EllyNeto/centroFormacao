@@ -69,11 +69,11 @@ class Room extends Model
     }
 
     /**
-     * Inscrições associadas a esta turma.
+     * Matrículas associadas a esta turma.
      */
-    public function enrollments(): HasMany
+    public function registrations(): HasMany
     {
-        return $this->hasMany(Enrollment::class);
+        return $this->hasMany(Registration::class);
     }
 
     /**
@@ -92,12 +92,12 @@ class Room extends Model
             }
         }
 
-        if (isset($this->attributes['enrollments_count'])) {
-            return (int) $this->attributes['enrollments_count'];
+        if (isset($this->attributes['registrations_count'])) {
+            return (int) $this->attributes['registrations_count'];
         }
 
-        if ($this->relationLoaded('enrollments')) {
-            return $this->enrollments->count();
+        if ($this->relationLoaded('registrations')) {
+            return $this->registrations->count();
         }
 
         return 0;
@@ -109,6 +109,14 @@ class Room extends Model
     public function availableSeats(): int
     {
         return max(0, (int) $this->max_capacity - $this->occupiedSeats());
+    }
+
+    /**
+     * Indica se a turma atingiu a lotação máxima.
+     */
+    public function isFull(): bool
+    {
+        return $this->availableSeats() <= 0;
     }
 
     /**

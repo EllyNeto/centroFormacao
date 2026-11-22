@@ -20,8 +20,8 @@
 						</a>
 					</div>
 
-					{{-- Formulário de Registo de Formador com Suporte para Envio de Ficheiros (enctype) --}}
-					<form action="{{ route('teacher.store') }}" method="POST" enctype="multipart/form-data">
+					{{-- Formulário de Registo de Formador --}}
+					<form action="{{ route('teacher.store') }}" method="POST">
 						@csrf
 						<div class="akademi-card-body">
 							{{-- Exibição de Alertas de Erro de Validação --}}
@@ -38,35 +38,8 @@
 							@endif
 
 							<div class="row">
-								{{-- Fotografia do Formador (Coluna Esquerda) --}}
-								<div class="col-xl-3 col-lg-4 col-md-4 mb-4">
-									<label class="field-label d-block">Fotografia do Formador</label>
-									
-									<div class="photo-upload-container">
-										{{-- Caixa de pré-visualização da imagem --}}
-										<div class="photo-preview-card mb-3">
-											<img id="imagePreview" src="" alt="Preview da Foto" class="photo-preview-img">
-											<svg id="defaultAvatarSvg" width="100%" height="100%" viewBox="0 0 160 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-												<rect width="160" height="180" fill="#E2E8F0"/>
-												<circle cx="80" cy="70" r="35" fill="#94A3B8"/>
-												<path d="M25 160C25 125 50 115 80 115C110 115 135 125 135 160V180H25V160Z" fill="#94A3B8"/>
-											</svg>
-										</div>
-
-										{{-- Seletor de Ficheiro --}}
-										<div class="mb-1">
-											<label for="image" class="file-input-wrapper">
-												<span class="file-input-btn">Selecionar Ficheiro</span>
-												<span id="fileNameDisplay" class="file-input-name">Nenhum ficheiro selecionado</span>
-											</label>
-											<input type="file" name="image" id="image" class="d-none" accept="image/*" onchange="previewTeacherImage(event)">
-										</div>
-										<small class="photo-helper-text">Formatos: JPG, PNG, WEBP (Máx: 4MB)</small>
-									</div>
-								</div>
-
-								{{-- Dados Pessoais e Profissionais do Formador (Coluna Direita) --}}
-								<div class="col-xl-9 col-lg-8 col-md-8">
+								{{-- Dados Pessoais e Profissionais do Formador --}}
+								<div class="col-12">
 									<div class="row">
 										{{-- Nome Completo --}}
 										<div class="col-md-6 mb-4">

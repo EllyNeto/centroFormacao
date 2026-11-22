@@ -193,20 +193,18 @@
                                 </div>
                             </div>
 
-                            {{-- 5. Alunos e Inscrições Alocadas na Turma --}}
+                            {{-- 5. Matrículas Alocadas na Turma --}}
                             @php
-                                $enrollments = $room->relationLoaded('enrollments')
-                                    ? $room->enrollments
-                                    : ((class_exists(\App\Models\Enrollment::class) && \Illuminate\Support\Facades\Schema::hasTable('enrollments')) ? $room->enrollments : collect());
+                                $registrations = $room->relationLoaded('registrations') ? $room->registrations : collect();
                             @endphp
                             <div class="col-12">
                                 <div class="p-4 border rounded bg-white shadow-sm">
                                     <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
                                         <h5 class="font-w600 mb-0 text-dark">
-                                            <i class="fa fa-users text-muted me-2"></i>Alunos / Candidatos nesta Turma ({{ $enrollments->count() }})
+                                            <i class="fa fa-users text-muted me-2"></i>Matrículas nesta Turma ({{ $registrations->count() }})
                                         </h5>
                                     </div>
-                                    @if($enrollments->count() > 0)
+                                    @if($registrations->count() > 0)
                                         <div class="table-responsive">
                                             <table class="table table-hover style-1 custom-table mb-0">
                                                 <thead>
@@ -214,38 +212,33 @@
                                                         <th>Código</th>
                                                         <th>Nome</th>
                                                         <th>BI / Identificação</th>
-                                                        <th>Contacto</th>
+                                                        <th>Ano Lectivo</th>
                                                         <th>Estado</th>
-                                                        <th class="text-end">Ação</th>
+                                                        <th class="text-end">Acções</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    @foreach($enrollments as $enrollment)
-                                                        @php
-                                                            $enrollmentUrl = \Illuminate\Support\Facades\Route::has('enrollment.show')
-                                                                ? route('enrollment.show', $enrollment->id)
-                                                                : '#';
-                                                        @endphp
+                                                    @foreach($registrations as $registration)
                                                         <tr>
                                                             <td>
                                                                 <span class="badge light badge-primary font-w600">
-                                                                    {{ method_exists($enrollment, 'formattedCode') ? $enrollment->formattedCode() : 'INS-' . str_pad($enrollment->id, 4, '0', STR_PAD_LEFT) }}
+                                                                    {{ $registration->formattedCode() }}
                                                                 </span>
                                                             </td>
                                                             <td>
-                                                                <a href="{{ $enrollmentUrl }}" class="font-w600 text-dark">
-                                                                    {{ $enrollment->name }}
+                                                                <a href="{{ route('registration.show', $registration->id) }}" class="font-w600 text-dark">
+                                                                    {{ $registration->enrollment->name ?? 'N/A' }}
                                                                 </a>
                                                             </td>
-                                                            <td>{{ $enrollment->number_of_identify }}</td>
-                                                            <td>{{ $enrollment->phone }}</td>
+                                                            <td>{{ $registration->enrollment->number_of_identify ?? '-' }}</td>
+                                                            <td>{{ $registration->academic_year }}</td>
                                                             <td>
-                                                                <span class="badge light {{ method_exists($enrollment, 'statusBadgeClass') ? $enrollment->statusBadgeClass() : 'badge-info' }}">
-                                                                    {{ $enrollment->status }}
+                                                                <span class="badge light {{ $registration->statusBadgeClass() }}">
+                                                                    {{ $registration->status }}
                                                                 </span>
                                                             </td>
                                                             <td class="text-end">
-                                                                <a href="{{ $enrollmentUrl }}" class="btn btn-outline-primary btn-xs">
+                                                                <a href="{{ route('registration.show', $registration->id) }}" class="btn btn-outline-primary btn-xs">
                                                                     <i class="fa fa-eye me-1"></i> Ver
                                                                 </a>
                                                             </td>
@@ -255,7 +248,7 @@
                                             </table>
                                         </div>
                                     @else
-                                        <p class="text-muted mb-0">Nenhum aluno ou candidato alocado a esta turma até ao momento.</p>
+                                        <p class="text-muted mb-0">Nenhuma matrícula alocada a esta turma até ao momento.</p>
                                     @endif
                                 </div>
                             </div>

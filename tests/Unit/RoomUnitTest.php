@@ -52,7 +52,7 @@ class RoomUnitTest extends TestCase
     {
         $room = new Room(['max_capacity' => 20]);
         $room->setRelation('students', collect([1, 2, 3, 4, 5]));
-        $room->setRelation('enrollments', collect());
+        $room->setRelation('registrations', collect());
 
         $this->assertSame(5, $room->occupiedSeats());
         $this->assertSame(15, $room->availableSeats());
@@ -63,7 +63,7 @@ class RoomUnitTest extends TestCase
     {
         $emptyRoom = new Room(['max_capacity' => 0]);
         $emptyRoom->setRelation('students', collect());
-        $emptyRoom->setRelation('enrollments', collect());
+        $emptyRoom->setRelation('registrations', collect());
 
         $this->assertSame(0, $emptyRoom->occupiedSeats());
         $this->assertSame(0, $emptyRoom->availableSeats());
@@ -71,7 +71,7 @@ class RoomUnitTest extends TestCase
 
         $fullRoom = new Room(['max_capacity' => 2]);
         $fullRoom->setRelation('students', collect());
-        $fullRoom->setRelation('enrollments', collect([1, 2, 3]));
+        $fullRoom->setRelation('registrations', collect([1, 2, 3]));
 
         $this->assertSame(3, $fullRoom->occupiedSeats());
         $this->assertSame(0, $fullRoom->availableSeats());

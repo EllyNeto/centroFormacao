@@ -2,6 +2,9 @@
 
 use App\Http\Controllers\classroomController;
 use App\Http\Controllers\courseController;
+use App\Http\Controllers\dashboardController;
+use App\Http\Controllers\enrollmentController;
+use App\Http\Controllers\registrationController;
 use App\Http\Controllers\roomController;
 use App\Http\Controllers\teacherController;
 use Illuminate\Support\Facades\Route;
@@ -17,9 +20,10 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::get('/', function () {
-    return view('admin.dashboard.index');
-});
+Route::get('/', [dashboardController::class, 'index'])->name('dashboard.index');
+Route::redirect('/dashboard', '/');
+Route::redirect('/dashboard/index', '/');
+Route::redirect('/admin/dashboard/index', '/');
 
 // Rotas de Gestão de Cursos
 Route::get('/curso/list', [courseController::class, 'index'])->name('course.index');
@@ -68,15 +72,24 @@ Route::delete('/turma/{id}', [roomController::class, 'destroy'])->name('room.des
 // Route::delete('/formando/{id}', [StudentController::class, 'destroy'])->name('student.destroy');
 
 // Rotas de Gestão de Inscrições
-// Route::get('/inscricao/listar', [EnrollmentController::class, 'index'])->name('enrollment.index');
-// Route::get('/inscricao/adicionar', [EnrollmentController::class, 'create'])->name('enrollment.create');
-// Route::post('/inscricao', [EnrollmentController::class, 'store'])->name('enrollment.store');
-// Route::get('/inscricao/{id}', [EnrollmentController::class, 'show'])->name('enrollment.show');
-// Route::get('/inscricao/edit/{id}', [EnrollmentController::class, 'edit'])->name('enrollment.edit');
-// Route::put('/inscricao/update/{id}', [EnrollmentController::class, 'update'])->name('enrollment.update');
-// Route::delete('/inscricao/{id}', [EnrollmentController::class, 'destroy'])->name('enrollment.destroy');
+Route::get('/inscricao/listar', [enrollmentController::class, 'index'])->name('enrollment.index');
+Route::get('/inscricao/adicionar', [enrollmentController::class, 'create'])->name('enrollment.create');
+Route::post('/inscricao', [enrollmentController::class, 'store'])->name('enrollment.store');
+Route::get('/inscricao/{id}', [enrollmentController::class, 'show'])->name('enrollment.show');
+Route::get('/inscricao/edit/{id}', [enrollmentController::class, 'edit'])->name('enrollment.edit');
+Route::put('/inscricao/update/{id}', [enrollmentController::class, 'update'])->name('enrollment.update');
+Route::delete('/inscricao/{id}', [enrollmentController::class, 'destroy'])->name('enrollment.destroy');
 // Ação específica: efetivar inscrição com propina paga em formando oficial
 // Route::post('/inscricao/{id}/efectivar', [StudentController::class, 'storeFromEnrollment'])->name('enrollment.enroll');
+
+// Rotas de Gestão de Matrículas
+Route::get('/matricula/listar', [registrationController::class, 'index'])->name('registration.index');
+Route::get('/matricula/adicionar', [registrationController::class, 'create'])->name('registration.create');
+Route::post('/matricula', [registrationController::class, 'store'])->name('registration.store');
+Route::get('/matricula/{id}', [registrationController::class, 'show'])->name('registration.show');
+Route::get('/matricula/edit/{id}', [registrationController::class, 'edit'])->name('registration.edit');
+Route::put('/matricula/update/{id}', [registrationController::class, 'update'])->name('registration.update');
+Route::delete('/matricula/{id}', [registrationController::class, 'destroy'])->name('registration.destroy');
 
 // Rotas de Gestão de Pagamentos
 // Route::get('/pagamento/listar', [PaymentController::class, 'index'])->name('payment.index');

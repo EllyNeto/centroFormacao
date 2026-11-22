@@ -20,8 +20,8 @@
 						</a>
 					</div>
 
-					{{-- Formulário de Edição com suporte para upload de nova imagem --}}
-					<form action="{{ route('teacher.update', $teacher->id) }}" method="POST" enctype="multipart/form-data">
+					{{-- Formulário de Edição --}}
+					<form action="{{ route('teacher.update', $teacher->id) }}" method="POST">
 						@csrf
 						@method('PUT')
 						<div class="akademi-card-body">
@@ -39,34 +39,8 @@
 							@endif
 
 							<div class="row">
-								{{-- Fotografia do Formador (Coluna Esquerda com pré-visualização) --}}
-								<div class="col-xl-3 col-lg-4 col-md-4 mb-4">
-									<label class="field-label d-block">Fotografia do Formador</label>
-									
-									<div class="photo-upload-container">
-										<div class="photo-preview-card mb-3">
-											<img id="imagePreview" src="{{ $teacher->image ? asset('storage/' . $teacher->image) : '' }}" alt="Preview da Foto" 
-												 class="photo-preview-img-edit {{ $teacher->image ? '' : 'd-none' }}">
-											<svg id="defaultAvatarSvg" width="100%" height="100%" viewBox="0 0 160 180" fill="none" xmlns="http://www.w3.org/2000/svg" class="{{ $teacher->image ? 'd-none' : '' }}">
-												<rect width="160" height="180" fill="#E2E8F0"/>
-												<circle cx="80" cy="70" r="35" fill="#94A3B8"/>
-												<path d="M25 160C25 125 50 115 80 115C110 115 135 125 135 160V180H25V160Z" fill="#94A3B8"/>
-											</svg>
-										</div>
-
-										<div class="mb-1">
-											<label for="image" class="file-input-wrapper">
-												<span class="file-input-btn">Alterar Ficheiro</span>
-												<span id="fileNameDisplay" class="file-input-name">Nenhum ficheiro selecionado</span>
-											</label>
-											<input type="file" name="image" id="image" class="d-none" accept="image/*" onchange="previewTeacherImage(event)">
-										</div>
-										<small class="photo-helper-text">Formatos: JPG, PNG, WEBP (Máx: 4MB)</small>
-									</div>
-								</div>
-
-								{{-- Dados do Formador (Coluna Direita) --}}
-								<div class="col-xl-9 col-lg-8 col-md-8">
+								{{-- Dados do Formador --}}
+								<div class="col-12">
 									<div class="row">
 										{{-- Nome Completo --}}
 										<div class="col-md-6 mb-4">
