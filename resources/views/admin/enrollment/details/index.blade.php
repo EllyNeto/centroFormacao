@@ -11,23 +11,24 @@
         <div class="row">
             <div class="col-xl-12">
                 <div class="card">
-                    {{-- Cabeçalho do Cartão --}}
                     <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center border-bottom gap-2">
-                        <div>
-                            <div class="d-flex align-items-center gap-2">
-                                <h4 class="card-title mb-0">Candidatura: {{ $enrollment->name }}</h4>
-                                <span class="badge light badge-primary font-w600">
-                                    {{ $enrollment->formattedCode() }}
-                                </span>
-                            </div>
-                            <p class="m-0 subtitle text-muted">Acompanhamento dos dados do candidato, Cursoe matrículas.</p>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <h4 class="card-title mb-0">{{ $enrollment->name }}</h4>
+                            <span class="badge light badge-primary font-w600">
+                                {{ $enrollment->formattedCode() }}
+                            </span>
                         </div>
-                        <div class="d-flex align-items-center gap-2">
-                            <a href="{{ route('enrollment.edit', $enrollment->id) }}" class="btn btn-warning btn-sm text-white">
-                                <i class="fa fa-edit me-1"></i> Editar
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            @if (! $enrollment->hasConfirmedPayment())
+                                <a href="{{ route('payment.create', ['enrollment_id' => $enrollment->id]) }}" class="btn btn-success btn-sm" aria-label="Registar pagamento">
+                                    <i class="fa fa-money me-1"></i> Pagar
+                                </a>
+                            @endif
+                            <a href="{{ route('enrollment.edit', $enrollment->id) }}" class="btn btn-warning btn-sm text-white" aria-label="Editar">
+                                <i class="fa fa-edit me-1"></i><span class="d-none d-sm-inline"> Editar</span>
                             </a>
-                            <a href="{{ route('enrollment.index') }}" class="btn btn-primary btn-sm">
-                                <i class="fa fa-arrow-left me-1"></i> Voltar
+                            <a href="{{ route('enrollment.index') }}" class="btn btn-outline-secondary btn-sm" aria-label="Voltar">
+                                <i class="fa fa-arrow-left me-1"></i><span class="d-none d-sm-inline"> Voltar</span>
                             </a>
                         </div>
                     </div>
@@ -147,10 +148,10 @@
                                     @endphp
                                     @if ($registrations->count() > 0)
                                         <div class="table-responsive">
-                                            <table class="table table-hover style-1 custom-table mb-0">
+                                            <table class="table table-hover style-1 custom-table cf-mobile-cards mb-0">
                                                 <thead>
                                                     <tr>
-                                                        <th>Código</th>
+                                                        <th>Nº Estudante / Matrícula</th>
                                                         <th>Turma</th>
                                                         <th>Ano Lectivo</th>
                                                         <th>Data</th>
@@ -161,20 +162,29 @@
                                                 <tbody>
                                                     @foreach ($registrations as $registration)
                                                         <tr>
-                                                            <td>
-                                                                <span class="badge light badge-primary font-w600">
-                                                                    {{ $registration->formattedCode() }}
-                                                                </span>
+                                                            <td data-label="Nº Estudante">
+                                                                <div class="cf-cell-content">
+                                                                    @if ($registration->student_number)
+                                                                        <span class="badge light badge-success font-w600 d-inline-block mb-1">
+                                                                            {{ $registration->student_number }}
+                                                                        </span>
+                                                                    @else
+                                                                        <span class="badge light badge-secondary d-inline-block mb-1">
+                                                                            Por atribuir
+                                                                        </span>
+                                                                    @endif
+                                                                    <small class="d-block text-muted">{{ $registration->formattedCode() }}</small>
+                                                                </div>
                                                             </td>
-                                                            <td>{{ $registration->room->name ?? 'N/A' }}</td>
-                                                            <td><strong>{{ $registration->academic_year }}</strong></td>
-                                                            <td>{{ $registration->registration_date ? $registration->registration_date->format('d/m/Y') : '-' }}</td>
-                                                            <td>
+                                                            <td data-label="Turma">{{ $registration->room->name ?? 'N/A' }}</td>
+                                                            <td data-label="Ano Lectivo"><strong>{{ $registration->academic_year }}</strong></td>
+                                                            <td data-label="Data">{{ $registration->registration_date ? $registration->registration_date->format('d/m/Y') : '-' }}</td>
+                                                            <td data-label="Estado">
                                                                 <span class="badge light {{ $registration->statusBadgeClass() }}">
                                                                     {{ $registration->status }}
                                                                 </span>
                                                             </td>
-                                                            <td class="text-end">
+                                                            <td data-label="Acções" class="text-end">
                                                                 <a href="{{ route('registration.show', $registration->id) }}" class="btn btn-outline-primary btn-xs">
                                                                     <i class="fa fa-eye me-1"></i> Ver
                                                                 </a>
@@ -186,6 +196,71 @@
                                         </div>
                                     @else
                                         <p class="text-muted mb-0">Nenhuma matrícula registada para esta inscrição até ao momento.</p>
+                                    @endif
+                                </div>
+                            </div>
+
+                            {{-- 4. Pagamentos e Facturas Associados --}}
+                            @php
+                                $payments = $enrollment->relationLoaded('payments') ? $enrollment->payments->sortByDesc('id') : collect();
+                            @endphp
+                            <div class="col-12">
+                                <div class="p-4 border rounded bg-white shadow-sm">
+                                    <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2 flex-wrap gap-2">
+                                        <div>
+                                            <h5 class="font-w600 mb-0">
+                                                <i class="fa fa-money text-muted me-2"></i>Situação Financeira e Facturas
+                                            </h5>
+                                            <small class="text-muted">
+                                                Pago: <strong>{{ number_format($enrollment->confirmedPaymentsTotal(), 2, ',', '.') }} Kz</strong> &bull;
+                                                Saldo: <strong class="{{ $enrollment->remainingBalance() > 0 ? 'text-danger' : 'text-success' }}">{{ number_format($enrollment->remainingBalance(), 2, ',', '.') }} Kz</strong>
+                                            </small>
+                                        </div>
+                                        @if (! $enrollment->hasConfirmedPayment())
+                                            <a href="{{ route('payment.create', ['enrollment_id' => $enrollment->id]) }}" class="btn btn-success btn-xs">
+                                                <i class="fa fa-plus me-1"></i> Registar Pagamento
+                                            </a>
+                                        @endif
+                                    </div>
+                                    @if ($payments->count() > 0)
+                                        <div class="table-responsive">
+                                            <table class="table table-hover style-1 custom-table cf-mobile-cards mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Factura</th>
+                                                        <th>Data</th>
+                                                        <th>Método</th>
+                                                        <th>Montante</th>
+                                                        <th>Estado</th>
+                                                        <th class="text-end">Acções</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach ($payments as $payment)
+                                                        <tr>
+                                                            <td data-label="Factura">
+                                                                <a href="{{ route('payment.show', $payment->id) }}" class="badge light badge-primary font-w600 text-decoration-none">
+                                                                    {{ $payment->invoice_number }}
+                                                                </a>
+                                                            </td>
+                                                            <td data-label="Data">{{ $payment->payment_date ? $payment->payment_date->format('d/m/Y') : '-' }}</td>
+                                                            <td data-label="Método">{{ $payment->payment_method }}</td>
+                                                            <td data-label="Montante"><strong>{{ number_format((float) $payment->amount, 2, ',', '.') }} Kz</strong></td>
+                                                            <td data-label="Estado">
+                                                                <span class="badge light {{ $payment->statusBadgeClass() }}">{{ $payment->status }}</span>
+                                                            </td>
+                                                            <td data-label="Acções" class="text-end">
+                                                                <a href="{{ route('payment.invoice', $payment->id) }}" target="_blank" class="btn btn-outline-primary btn-xs">
+                                                                    <i class="fa fa-print me-1"></i> Factura
+                                                                </a>
+                                                            </td>
+                                                        </tr>
+                                                    @endforeach
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    @else
+                                        <p class="text-muted mb-0">Nenhum pagamento registado para esta inscrição até ao momento.</p>
                                     @endif
                                 </div>
                             </div>

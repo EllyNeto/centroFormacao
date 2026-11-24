@@ -1,66 +1,106 @@
+@php
+    /**
+     * Gera um marcador de versão estável baseado na data de modificação real do ficheiro (filemtime),
+     * permitindo cache eficaz no navegador (evitando re-download de todos os assets a cada clique).
+     */
+    $assetUrl = static function (string $relativePath): string {
+        $fullPath = public_path($relativePath);
+        $version = file_exists($fullPath) ? (string) filemtime($fullPath) : '1';
+
+        return asset($relativePath).'?v='.$version;
+    };
+
+    $needsDataTables = request()->routeIs('course.index', 'classroom.index', 'teacher.index', 'enrollment.index');
+    $needsCharts = request()->routeIs('dashboard.*', 'report.*');
+    $needsSelect2 = request()->routeIs(
+        'enrollment.create',
+        'enrollment.edit',
+        'registration.create',
+        'registration.edit',
+        'payment.create',
+        'room.create',
+        'room.edit'
+    );
+    $needsPaymentCss = request()->routeIs('dashboard.*', 'payment.*', 'registration.*', 'room.*', 'report.*', 'user.*');
+    $needsReportChartsJs = request()->routeIs('dashboard.*', 'report.*', 'room.show');
+@endphp
 <!DOCTYPE html>
 <html lang="pt-AO">
+<head>
 <!--
-    Sistema de Gestão do Centro de Formação
-    Layout Principal - Baseado no template Admin Dashboard
-    Modificado para atender às necessidades específicas do Centro de Formação
-    
-    SEGURANÇA: Este sistema deve ser protegido com autenticação adequada
-    antes de ser utilizado em produção. Consulte a documentação do Laravel
-    sobre sistemas de autenticação.
+    Academia — Sistema de Gestão do Centro de Formação
+    Layout Principal SaaS - Identidade visual Academia, cache eficaz e animações fluidas
 -->
-    	
-   <meta charset="utf-8">
+	<meta charset="utf-8">
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
-	<meta name="author" content="Equipa de Desenvolvimento - Centro de Formação" >
-	<meta name="robots" content="noindex, nofollow" >
-	<meta name="keywords" content="centro de formação, educação, gestão escolar, admin dashboard, instituição de ensino" >
-	<meta name="description" content="Sistema de Gestão do Centro de Formação - Plataforma completa para administração de cursos, formandos, formadores e finanças institucionais" >
-	<meta property="og:title" content="Centro de Formação : Sistema de Gestão Educacional" >
-	<meta property="og:description" content="Centro de Formação - Sistema integrado de gestão educacional para instituições de ensino" >
-	<meta property="og:image" content="{{asset('images/logo.png')}}" >
+	<meta name="author" content="Equipa de Desenvolvimento - Centro de Formação">
+	<meta name="robots" content="noindex, nofollow">
+	<meta name="keywords" content="academia, centro de formação, educação, gestão escolar, admin dashboard, instituição de ensino">
+	<meta name="description" content="Academia - Sistema Integrado de Gestão do Centro de Formação para administração de cursos, formandos, matrículas e finanças">
+	<meta property="og:title" content="Academia : Sistema de Gestão Educacional">
+	<meta property="og:description" content="Academia - Gestão Académica mais simples, eficiente e moderna">
+	<meta property="og:image" content="{{ asset('images/logo.png') }}">
 	<meta name="format-detection" content="telephone=no">
 
 	<!-- Mobile Specific -->
-	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<meta name="theme-color" content="#5B4CE6">
 
 	<!-- Page Title Here -->
-	<title>@yield('title', 'Centro de Formação : Sistema de Gestão Educacional')</title>
+	<title>@yield('title', 'Academia : Sistema de Gestão Educacional')</title>
 
-<!-- FAVICONS ICON -->
-	<link rel="shortcut icon" type="image/png" href="{{asset('images/favicon.png')}}" >
-	<link rel="stylesheet" href="{{asset('vendor/chartist/css/chartist.min.css')}}">
-	<link href="{{asset('vendor/wow-master/css/libs/animate.css')}}" rel="stylesheet">
-	<link href="{{asset('vendor/bootstrap-select/dist/css/bootstrap-select.min.css')}}" rel="stylesheet">
-	<link href="{{asset('vendor/bootstrap-datetimepicker/css/bootstrap-datetimepicker.min.css')}}" rel="stylesheet">
-	<link href="{{asset('vendor/sweetalert2/dist/sweetalert2.min.css')}}" rel="stylesheet">
-	
-	<!-- Google Fonts & Material Icons -->
-	<link href="https://fonts.googleapis.com/css2?family=Material+Icons" rel="stylesheet">
-	<!-- Style css -->
-	<link href="{{ asset('css/teacher-form.css') }}?v={{ time() }}" rel="stylesheet">
-	<link href="{{ asset('css/turma-form.css') }}?v={{ time() }}" rel="stylesheet">
-	<link href="{{ asset('css/enrollment-form.css') }}?v={{ time() }}" rel="stylesheet">
-	<link href="{{ asset('css/payment-form.css') }}?v={{ time() }}" rel="stylesheet">
-	<link href="{{asset('css/style.css')}}" rel="stylesheet">
-	<!-- Datatable -->
-	<link href="{{asset('vendor/datatables/css/jquery.dataTables.min.css')}}" rel="stylesheet">
-	<!-- Select2 CSS -->
-	<link href="{{asset('vendor/select2/css/select2.min.css')}}" rel="stylesheet">
-	<!-- Custom Stylesheet -->
-	<link href="{{asset('vendor/jquery-nice-select/css/nice-select.css')}}" rel="stylesheet">
-	{{-- Folha de Estilos Personalizada para UI/UX Institucional, Tabelas e Modo Escuro --}}
-	<link href="{{asset('css/custom-tables.css')}}?v={{ time() }}" rel="stylesheet">
-	{{-- Estilos para Selects Nativos com Fundo Branco Limpo --}}
-	<link href="{{asset('css/custom-selects.css')}}?v={{ time() }}" rel="stylesheet">
+	<!-- Preconnect e Tipografia Única Institucional (Poppins com display=swap) -->
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-	<!-- Script de Inicialização e Persistência do Modo Escuro -->
-	<script src="{{asset('js/theme-init.js')}}?v={{ time() }}"></script>
+	<!-- FAVICONS ICON -->
+	<link rel="shortcut icon" type="image/png" href="{{ asset('images/favicon.png') }}">
+
+	<!-- Dependências CSS essenciais carregadas em paralelo (sem cadeia @import) -->
+	<link href="{{ asset('icons/fontawesome/css/all.min.css') }}" rel="stylesheet">
+	<link href="{{ asset('vendor/metismenu/css/metisMenu.min.css') }}" rel="stylesheet">
+	<link href="{{ asset('vendor/sweetalert2/dist/sweetalert2.min.css') }}" rel="stylesheet">
+
+	<!-- Style css base do tema -->
+	<link href="{{ $assetUrl('css/style.css') }}" rel="stylesheet">
+
+	@if ($needsDataTables)
+		<link href="{{ asset('vendor/datatables/css/jquery.dataTables.min.css') }}" rel="stylesheet">
+	@endif
+
+	@if ($needsSelect2)
+		<link href="{{ asset('vendor/select2/css/select2.min.css') }}" rel="stylesheet">
+	@endif
+
+	<!-- Estilos dos módulos carregados sob demanda (após style.css) -->
+	@if (request()->routeIs('teacher.*'))
+		<link href="{{ $assetUrl('css/teacher-form.css') }}" rel="stylesheet">
+	@endif
+	@if (request()->routeIs('room.*'))
+		<link href="{{ $assetUrl('css/turma-form.css') }}" rel="stylesheet">
+	@endif
+	@if (request()->routeIs('enrollment.*'))
+		<link href="{{ $assetUrl('css/enrollment-form.css') }}" rel="stylesheet">
+	@endif
+	@if ($needsPaymentCss)
+		<link href="{{ $assetUrl('css/payment-form.css') }}" rel="stylesheet">
+	@endif
+
+	{{-- Folhas de Estilo Institucionais: Estrutura, Selects e Tema Visual Academia SaaS + Animações --}}
+	<link href="{{ $assetUrl('css/custom-tables.css') }}" rel="stylesheet">
+	<link href="{{ $assetUrl('css/custom-selects.css') }}" rel="stylesheet">
+	<link href="{{ $assetUrl('css/academia-theme.css') }}" rel="stylesheet">
+
+	<!-- Script de Inicialização e Persistência do Modo Escuro (executa antes da pintura para evitar flash) -->
+	<script src="{{ $assetUrl('js/theme-init.js') }}"></script>
 
 	@stack('styles')
-	
 </head>
 <body data-theme-version="{{ $_COOKIE['version'] ?? 'light' }}">
+
+	{{-- Barra de Progresso Superior para Navegação Fluida entre Ecrãs --}}
+	<div id="cfPageProgress" class="cf-page-progress" aria-hidden="true"></div>
 
     <!--**********************************
         Main wrapper start
@@ -69,47 +109,99 @@
 		<div class="wallet-bar-close"></div>
 		@include('layout.header')
 		@include('layout.menu')
-		<main>
+		<main class="cf-page-stage">
 			@yield('content')
 		</main>
 		@include('layout.footer')
+
+		{{-- Barra de Navegação Inferior Fixa para Mobile (fiel à referência Academia) --}}
+		<nav class="cf-mobile-bottom-nav d-md-none" aria-label="Navegação rápida móvel">
+			<a href="{{ route('dashboard.index') }}" class="cf-bottom-nav-item {{ request()->routeIs('dashboard.*') ? 'is-active' : '' }}">
+				<span class="cf-bottom-nav-icon">
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+						<polyline points="9 22 9 12 15 12 15 22"></polyline>
+					</svg>
+				</span>
+				<span class="cf-bottom-nav-label">Dashboard</span>
+			</a>
+			<a href="{{ route('course.index') }}" class="cf-bottom-nav-item {{ request()->routeIs('course.*') ? 'is-active' : '' }}">
+				<span class="cf-bottom-nav-icon">
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+						<path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+					</svg>
+				</span>
+				<span class="cf-bottom-nav-label">Cursos</span>
+			</a>
+			<a href="{{ route('registration.index') }}" class="cf-bottom-nav-item {{ request()->routeIs('registration.*', 'enrollment.*') ? 'is-active' : '' }}">
+				<span class="cf-bottom-nav-icon">
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+						<circle cx="9" cy="7" r="4"></circle>
+						<polyline points="16 11 18 13 22 9"></polyline>
+					</svg>
+				</span>
+				<span class="cf-bottom-nav-label">Matrículas</span>
+			</a>
+			<a href="{{ route('payment.index') }}" class="cf-bottom-nav-item {{ request()->routeIs('payment.*', 'report.*') ? 'is-active' : '' }}">
+				<span class="cf-bottom-nav-icon">
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<rect x="2" y="5" width="20" height="14" rx="2"></rect>
+						<line x1="2" y1="10" x2="22" y2="10"></line>
+					</svg>
+				</span>
+				<span class="cf-bottom-nav-label">Pagamentos</span>
+			</a>
+		</nav>
 	</div>
     <!--**********************************
         Main wrapper end
     ***********************************-->
 
     <!--**********************************
-        Scripts
+        Scripts (carregados sob demanda com cache por filemtime)
     ***********************************-->
-    <!-- Required vendors -->
-    <script src="{{asset('vendor/global/global.min.js')}}"></script>
-	<script src="{{asset('vendor/bootstrap-select/dist/js/bootstrap-select.min.js')}}"></script>
-	<script src="{{asset('vendor/wow-master/dist/wow.min.js')}}"></script>
-	<script src="{{asset('vendor/sweetalert2/dist/sweetalert2.min.js')}}"></script>
-	<script src="{{asset('vendor/chart.js/Chart.bundle.min.js')}}"></script>
+	<script src="{{ asset('vendor/global/global.min.js') }}"></script>
+	<script src="{{ asset('vendor/sweetalert2/dist/sweetalert2.min.js') }}"></script>
 
-	<!-- Script Datatable -->
-	<script src="{{asset('vendor/datatables/js/jquery.dataTables.min.js')}}"></script>
-	<script src="{{asset('js/plugins-init/datatables.init.js')}}?v={{ time() }}"></script>
-	<script src="{{asset('vendor/jquery-nice-select/js/jquery.nice-select.min.js')}}"></script>
+	@if ($needsCharts)
+		<script src="{{ asset('vendor/chart.js/Chart.bundle.min.js') }}"></script>
+	@endif
 
-	<!-- Select2 & Form JS -->
-	<script src="{{ asset('js/teacher-form.js') }}?v={{ time() }}"></script>
-	<script src="{{asset('vendor/select2/js/select2.full.min.js')}}"></script>
-	<script src="{{ asset('js/turma-form.js') }}?v={{ time() }}"></script>
-	<script src="{{ asset('js/enrollment-form.js') }}?v={{ time() }}"></script>
-	<script src="{{ asset('js/payment-form.js') }}?v={{ time() }}"></script>
-	<script src="{{ asset('js/dashboard-init.js') }}?v={{ time() }}"></script>
+	@if ($needsDataTables)
+		<script src="{{ asset('vendor/datatables/js/jquery.dataTables.min.js') }}"></script>
+		<script src="{{ $assetUrl('js/plugins-init/datatables.init.js') }}"></script>
+	@endif
 
-	<!-- Currency Formatter Utility -->
-	<script src="{{asset('js/currency-formatter.js')}}"></script>
+	@if ($needsSelect2)
+		<script src="{{ asset('vendor/select2/js/select2.full.min.js') }}"></script>
+	@endif
+
+	@if (request()->routeIs('room.create', 'room.edit'))
+		<script src="{{ $assetUrl('js/turma-form.js') }}"></script>
+	@endif
+	@if (request()->routeIs('enrollment.create', 'enrollment.edit'))
+		<script src="{{ $assetUrl('js/enrollment-form.js') }}"></script>
+	@endif
+	@if (request()->routeIs('registration.create', 'registration.edit'))
+		<script src="{{ $assetUrl('js/registration-form.js') }}"></script>
+	@endif
+	@if (request()->routeIs('payment.create', 'payment.edit'))
+		<script src="{{ $assetUrl('js/payment-form.js') }}"></script>
+	@endif
+	@if ($needsReportChartsJs)
+		<script src="{{ $assetUrl('js/report-charts.js') }}"></script>
+	@endif
+	@if (request()->routeIs('dashboard.*'))
+		<script src="{{ $assetUrl('js/dashboard-init.js') }}"></script>
+	@endif
 
 	@stack('scripts')
 
-	<script src="{{asset('js/custom.min.js')}}"></script>
-	<script src="{{asset('js/dlabnav-init.js')}}?v={{ time() }}"></script>
-	<script src="{{asset('js/highlight.min.js')}}"></script>
-	<script src="{{asset('js/table-dropdown.js')}}?v={{ time() }}"></script>
-	<script src="{{asset('js/theme-init.js')}}?v={{ time() }}"></script>
+	<script src="{{ asset('js/custom.min.js') }}"></script>
+	<script src="{{ $assetUrl('js/dlabnav-init.js') }}"></script>
+	<script src="{{ $assetUrl('js/table-dropdown.js') }}"></script>
+	<script src="{{ $assetUrl('js/academia-ui.js') }}"></script>
 </body>
 </html>

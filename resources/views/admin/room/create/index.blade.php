@@ -9,14 +9,10 @@
         <div class="row">
             <div class="col-xl-12">
                 <div class="card">
-                    {{-- Cabeçalho do Cartão com título e botão de regresso --}}
                     <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                        <div>
-                            <h4 class="card-title mb-1">Adicionar Nova Turma</h4>
-                            <p class="m-0 subtitle text-muted">Defina o curso, formador, sala física, horários e dias de formação</p>
-                        </div>
-                        <a href="{{ route('room.index') }}" class="btn btn-primary btn-sm">
-                            <i class="fa fa-arrow-left me-1"></i> Voltar à Listagem
+                        <h4 class="card-title mb-0">Nova Turma</h4>
+                        <a href="{{ route('room.index') }}" class="btn btn-outline-secondary btn-sm">
+                            <i class="fa fa-arrow-left me-1"></i> Voltar
                         </a>
                     </div>
                     
@@ -118,7 +114,7 @@
                                     {{-- Turno --}}
                                     <div class="mb-3">
                                         <label for="shift" class="form-label text-primary font-w600">Turno <span class="text-danger">*</span></label>
-                                        <select id="shift" name="shift" class="form-control @error('shift') is-invalid @enderror" required>
+                                        <select id="shift" name="shift" class="form-control select2-select @error('shift') is-invalid @enderror" required>
                                             <option value="Manhã" {{ old('shift', 'Manhã') == 'Manhã' ? 'selected' : '' }}>Manhã</option>
                                             <option value="Tarde" {{ old('shift') == 'Tarde' ? 'selected' : '' }}>Tarde</option>
                                             <option value="Pós-Laboral" {{ old('shift') == 'Pós-Laboral' ? 'selected' : '' }}>Pós-Laboral</option>

@@ -9,14 +9,10 @@
         <div class="row">
             <div class="col-xl-12">
                 <div class="card">
-                    {{-- Cabeçalho do Cartão com título e botão de regresso --}}
                     <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                        <div>
-                            <h4 class="card-title mb-1">Editar Turma: {{ $room->name }}</h4>
-                            <p class="m-0 subtitle text-muted">Atualize as informações pedagógicas, sala física, estado e horários</p>
-                        </div>
-                        <a href="{{ route('room.index') }}" class="btn btn-primary btn-sm">
-                            <i class="fa fa-arrow-left me-1"></i> Voltar à Listagem
+                        <h4 class="card-title mb-0">Editar: {{ $room->name }}</h4>
+                        <a href="{{ route('room.index') }}" class="btn btn-outline-secondary btn-sm">
+                            <i class="fa fa-arrow-left me-1"></i> Voltar
                         </a>
                     </div>
                     
@@ -114,7 +110,7 @@
                                     {{-- Estado da Turma --}}
                                     <div class="mb-3">
                                         <label for="status" class="form-label text-primary font-w600">Estado da Turma <span class="text-danger">*</span></label>
-                                        <select id="status" name="status" class="form-control @error('status') is-invalid @enderror" required>
+                                        <select id="status" name="status" class="form-control select2-select @error('status') is-invalid @enderror" required>
                                             <option value="Aberta" {{ old('status', $room->status) == 'Aberta' ? 'selected' : '' }}>Aberta (Aceita Inscrições)</option>
                                             <option value="Em curso" {{ old('status', $room->status) == 'Em curso' ? 'selected' : '' }}>Em curso (A decorrer)</option>
                                             <option value="Concluída" {{ old('status', $room->status) == 'Concluída' ? 'selected' : '' }}>Concluída (Finalizada)</option>
@@ -130,7 +126,7 @@
                                     {{-- Turno --}}
                                     <div class="mb-3">
                                         <label for="shift" class="form-label text-primary font-w600">Turno <span class="text-danger">*</span></label>
-                                        <select id="shift" name="shift" class="form-control @error('shift') is-invalid @enderror" required>
+                                        <select id="shift" name="shift" class="form-control select2-select @error('shift') is-invalid @enderror" required>
                                             <option value="Manhã" {{ old('shift', $room->shift) == 'Manhã' ? 'selected' : '' }}>Manhã</option>
                                             <option value="Tarde" {{ old('shift', $room->shift) == 'Tarde' ? 'selected' : '' }}>Tarde</option>
                                             <option value="Pós-Laboral" {{ old('shift', $room->shift) == 'Pós-Laboral' ? 'selected' : '' }}>Pós-Laboral</option>

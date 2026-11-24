@@ -82,7 +82,7 @@ body {
 }
 
 [data-sidebar-style="mini"] .nav-header .brand-title,
-.menu-toggle .nav-header .brand-title {
+body:not([data-sidebar-style="overlay"]) .menu-toggle .nav-header .brand-title {
     display: none !important;
 }
 
@@ -268,9 +268,9 @@ body {
 }
 
 [data-sidebar-style="mini"] .cf-nav-section-title,
-.menu-toggle .cf-nav-section-title,
+body:not([data-sidebar-style="overlay"]) .menu-toggle .cf-nav-section-title,
 [data-sidebar-style="mini"] .cf-sidebar-footer,
-.menu-toggle .cf-sidebar-footer {
+body:not([data-sidebar-style="overlay"]) .menu-toggle .cf-sidebar-footer {
     display: none !important;
 }
 
@@ -350,7 +350,7 @@ body {
 }
 
 [data-sidebar-style="mini"] .dlabnav .metismenu > li > a,
-.menu-toggle .dlabnav .metismenu > li > a {
+body:not([data-sidebar-style="overlay"]) .menu-toggle .dlabnav .metismenu > li > a {
     justify-content: center !important;
     padding: 0.6rem !important;
 }
@@ -1081,6 +1081,22 @@ body {
     white-space: pre-line;
 }
 
+.cf-icon-btn-xs {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+}
+
+/* Acessibilidade de foco visível para navegação por teclado */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
 .table-responsive {
     width: 100%;
     margin-bottom: 0;
@@ -1360,6 +1376,69 @@ body[data-theme-version="dark"],
     color: #f8fafc !important;
 }
 
+[data-theme-version="dark"] .form-control::placeholder,
+[data-theme-version="dark"] .form-control-akademi::placeholder {
+    color: #64748b !important;
+}
+
+[data-theme-version="dark"] .readonly-capacity,
+[data-theme-version="dark"] .input-group-text {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    color: #cbd5e1 !important;
+}
+
+[data-theme-version="dark"] .table-light,
+[data-theme-version="dark"] .table-light > tr > td,
+[data-theme-version="dark"] .table-light > tr > th,
+[data-theme-version="dark"] .card-footer.bg-white,
+[data-theme-version="dark"] .card-footer.bg-light {
+    background-color: #0f172a !important;
+    color: #f8fafc !important;
+    border-color: #334155 !important;
+}
+
+[data-theme-version="dark"] .pagination .page-link {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    color: #cbd5e1 !important;
+}
+
+[data-theme-version="dark"] .pagination .page-item.active .page-link {
+    background-color: #2563eb !important;
+    border-color: #2563eb !important;
+    color: #ffffff !important;
+}
+
+[data-theme-version="dark"] .pagination .page-item.disabled .page-link {
+    background-color: #0f172a !important;
+    color: #475569 !important;
+}
+
+[data-theme-version="dark"] .btn-outline-secondary {
+    color: #cbd5e1 !important;
+    border-color: #475569 !important;
+}
+
+[data-theme-version="dark"] .btn-outline-secondary:hover {
+    background-color: #334155 !important;
+    color: #ffffff !important;
+}
+
+[data-theme-version="dark"] .form-check-input {
+    background-color: #0f172a;
+    border-color: #475569;
+}
+
+[data-theme-version="dark"] .form-check-input:checked {
+    background-color: #2563eb;
+    border-color: #2563eb;
+}
+
+[data-theme-version="dark"] .form-check-label {
+    color: #e2e8f0 !important;
+}
+
 [data-theme-version="dark"] .action-cell .btn-link svg circle {
     fill: #cbd5e1 !important;
 }
@@ -1458,4 +1537,504 @@ body[data-theme-version="dark"],
     visibility: hidden !important;
     opacity: 0 !important;
     pointer-events: none !important;
+}
+
+/* ==========================================================================
+   9. RESPONSIVIDADE GLOBAL (MOBILE, TABLET E DESKTOP)
+   Breakpoints:
+   - Tablet / Laptop compacto: <= 1199.98px e <= 991.98px
+   - Mobile grande / Phablet:  <= 767.98px
+   - Mobile compacto:          <= 575.98px
+   ========================================================================== */
+
+/* Previne deslocamento horizontal indesejado na página inteira */
+html,
+body,
+#main-wrapper,
+.content-body {
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-x: clip;
+}
+
+/* Alinhamento uniforme da barra superior em laptops/desktops (1024px - 1400px) */
+@media (min-width: 1024px) {
+    .nav-header {
+        height: 5rem !important;
+    }
+
+    .header {
+        height: 5rem !important;
+    }
+
+    [data-header-position="fixed"] .content-body {
+        padding-top: 5rem !important;
+    }
+}
+
+/* ==========================================================================
+   9.1 SHELL RESPONSIVO — TABLET (768px a 1023.98px, modo sidebar mini)
+   Corrige deslocamento lateral (.header-content left: 6.32rem do style.css)
+   e alinha perfeitamente sidebar, barra superior, conteúdo e rodapé.
+   ========================================================================== */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    body[data-sidebar-style="mini"] .nav-header {
+        width: 5.25rem !important;
+        height: 4.75rem !important;
+        position: fixed !important;
+        top: 0;
+        left: 0;
+        z-index: 1050;
+    }
+
+    body[data-sidebar-style="mini"] .nav-header .brand-logo {
+        padding: 0 !important;
+        justify-content: center !important;
+    }
+
+    body[data-sidebar-style="mini"] .nav-header .brand-title,
+    body[data-sidebar-style="mini"] .nav-header .nav-control {
+        display: none !important;
+    }
+
+    body[data-sidebar-style="mini"] .header {
+        width: 100% !important;
+        height: 4.75rem !important;
+        padding-left: 5.25rem !important;
+        left: 0 !important;
+        z-index: 1040;
+    }
+
+    body[data-sidebar-style="mini"] .header .header-content {
+        position: relative !important;
+        left: 0 !important;
+        width: 100% !important;
+        height: 4.75rem !important;
+        padding-left: 1.25rem !important;
+        padding-right: 1.25rem !important;
+    }
+
+    body[data-sidebar-style="mini"] .dlabnav {
+        width: 5.25rem !important;
+        top: 4.75rem !important;
+        height: calc(100vh - 4.75rem) !important;
+        position: fixed !important;
+        left: 0 !important;
+        z-index: 1030;
+    }
+
+    body[data-sidebar-style="mini"] .dlabnav .metismenu > li > a {
+        margin: 0.25rem 0.65rem !important;
+        padding: 0.68rem !important;
+        justify-content: center !important;
+    }
+
+    body[data-sidebar-style="mini"] .dlabnav .metismenu > li > a .nav-text {
+        display: none !important;
+    }
+
+    body[data-sidebar-style="mini"] .content-body {
+        margin-left: 5.25rem !important;
+        padding-top: 4.75rem !important;
+        width: auto !important;
+    }
+
+    body[data-sidebar-style="mini"] .footer {
+        padding-left: 5.25rem !important;
+        width: 100% !important;
+    }
+}
+
+/* ==========================================================================
+   9.2 SHELL RESPONSIVO — MOBILE (<= 767.98px, modo drawer overlay)
+   Corrige a largura de 17rem da .nav-header, posiciona o botão hamburger
+   sem sobrepor o título e garante abertura limpa do menu lateral com fundo.
+   ========================================================================== */
+.cf-mobile-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.52);
+    z-index: 1055;
+    backdrop-filter: blur(2px);
+}
+
+@media (max-width: 767.98px) {
+    .nav-header,
+    [data-sidebar-style="overlay"] .nav-header {
+        width: 4.25rem !important;
+        height: 4.25rem !important;
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        z-index: 1065 !important;
+        border-right: none !important;
+    }
+
+    .nav-header .brand-logo {
+        padding: 0 !important;
+        justify-content: center !important;
+    }
+
+    .nav-header .brand-title {
+        display: none !important;
+    }
+
+    .nav-header .nav-control {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        right: -2.95rem !important;
+        top: 50% !important;
+        transform: translateY(-50%) !important;
+        z-index: 1070 !important;
+    }
+
+    .nav-header .hamburger {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 2.4rem;
+        height: 2.4rem;
+        border-radius: 0.55rem;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        left: 0 !important;
+        top: 0 !important;
+    }
+
+    .nav-header .hamburger .line {
+        display: none !important;
+    }
+
+    .header,
+    [data-sidebar-style="overlay"] .header {
+        width: 100% !important;
+        height: 4.25rem !important;
+        padding-left: 0 !important;
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        z-index: 1050 !important;
+    }
+
+    .header .header-content {
+        position: relative !important;
+        left: 0 !important;
+        width: 100% !important;
+        height: 4.25rem !important;
+        padding-left: 7.45rem !important;
+        padding-right: 0.75rem !important;
+    }
+
+    .header .navbar {
+        height: 4.25rem !important;
+        padding: 0 !important;
+    }
+
+    .header-right {
+        gap: 0.35rem;
+    }
+
+    .header-right .notification_dropdown .nav-link,
+    .header-right .nav-item .nav-link,
+    .dz-theme-mode {
+        width: 2.2rem !important;
+        height: 2.2rem !important;
+    }
+
+    .cf-header-profile {
+        padding: 0.2rem !important;
+    }
+
+    .cf-header-avatar {
+        width: 28px;
+        height: 28px;
+    }
+
+    /* Drawer lateral móvel */
+    .dlabnav,
+    [data-sidebar-style="overlay"] .dlabnav {
+        position: fixed !important;
+        top: 4.25rem !important;
+        left: -18rem !important;
+        width: 16.5rem !important;
+        height: calc(100vh - 4.25rem) !important;
+        z-index: 1060 !important;
+        transition: left 0.28s ease !important;
+        box-shadow: 0 18px 40px rgba(15, 23, 42, 0.35);
+    }
+
+    #main-wrapper.menu-toggle .dlabnav,
+    [data-sidebar-style="overlay"] #main-wrapper.menu-toggle .dlabnav {
+        left: 0 !important;
+    }
+
+    #main-wrapper.menu-toggle .cf-mobile-backdrop {
+        display: block;
+    }
+
+    /* Garante texto e títulos de secção visíveis quando o drawer móvel abre */
+    [data-sidebar-style="overlay"] .cf-nav-section-title {
+        display: block !important;
+    }
+
+    [data-sidebar-style="overlay"] .dlabnav .metismenu > li {
+        padding: 0 !important;
+    }
+
+    [data-sidebar-style="overlay"] .dlabnav .metismenu > li > a {
+        justify-content: flex-start !important;
+        padding: 0.62rem 0.9rem !important;
+        margin: 0.2rem 0.75rem !important;
+    }
+
+    [data-sidebar-style="overlay"] .dlabnav .metismenu > li > a .nav-text {
+        display: inline-block !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+    }
+
+    .content-body,
+    [data-sidebar-style="overlay"] .content-body {
+        margin-left: 0 !important;
+        padding-top: 4.25rem !important;
+        width: 100% !important;
+    }
+
+    .footer,
+    [data-sidebar-style="overlay"] .footer {
+        padding-left: 0 !important;
+        margin-left: 0 !important;
+        width: 100% !important;
+    }
+
+    /* Impede que larguras mínimas fixas (845px) quebrem tabelas em cartões móveis */
+    .cf-mobile-cards.room-table-min-width,
+    .cf-mobile-cards.enrollment-table-min-width,
+    .cf-mobile-cards {
+        min-width: 0 !important;
+    }
+}
+
+/* Impede quebra visual em valores monetários e badges dentro de tabelas */
+.custom-table .badge,
+.custom-table td strong {
+    white-space: nowrap;
+}
+
+/* Tablet (576px a 991.98px): espaçamentos equilibrados e cabeçalhos adaptáveis */
+@media (max-width: 991.98px) {
+    .content-body .container-fluid {
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+    }
+
+    .header .dashboard_bar {
+        font-size: 1.08rem !important;
+        max-width: 48vw;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .card-header {
+        padding: 1rem 1.25rem !important;
+        gap: 0.75rem;
+    }
+
+    .card-body.p-4 {
+        padding: 1.25rem !important;
+    }
+
+    .table thead th,
+    .table tbody td {
+        padding: 0.75rem 0.75rem;
+        font-size: 0.86rem;
+    }
+}
+
+/* Mobile Grande / Tablet Vertical (<= 767.98px) */
+@media (max-width: 767.98px) {
+    .header .dashboard_bar {
+        font-size: 0.98rem !important;
+        max-width: 44vw;
+    }
+
+    .card-header .card-title {
+        font-size: 1.05rem;
+    }
+
+    .card-header .subtitle {
+        font-size: 0.82rem;
+    }
+
+    .card-footer {
+        flex-wrap: wrap;
+    }
+
+    .alert.d-flex {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 0.75rem;
+    }
+}
+
+/* Mobile Compacto (<= 575.98px): cartões empilhados e botões confortáveis ao toque */
+@media (max-width: 575.98px) {
+    .content-body .container-fluid {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+
+    .header .dashboard_bar {
+        font-size: 0.92rem !important;
+        max-width: 38vw;
+    }
+
+    .card {
+        margin-bottom: 1.15rem;
+        border-radius: 0.75rem;
+    }
+
+    .card-header {
+        padding: 0.95rem 1rem !important;
+    }
+
+    .card-header > .btn,
+    .card-header > div:last-child:not(:first-child) {
+        width: 100%;
+    }
+
+    .card-header > div:last-child:not(:first-child) .btn,
+    .card-header > div:last-child:not(:first-child) form {
+        flex: 1 1 auto;
+    }
+
+    .card-header > div:last-child:not(:first-child) form .btn {
+        width: 100%;
+    }
+
+    .card-body.p-4 {
+        padding: 1rem !important;
+    }
+
+    .card-footer {
+        padding: 0.9rem 1rem !important;
+    }
+
+    .card-footer .btn {
+        width: 100%;
+    }
+
+    .pagination {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.25rem;
+    }
+
+    /* Padrão de Tabelas em Cartões Empilhados (.cf-mobile-cards) para telemóveis */
+    .cf-mobile-cards thead {
+        display: none;
+    }
+
+    .cf-mobile-cards,
+    .cf-mobile-cards tbody,
+    .cf-mobile-cards tfoot,
+    .cf-mobile-cards tr,
+    .cf-mobile-cards td {
+        display: block;
+        width: 100%;
+    }
+
+    .cf-mobile-cards tbody tr,
+    .cf-mobile-cards tfoot tr {
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        padding: 0.85rem 1rem;
+        margin-bottom: 0.85rem;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    [data-theme-version="dark"] .cf-mobile-cards tbody tr,
+    [data-theme-version="dark"] .cf-mobile-cards tfoot tr {
+        background-color: #0f172a;
+        border-color: #334155;
+    }
+
+    .cf-mobile-cards tbody td,
+    .cf-mobile-cards tfoot td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.42rem 0 !important;
+        border-bottom: 1px dashed #e2e8f0 !important;
+        text-align: right !important;
+        min-width: 0 !important;
+    }
+
+    [data-theme-version="dark"] .cf-mobile-cards tbody td,
+    [data-theme-version="dark"] .cf-mobile-cards tfoot td {
+        border-bottom-color: #334155 !important;
+    }
+
+    .cf-mobile-cards tbody td:last-child,
+    .cf-mobile-cards tfoot td:last-child {
+        border-bottom: 0 !important;
+        padding-bottom: 0 !important;
+    }
+
+    .cf-mobile-cards tbody td::before,
+    .cf-mobile-cards tfoot td::before {
+        content: attr(data-label);
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: #64748b;
+        text-align: left;
+        flex-shrink: 0;
+    }
+
+    [data-theme-version="dark"] .cf-mobile-cards tbody td::before,
+    [data-theme-version="dark"] .cf-mobile-cards tfoot td::before {
+        color: #94a3b8;
+    }
+
+    .cf-mobile-cards tbody td[colspan] {
+        display: block;
+        text-align: center !important;
+        border-bottom: 0 !important;
+        padding: 1.25rem 0.5rem !important;
+    }
+
+    .cf-mobile-cards tbody td[colspan]::before {
+        display: none;
+    }
+
+    .cf-mobile-cards .cf-cell-content {
+        text-align: right;
+        min-width: 0;
+        word-break: break-word;
+    }
+
+    .cf-mobile-cards .cf-progress-cell {
+        min-width: 120px;
+        flex: 0 1 150px;
+    }
+
+    .cf-mobile-cards td.action-cell {
+        justify-content: space-between;
+    }
+
+    .cf-mobile-cards td.action-cell .dropdown {
+        margin-left: 0 !important;
+    }
+
+    .custom-table .badge,
+    .custom-table td strong {
+        white-space: normal;
+    }
 }

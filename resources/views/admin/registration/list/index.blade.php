@@ -1,7 +1,5 @@
 {{--
     Vista: Listagem de Matrículas (admin/registration/list/index.blade.php)
-    Descrição: Apresenta a tabela responsiva com todas as matrículas registadas,
-               candidato, curso, turma atribuída, ano lectivo, estado e acções disponíveis.
 --}}
 @extends('layout.main')
 
@@ -10,23 +8,50 @@
 @section('content')
 <div class="content-body">
 	<div class="container-fluid">
+		{{-- Resumo Rápido --}}
+		<div class="row g-3 mb-4">
+			<div class="col-6">
+				<div class="payment-metric-card d-flex justify-content-between align-items-center">
+					<div>
+						<small class="text-muted text-uppercase font-w600 d-block mb-1">Confirmadas</small>
+						<h4 class="mb-0 font-w700 text-success">{{ $confirmedCount }}</h4>
+					</div>
+					<div class="payment-metric-icon payment-icon-success">
+						<i class="fa fa-check-circle"></i>
+					</div>
+				</div>
+			</div>
+			<div class="col-6">
+				<div class="payment-metric-card d-flex justify-content-between align-items-center">
+					<div>
+						<small class="text-muted text-uppercase font-w600 d-block mb-1">Pendentes</small>
+						<h4 class="mb-0 font-w700 text-warning">{{ $pendingCount }}</h4>
+					</div>
+					<div class="payment-metric-icon payment-icon-warning">
+						<i class="fa fa-hourglass-half"></i>
+					</div>
+				</div>
+			</div>
+		</div>
+
 		<div class="row">
 			<div class="col-xl-12">
-				{{-- Cartão Principal da Tabela de Matrículas --}}
 				<div class="card" id="accordion-four">
-					{{-- Cabeçalho do Cartão --}}
-					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center">
-						<div>
-							<h4 class="card-title mb-1">Gestão de Matrículas</h4>
-							<p class="m-0 subtitle text-muted">Atribuição de turmas, controlo por ano lectivo e estado da matrícula.</p>
-						</div>
-						<a href="{{ route('registration.create') }}" class="btn btn-primary btn-sm">
-							<i class="fa fa-plus me-1"></i> Nova Matrícula
-						</a>
+					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
+						<h4 class="card-title mb-0">Matrículas</h4>
+						@if (Auth::user()?->canEdit())
+							<div class="d-flex flex-wrap gap-2">
+								<a href="{{ route('payment.create') }}" class="btn btn-outline-success btn-sm" aria-label="Registar pagamento">
+									<i class="fa fa-money me-1"></i> Pagamento
+								</a>
+								<a href="{{ route('registration.create') }}" class="btn btn-primary btn-sm" aria-label="Nova matrícula">
+									<i class="fa fa-plus me-1"></i> Nova<span class="d-none d-sm-inline"> Matrícula</span>
+								</a>
+							</div>
+						@endif
 					</div>
 
 					<div class="card-body p-4">
-						{{-- Mensagem de Sucesso --}}
 						@if (session('success'))
 							<div class="alert alert-success alert-dismissible fade show mb-4">
 								<i class="fa fa-check-circle me-2"></i>{{ session('success') }}
@@ -34,7 +59,6 @@
 							</div>
 						@endif
 
-						{{-- Mensagem de Erro --}}
 						@if (session('error'))
 							<div class="alert alert-danger alert-dismissible fade show mb-4">
 								<i class="fa fa-exclamation-triangle me-2"></i>{{ session('error') }}
@@ -42,63 +66,126 @@
 							</div>
 						@endif
 
-						{{-- Tabela Responsiva de Matrículas --}}
+						{{-- Filtros --}}
+						<form action="{{ route('registration.index') }}" method="GET" class="row g-2 align-items-end mb-4 p-3 border rounded bg-light">
+							<div class="col-12 col-sm-6 col-lg-3">
+								<label for="filter_status" class="form-label small font-w600 text-muted mb-1">Estado</label>
+								<select name="status" id="filter_status" class="form-control form-control-sm select2-select">
+									<option value="">Todos os Estados</option>
+									@foreach (\App\Models\Registration::STATUSES as $statusOption)
+										<option value="{{ $statusOption }}" {{ $statusFilter === $statusOption ? 'selected' : '' }}>
+											{{ $statusOption }}
+										</option>
+									@endforeach
+								</select>
+							</div>
+							<div class="col-12 col-sm-6 col-lg-4">
+								<label for="filter_room" class="form-label small font-w600 text-muted mb-1">Turma</label>
+								<select name="room_id" id="filter_room" class="form-control form-control-sm select2-select">
+									<option value="">Todas as Turmas</option>
+									@foreach ($rooms as $roomOption)
+										<option value="{{ $roomOption->id }}" {{ (int) $roomFilter === (int) $roomOption->id ? 'selected' : '' }}>
+											{{ $roomOption->name }}
+										</option>
+									@endforeach
+								</select>
+							</div>
+							<div class="col-12 col-sm-6 col-lg-3">
+								<label for="filter_year" class="form-label small font-w600 text-muted mb-1">Ano Lectivo</label>
+								<select name="academic_year" id="filter_year" class="form-control form-control-sm select2-select">
+									<option value="">Todos os Anos</option>
+									@foreach ($academicYears as $yearOption)
+										<option value="{{ $yearOption }}" {{ $academicYearFilter === $yearOption ? 'selected' : '' }}>
+											{{ $yearOption }}
+										</option>
+									@endforeach
+								</select>
+							</div>
+							<div class="col-12 col-sm-6 col-lg-2 d-flex gap-2">
+								<button type="submit" class="btn btn-primary btn-sm flex-grow-1">
+									<i class="fa fa-filter me-1"></i> Filtrar
+								</button>
+								@if ($statusFilter !== '' || $roomFilter !== null || $academicYearFilter !== '')
+									<a href="{{ route('registration.index') }}" class="btn btn-outline-secondary btn-sm" title="Limpar">
+										<i class="fa fa-times"></i>
+									</a>
+								@endif
+							</div>
+						</form>
+
 						<div class="table-responsive">
-							<table id="example4" class="display table table-hover style-1 custom-table">
+							<table class="display table table-hover style-1 custom-table cf-mobile-cards">
 								<thead>
 									<tr>
-										<th>Código</th>
-										<th>Candidato</th>
-										<th>Curso</th>
+										<th>Nº Estudante / Matrícula</th>
+										<th>Candidato / Curso</th>
 										<th>Turma</th>
 										<th>Ano Lectivo</th>
+										<th>Pagamento</th>
 										<th>Estado</th>
 										<th class="text-end">Acções</th>
 									</tr>
 								</thead>
 								<tbody>
 									@forelse ($registrations as $registration)
+										@php
+											$latestPayment = $registration->latestPayment();
+											$paymentLabel = $registration->enrollment?->paymentStatusLabel() ?? 'Por Pagar';
+											$paymentBadge = $registration->enrollment?->paymentStatusBadgeClass() ?? 'badge-danger';
+										@endphp
 										<tr>
-											{{-- Código da Matrícula --}}
-											<td>
-												<span class="badge light badge-primary font-w600">
-													{{ $registration->formattedCode() }}
-												</span>
+											<td data-label="Nº Estudante">
+												<div class="cf-cell-content">
+													@if ($registration->student_number)
+														<span class="badge light badge-success font-w600 d-inline-block mb-1">
+															{{ $registration->student_number }}
+														</span>
+													@else
+														<span class="badge light badge-secondary d-inline-block mb-1">
+															Por atribuir
+														</span>
+													@endif
+													<small class="d-block text-muted">{{ $registration->formattedCode() }}</small>
+												</div>
 											</td>
 
-											{{-- Candidato / Inscrição --}}
-											<td>
-												<a href="{{ route('registration.show', $registration->id) }}" class="font-w600 text-dark d-block">
-													{{ $registration->enrollment->name ?? 'N/A' }}
-												</a>
+											<td data-label="Candidato / Curso">
+												<div class="cf-cell-content">
+													<a href="{{ route('registration.show', $registration->id) }}" class="font-w600 text-dark d-block">
+														{{ $registration->enrollment->name ?? 'N/A' }}
+													</a>
+													<small class="text-muted">{{ $registration->enrollment->course->name ?? 'N/A' }}</small>
+												</div>
 											</td>
 
-											{{-- Curso --}}
-											<td>
-												<span class="fw-semibold">{{ $registration->enrollment->course->name ?? 'N/A' }}</span>
-											</td>
-
-											{{-- Turma Atribuída --}}
-											<td>
+											<td data-label="Turma">
 												<span class="badge light badge-info">
 													{{ $registration->room->name ?? 'N/A' }}
 												</span>
 											</td>
 
-											{{-- Ano Lectivo --}}
-											<td>
+											<td data-label="Ano Lectivo">
 												<strong>{{ $registration->academic_year }}</strong>
 											</td>
 
-											{{-- Estado da Matrícula --}}
-											<td>
+											<td data-label="Pagamento">
+												<div class="cf-cell-content">
+													<span class="badge light {{ $paymentBadge }}">{{ $paymentLabel }}</span>
+													@if ($latestPayment)
+														<a href="{{ route('payment.invoice', $latestPayment->id) }}" target="_blank" class="d-block small text-primary mt-1 text-decoration-none">
+															<i class="fa fa-file-text-o me-1"></i>{{ $latestPayment->invoice_number }}
+														</a>
+													@endif
+												</div>
+											</td>
+
+											<td data-label="Estado">
 												<span class="badge light {{ $registration->statusBadgeClass() }}">
 													{{ $registration->status }}
 												</span>
 											</td>
 
-											{{-- Menu de Acções --}}
-											<td class="text-end action-cell">
+											<td data-label="Acções" class="text-end action-cell">
 												<div class="dropdown dropup ms-auto text-end c-pointer">
 													<div class="btn-link" data-bs-toggle="dropdown" data-bs-placement="top" aria-expanded="false" role="button">
 														<svg width="24px" height="24px" viewBox="0 0 24 24" version="1.1">
@@ -114,16 +201,37 @@
 														<a class="dropdown-item" href="{{ route('registration.show', $registration->id) }}">
 															<i class="fa fa-eye me-2 text-primary"></i> Ver Detalhes
 														</a>
-														<a class="dropdown-item" href="{{ route('registration.edit', $registration->id) }}">
-															<i class="fa fa-edit me-2 text-warning"></i> Editar
-														</a>
-														<form action="{{ route('registration.destroy', $registration->id) }}" method="POST" class="d-inline" data-confirm="Tem a certeza que deseja eliminar a matrícula {{ $registration->formattedCode() }}?">
-															@csrf
-															@method('DELETE')
-															<button type="submit" class="dropdown-item text-danger border-0 bg-transparent w-100 text-start">
-																<i class="fa fa-trash me-2"></i> Eliminar
-															</button>
-														</form>
+														@if (Auth::user()?->canEdit())
+															@if (! $registration->hasConfirmedPayment())
+																<a class="dropdown-item text-success" href="{{ route('payment.create', ['enrollment_id' => $registration->enrollment_id, 'registration_id' => $registration->id]) }}">
+																	<i class="fa fa-money me-2"></i> Registar Pagamento
+																</a>
+															@elseif ($registration->isPending())
+																<form action="{{ route('registration.confirm', $registration->id) }}" method="POST" class="d-inline">
+																	@csrf
+																	<button type="submit" class="dropdown-item text-success border-0 bg-transparent w-100 text-start">
+																		<i class="fa fa-check-circle me-2"></i> Confirmar Matrícula
+																	</button>
+																</form>
+															@endif
+														@endif
+														@if ($latestPayment)
+															<a class="dropdown-item" href="{{ route('payment.invoice', $latestPayment->id) }}" target="_blank">
+																<i class="fa fa-print me-2 text-info"></i> Imprimir Factura
+															</a>
+														@endif
+														@if (Auth::user()?->canEdit())
+															<a class="dropdown-item" href="{{ route('registration.edit', $registration->id) }}">
+																<i class="fa fa-edit me-2 text-warning"></i> Editar
+															</a>
+															<form action="{{ route('registration.destroy', $registration->id) }}" method="POST" class="d-inline" data-confirm="Tem a certeza que deseja eliminar a matrícula {{ $registration->formattedCode() }}?">
+																@csrf
+																@method('DELETE')
+																<button type="submit" class="dropdown-item text-danger border-0 bg-transparent w-100 text-start">
+																	<i class="fa fa-trash me-2"></i> Eliminar
+																</button>
+															</form>
+														@endif
 													</div>
 												</div>
 											</td>

@@ -3,51 +3,51 @@
 @section('title', 'Detalhes da Turma')
 
 @section('content')
-{{-- Estrutura principal da página de detalhes da turma --}}
 <div class="content-body">
     <div class="container-fluid">
         <div class="row">
             <div class="col-xl-12">
                 <div class="card">
-                    {{-- Cabeçalho do Cartão com título e ações rápidas --}}
-                    <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center border-bottom">
-                        <div>
-                            <h4 class="card-title mb-1 text-dark">Detalhes da Turma: {{ $room->name }}</h4>
-                            <p class="m-0 subtitle text-muted">Informações pedagógicas, lotação e atribuições da turma</p>
-                        </div>
+                    <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center border-bottom gap-2">
+                        <h4 class="card-title mb-0 text-dark">{{ $room->name }}</h4>
                         <div class="d-flex align-items-center flex-wrap gap-2">
-                            {{-- Botão para Imprimir a Lista Nominal Oficial dos Formandos --}}
-                            <a href="{{ route('room.printStudents', $room->id) }}" target="_blank" class="btn btn-outline-primary btn-sm">
-                                <i class="fa fa-print me-1"></i> Imprimir Lista de Formandos
+                            <a href="{{ route('room.printStudents', $room->id) }}" target="_blank" class="btn btn-outline-primary btn-sm" aria-label="Imprimir pauta">
+                                <i class="fa fa-print me-1"></i> Pauta
                             </a>
-                            {{-- Botão para Editar a Turma --}}
-                            <a href="{{ route('room.edit', $room->id) }}" class="btn btn-primary btn-sm">
-                                <i class="fa fa-pencil me-1"></i> Editar
+                            <a href="{{ route('room.exportStudents', $room->id) }}" class="btn btn-outline-success btn-sm" aria-label="Exportar CSV">
+                                <i class="fa fa-download me-1"></i> CSV
                             </a>
-                            {{-- Botão para Regressar à Listagem --}}
-                            <a href="{{ route('room.index') }}" class="btn btn-secondary btn-sm">
-                                <i class="fa fa-arrow-left me-1"></i> Voltar
+                            <a href="{{ route('room.edit', $room->id) }}" class="btn btn-primary btn-sm" aria-label="Editar">
+                                <i class="fa fa-pencil me-1"></i><span class="d-none d-sm-inline"> Editar</span>
+                            </a>
+                            <a href="{{ route('room.index') }}" class="btn btn-outline-secondary btn-sm" aria-label="Voltar">
+                                <i class="fa fa-arrow-left me-1"></i><span class="d-none d-sm-inline"> Voltar</span>
                             </a>
                         </div>
                     </div>
 
                     <div class="card-body p-4">
                         @php
-                            $occupied   = $room->occupiedSeats();
-                            $capacity   = $room->max_capacity;
-                            $available  = $room->availableSeats();
+                            $registrations = $room->relationLoaded('registrations') ? $room->registrations : collect();
+                            $confirmedRegistrations = $registrations->filter(fn ($r) => $r->isConfirmed());
+                            $pendingRegistrations = $registrations->filter(fn ($r) => $r->isPending());
+                            $occupied = $room->occupiedSeats();
+                            $capacity = $room->max_capacity;
+                            $available = $room->availableSeats();
                             $percentage = $room->occupancyPercentage();
                         @endphp
 
-                        {{-- Barra Superior Limpa e Neutra de Lotação e Estado --}}
+                        {{-- Barra Superior de Lotação e Estado --}}
                         <div class="p-3 mb-4 rounded border bg-light">
                             <div class="row align-items-center">
                                 <div class="col-md-4 mb-3 mb-md-0">
                                     <small class="text-muted text-uppercase font-w600 d-block fs-7 mb-1">Estado da Turma</small>
-                                    <div>
-                                        <span class="badge light badge-primary fs-6 px-3 py-2">
-                                            {{ $room->status }}
-                                        </span>
+                                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                                        <span class="badge light badge-primary fs-6 px-3 py-2">{{ $room->status }}</span>
+                                        <span class="badge light badge-success">{{ $confirmedRegistrations->count() }} confirmado(s)</span>
+                                        @if ($pendingRegistrations->count() > 0)
+                                            <span class="badge light badge-warning">{{ $pendingRegistrations->count() }} pendente(s)</span>
+                                        @endif
                                     </div>
                                 </div>
                                 <div class="col-md-8">
@@ -58,11 +58,11 @@
                                         </span>
                                     </div>
                                     <div class="progress room-progress-track">
-                                        <div class="progress-bar bg-primary room-progress-fill" 
-                                             role="progressbar" 
-                                             style="width: {{ $percentage }}%;" 
-                                             aria-valuenow="{{ $percentage }}" 
-                                             aria-valuemin="0" 
+                                        <div class="progress-bar bg-primary room-progress-fill"
+                                             role="progressbar"
+                                             data-progress="{{ $percentage }}"
+                                             aria-valuenow="{{ $percentage }}"
+                                             aria-valuemin="0"
                                              aria-valuemax="100">
                                         </div>
                                     </div>
@@ -70,7 +70,6 @@
                             </div>
                         </div>
 
-                        {{-- Grelha de Informações com Paleta Unificada e Elegante (Cores Neutras e Consistentes) --}}
                         <div class="row g-4">
                             {{-- 1. Horários e Calendário --}}
                             <div class="col-md-6">
@@ -94,8 +93,8 @@
                                         <div class="col-12">
                                             <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Período Previsto</small>
                                             <span class="fs-6 font-w600 text-dark">
-                                                {{ $room->start_date ? $room->start_date->format('d/m/Y') : 'Início N/D' }} 
-                                                até 
+                                                {{ $room->start_date ? $room->start_date->format('d/m/Y') : 'Início N/D' }}
+                                                até
                                                 {{ $room->end_date ? $room->end_date->format('d/m/Y') : 'Fim N/D' }}
                                             </span>
                                         </div>
@@ -107,7 +106,7 @@
                             <div class="col-md-6">
                                 <div class="p-4 border rounded bg-white h-100 shadow-sm">
                                     <h5 class="font-w600 mb-3 text-dark border-bottom pb-2">
-                                        <i class="fa fa-building text-muted me-2"></i>Sala 
+                                        <i class="fa fa-building text-muted me-2"></i>Sala
                                     </h5>
                                     @if($room->classroom)
                                         <div class="row g-3">
@@ -146,10 +145,10 @@
                                                 <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Carga Horária</small>
                                                 <span class="fs-6 font-w600 text-dark">{{ $room->course->duration }} horas</span>
                                             </div>
-                                            {{-- <div class="col-sm-6">
-                                                <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Preço da Propina</small>
-                                                <span class="fs-6 font-w600 text-dark">{{ number_format($room->course->value, 2, ',', '.') }} Kz</span>
-                                            </div> --}}
+                                            <div class="col-sm-6">
+                                                <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Valor da Propina</small>
+                                                <span class="fs-6 font-w600 text-dark">{{ number_format((float) $room->course->value, 2, ',', '.') }} Kz</span>
+                                            </div>
                                         </div>
                                     @else
                                         <p class="text-muted mb-0">Curso não identificado.</p>
@@ -193,51 +192,69 @@
                                 </div>
                             </div>
 
-                            {{-- 5. Matrículas Alocadas na Turma --}}
-                            @php
-                                $registrations = $room->relationLoaded('registrations') ? $room->registrations : collect();
-                            @endphp
+                            {{-- 5. Lista de Formandos / Matrículas na Turma --}}
                             <div class="col-12">
                                 <div class="p-4 border rounded bg-white shadow-sm">
-                                    <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
+                                    <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2 flex-wrap gap-2">
                                         <h5 class="font-w600 mb-0 text-dark">
-                                            <i class="fa fa-users text-muted me-2"></i>Matrículas nesta Turma ({{ $registrations->count() }})
+                                            <i class="fa fa-users text-muted me-2"></i>Lista da Turma ({{ $registrations->count() }} total &bull; {{ $confirmedRegistrations->count() }} confirmado(s))
                                         </h5>
+                                        <div class="d-flex gap-2">
+                                            <a href="{{ route('room.printStudents', ['id' => $room->id, 'filter' => 'todos']) }}" target="_blank" class="btn btn-outline-secondary btn-xs">
+                                                <i class="fa fa-print me-1"></i> Imprimir Todos
+                                            </a>
+                                            <a href="{{ route('registration.create') }}" class="btn btn-primary btn-xs">
+                                                <i class="fa fa-plus me-1"></i> Nova Matrícula
+                                            </a>
+                                        </div>
                                     </div>
                                     @if($registrations->count() > 0)
                                         <div class="table-responsive">
-                                            <table class="table table-hover style-1 custom-table mb-0">
+                                            <table class="table table-hover style-1 custom-table cf-mobile-cards mb-0">
                                                 <thead>
                                                     <tr>
-                                                        <th>Código</th>
+                                                        <th>Nº Estudante</th>
                                                         <th>Nome</th>
                                                         <th>BI / Identificação</th>
                                                         <th>Ano Lectivo</th>
-                                                        <th>Estado</th>
+                                                        <th>Pagamento</th>
+                                                        <th>Estado Matrícula</th>
                                                         <th class="text-end">Acções</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
                                                     @foreach($registrations as $registration)
                                                         <tr>
-                                                            <td>
-                                                                <span class="badge light badge-primary font-w600">
-                                                                    {{ $registration->formattedCode() }}
-                                                                </span>
+                                                            <td data-label="Nº Estudante">
+                                                                <div class="cf-cell-content">
+                                                                    @if ($registration->student_number)
+                                                                        <span class="badge light badge-success font-w600">
+                                                                            {{ $registration->student_number }}
+                                                                        </span>
+                                                                    @else
+                                                                        <span class="badge light badge-secondary">Por atribuir</span>
+                                                                    @endif
+                                                                    <small class="d-block text-muted">{{ $registration->formattedCode() }}</small>
+                                                                </div>
                                                             </td>
-                                                            <td>
+                                                            <td data-label="Nome">
                                                                 <a href="{{ route('registration.show', $registration->id) }}" class="font-w600 text-dark">
                                                                     {{ $registration->enrollment->name ?? 'N/A' }}
                                                                 </a>
                                                             </td>
-                                                            <td>{{ $registration->enrollment->number_of_identify ?? '-' }}</td>
-                                                            <td>{{ $registration->academic_year }}</td>
-                                                            <td>
+                                                            <td data-label="BI">{{ $registration->enrollment->number_of_identify ?? '-' }}</td>
+                                                            <td data-label="Ano Lectivo">{{ $registration->academic_year }}</td>
+                                                            <td data-label="Pagamento">
+                                                                <span class="badge light {{ $registration->enrollment?->paymentStatusBadgeClass() ?? 'badge-danger' }}">
+                                                                    {{ $registration->enrollment?->paymentStatusLabel() ?? 'Por Pagar' }}
+                                                                </span>
+                                                            </td>
+                                                            <td data-label="Estado">
                                                                 <span class="badge light {{ $registration->statusBadgeClass() }}">
                                                                     {{ $registration->status }}
                                                                 </span>
                                                             </td>
-                                                            <td class="text-end">
+                                                            <td data-label="Acções" class="text-end">
                                                                 <a href="{{ route('registration.show', $registration->id) }}" class="btn btn-outline-primary btn-xs">
                                                                     <i class="fa fa-eye me-1"></i> Ver
                                                                 </a>
@@ -253,7 +270,6 @@
                                 </div>
                             </div>
                         </div>
-
                     </div>
                 </div>
             </div>

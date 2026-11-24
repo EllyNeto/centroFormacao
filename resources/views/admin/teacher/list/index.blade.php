@@ -10,16 +10,13 @@
 			<div class="col-xl-12">
 				{{-- Cartão Principal da Tabela de Formadores --}}
 				<div class="card" id="accordion-four">
-					{{-- Cabeçalho do Cartão com título e botão para cadastrar novo formador --}}
-					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center">
-						<div>
-							<h4 class="card-title mb-1">Gestão de Formadores</h4>
-							<p class="m-0 subtitle text-muted">Listagem dos formadores e corpo docente registado no sistema</p>
-						</div>
-						{{-- Botão de navegação para o formulário de cadastro --}}
-						<a href="{{ route('teacher.create') }}" class="btn btn-primary btn-sm">
-							<i class="fa fa-plus me-1"></i> Adicionar Novo Formador
-						</a>
+					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
+						<h4 class="card-title mb-0">Formadores</h4>
+						@if (Auth::user()?->canEdit())
+							<a href="{{ route('teacher.create') }}" class="btn btn-primary btn-sm" aria-label="Adicionar novo formador">
+								<i class="fa fa-plus me-1"></i> Novo<span class="d-none d-sm-inline"> Formador</span>
+							</a>
+						@endif
 					</div>
 
 					<div class="card-body p-4">
@@ -41,7 +38,7 @@
 
 						{{-- Container responsivo da Tabela --}}
 						<div class="table-responsive">
-							<table id="example4" class="display table table-hover style-1 custom-table">
+							<table id="example4" class="display table table-hover style-1 custom-table cf-mobile-cards">
 								<thead>
 									<tr>
 										<th>Formador</th>
@@ -54,26 +51,26 @@
 									@forelse ($teachers as $teacher)
 										<tr>
 											{{-- Nome do Formador --}}
-											<td>
+											<td data-label="Formador">
 												<a href="{{ route('teacher.show', $teacher->id) }}" class="text-dark font-w600 d-block">
 													{{ $teacher->name }}
 												</a>
 											</td>
 
 											{{-- Especialização --}}
-											<td>
+											<td data-label="Especialização">
 												<span class="badge light badge-primary">{{ $teacher->specialization }}</span>
 											</td>
 
 											{{-- Total de Turmas Lecionadas --}}
-											<td>
+											<td data-label="Turmas">
 												<span class="badge badge-outline-primary">
 													{{ $teacher->rooms_count ?? 0 }} {{ ($teacher->rooms_count ?? 0) == 1 ? 'Turma' : 'Turmas' }}
 												</span>
 											</td>
 
 											{{-- Célula de Acções --}}
-											<td class="text-end action-cell">
+											<td data-label="Acções" class="text-end action-cell">
 												<div class="dropdown dropup ms-auto text-end c-pointer">
 													<div class="btn-link" data-bs-toggle="dropdown" data-bs-placement="top" aria-expanded="false" role="button">
 														<svg width="24px" height="24px" viewBox="0 0 24 24" version="1.1">
@@ -89,16 +86,18 @@
 														<a class="dropdown-item" href="{{ route('teacher.show', $teacher->id) }}">
 															<i class="fa fa-eye me-2 text-primary"></i> Ver Detalhes
 														</a>
-														<a class="dropdown-item" href="{{ route('teacher.edit', $teacher->id) }}">
-															<i class="fa fa-pencil me-2 text-warning"></i> Editar
-														</a>
-														<form action="{{ route('teacher.destroy', $teacher->id) }}" method="POST" class="d-inline" data-confirm="Tem a certeza que deseja eliminar o formador {{ $teacher->name }}?">
-															@csrf
-															@method('DELETE')
-															<button type="submit" class="dropdown-item text-danger border-0 bg-transparent w-100 text-start">
-																<i class="fa fa-trash me-2 text-danger"></i> Eliminar
-															</button>
-														</form>
+														@if (Auth::user()?->canEdit())
+															<a class="dropdown-item" href="{{ route('teacher.edit', $teacher->id) }}">
+																<i class="fa fa-pencil me-2 text-warning"></i> Editar
+															</a>
+															<form action="{{ route('teacher.destroy', $teacher->id) }}" method="POST" class="d-inline" data-confirm="Tem a certeza que deseja eliminar o formador {{ $teacher->name }}?">
+																@csrf
+																@method('DELETE')
+																<button type="submit" class="dropdown-item text-danger border-0 bg-transparent w-100 text-start">
+																	<i class="fa fa-trash me-2 text-danger"></i> Eliminar
+																</button>
+															</form>
+														@endif
 													</div>
 												</div>
 											</td>

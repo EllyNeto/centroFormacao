@@ -3,27 +3,47 @@
 @section('title', 'Listar Turmas')
 
 @section('content')
-{{-- Wrappers padrão do tema para enquadramento da página --}}
 <div class="content-body">
 	<div class="container-fluid">
+		{{-- Resumo Rápido --}}
+		<div class="row g-3 mb-4">
+			<div class="col-6">
+				<div class="payment-metric-card d-flex justify-content-between align-items-center">
+					<div>
+						<small class="text-muted text-uppercase font-w600 d-block mb-1">Confirmados</small>
+						<h4 class="mb-0 font-w700 text-success">{{ $totalConfirmedStudents }}</h4>
+					</div>
+					<div class="payment-metric-icon payment-icon-success">
+						<i class="fa fa-check-circle"></i>
+					</div>
+				</div>
+			</div>
+			<div class="col-6">
+				<div class="payment-metric-card d-flex justify-content-between align-items-center">
+					<div>
+						<small class="text-muted text-uppercase font-w600 d-block mb-1">Pendentes</small>
+						<h4 class="mb-0 font-w700 text-warning">{{ $totalPendingStudents }}</h4>
+					</div>
+					<div class="payment-metric-icon payment-icon-warning">
+						<i class="fa fa-clock-o"></i>
+					</div>
+				</div>
+			</div>
+		</div>
+
 		<div class="row">
 			<div class="col-xl-12">
-				{{-- Cartão Principal da Tabela de Turmas --}}
 				<div class="card" id="accordion-four">
-					{{-- Cabeçalho do Cartão com título e botão de adição --}}
-					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center">
-						<div>
-							<h4 class="card-title mb-1">Gestão de Turmas</h4>
-							<p class="m-0 subtitle text-muted">Listagem e controlo de vagas das turmas ativas e concluídas</p>
-						</div>
-						{{-- Botão para navegar até o formulário de cadastro de nova turma --}}
-						<a href="{{ route('room.create') }}" class="btn btn-primary btn-sm">
-							<i class="fa fa-plus me-1"></i> Adicionar Nova Turma
-						</a>
+					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
+						<h4 class="card-title mb-0">Turmas</h4>
+						@if (Auth::user()?->canEdit())
+							<a href="{{ route('room.create') }}" class="btn btn-primary btn-sm" aria-label="Adicionar nova turma">
+								<i class="fa fa-plus me-1"></i> Nova<span class="d-none d-sm-inline"> Turma</span>
+							</a>
+						@endif
 					</div>
 
 					<div class="card-body p-4">
-						{{-- Exibe mensagem de feedback de sucesso após operações CRUD --}}
 						@if (session('success'))
 							<div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
 								<i class="fa fa-check-circle me-2"></i> {{ session('success') }}
@@ -31,7 +51,6 @@
 							</div>
 						@endif
 
-						{{-- Exibe mensagem de feedback de erro se a turma não puder ser eliminada --}}
 						@if (session('error'))
 							<div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
 								<i class="fa fa-exclamation-triangle me-2"></i> {{ session('error') }}
@@ -39,51 +58,102 @@
 							</div>
 						@endif
 
-						{{-- Container responsivo da Tabela --}}
+						{{-- Barra de Filtros --}}
+						<form action="{{ route('room.index') }}" method="GET" class="row g-2 align-items-end mb-4 p-3 border rounded bg-light">
+							<div class="col-12 col-sm-6 col-lg-4">
+								<label for="course_id" class="form-label small font-w600 text-muted mb-1">Curso</label>
+								<select name="course_id" id="course_id" class="form-control form-control-sm select2-select">
+									<option value="">Todos os Cursos</option>
+									@foreach ($courses as $course)
+										<option value="{{ $course->id }}" {{ (int) $courseFilter === (int) $course->id ? 'selected' : '' }}>
+											{{ $course->name }}
+										</option>
+									@endforeach
+								</select>
+							</div>
+							<div class="col-12 col-sm-6 col-lg-3">
+								<label for="shift" class="form-label small font-w600 text-muted mb-1">Turno</label>
+								<select name="shift" id="shift" class="form-control form-control-sm select2-select">
+									<option value="">Todos os Turnos</option>
+									@foreach (['Manhã', 'Tarde', 'Pós-Laboral'] as $shiftOption)
+										<option value="{{ $shiftOption }}" {{ $shiftFilter === $shiftOption ? 'selected' : '' }}>
+											{{ $shiftOption }}
+										</option>
+									@endforeach
+								</select>
+							</div>
+							<div class="col-12 col-sm-6 col-lg-3">
+								<label for="status" class="form-label small font-w600 text-muted mb-1">Estado</label>
+								<select name="status" id="status" class="form-control form-control-sm select2-select">
+									<option value="">Todos os Estados</option>
+									@foreach (['Aberta', 'Em curso', 'Concluída'] as $statusOption)
+										<option value="{{ $statusOption }}" {{ $statusFilter === $statusOption ? 'selected' : '' }}>
+											{{ $statusOption }}
+										</option>
+									@endforeach
+								</select>
+							</div>
+							<div class="col-12 col-sm-6 col-lg-2 d-flex gap-2">
+								<button type="submit" class="btn btn-primary btn-sm flex-grow-1">
+									<i class="fa fa-filter me-1"></i> Filtrar
+								</button>
+								@if ($courseFilter !== null || $shiftFilter !== '' || $statusFilter !== '')
+									<a href="{{ route('room.index') }}" class="btn btn-outline-secondary btn-sm" title="Limpar filtros">
+										<i class="fa fa-times"></i>
+									</a>
+								@endif
+							</div>
+						</form>
+
 						<div class="table-responsive">
-							<table id="example4" class="display table style-1 custom-table room-table-min-width">
+							<table class="display table table-hover style-1 custom-table room-table-min-width cf-mobile-cards">
 								<thead>
 									<tr>
 										<th>Turma</th>
 										<th>Curso</th>
 										<th>Formador</th>
-										<th>Vagas</th>
+										<th>Formandos / Vagas</th>
 										<th>Estado</th>
+										<th>Lista da Turma</th>
 										<th class="text-end">Acções</th>
 									</tr>
 								</thead>
 								<tbody>
-									{{-- Percorre dinamicamente os registos de turmas obtidos da base de dados --}}
 									@forelse ($rooms as $room)
 										@php
-											$occupied = $room->occupiedSeats();
-											$capacity = $room->max_capacity;
+											$confirmed = (int) ($room->confirmed_registrations_count ?? 0);
+											$pending = (int) ($room->pending_registrations_count ?? 0);
+											$capacity = (int) $room->max_capacity;
 										@endphp
 										<tr>
-											{{-- Nome da Turma --}}
-											<td>
-												<a href="{{ route('room.show', $room->id) }}" class="text-dark font-w600 d-block">
-													{{ $room->name }}
-												</a>
+											<td data-label="Turma">
+												<div class="cf-cell-content">
+													<a href="{{ route('room.show', $room->id) }}" class="text-dark font-w600 d-block">
+														{{ $room->name }}
+													</a>
+													<small class="text-muted">{{ $room->shift }} &bull; {{ $room->classroom ? 'Sala ' . $room->classroom->number_of_classroom : 'Sala N/D' }}</small>
+												</div>
 											</td>
 
-											{{-- Curso Associado --}}
-											<td>
+											<td data-label="Curso">
 												<span class="badge light badge-primary">{{ $room->course->name ?? 'N/A' }}</span>
 											</td>
 
-											{{-- Formador Responsável --}}
-											<td>
+											<td data-label="Formador">
 												<span>{{ $room->teacher->name ?? 'Não atribuído' }}</span>
 											</td>
 
-											{{-- Indicador de Vagas e Lotação --}}
-											<td>
-												<span class="font-w600 text-dark">{{ $occupied }}/{{ $capacity }}</span>
+											<td data-label="Formandos / Vagas">
+												<div class="cf-cell-content">
+													<span class="font-w600 text-success">{{ $confirmed }}/{{ $capacity }}</span>
+													<small class="text-muted">confirmado(s)</small>
+													@if ($pending > 0)
+														<small class="d-block text-warning font-w600">+{{ $pending }} pendente(s)</small>
+													@endif
+												</div>
 											</td>
 
-											{{-- Estado da Turma --}}
-											<td>
+											<td data-label="Estado">
 												@if($room->status == 'Aberta')
 													<span class="badge badge-success light">Aberta</span>
 												@elseif($room->status == 'Em curso')
@@ -95,8 +165,18 @@
 												@endif
 											</td>
 
-											{{-- Célula de Acções com menu flutuante --}}
-											<td class="text-end action-cell">
+											<td data-label="Lista da Turma">
+												<div class="d-flex flex-wrap justify-content-end gap-1">
+													<a href="{{ route('room.printStudents', $room->id) }}" target="_blank" class="btn btn-outline-primary btn-xs" title="Imprimir Pauta Oficial">
+														<i class="fa fa-print me-1"></i> Pauta
+													</a>
+													<a href="{{ route('room.exportStudents', $room->id) }}" class="btn btn-outline-success btn-xs" title="Exportar Lista em CSV">
+														<i class="fa fa-download"></i> CSV
+													</a>
+												</div>
+											</td>
+
+											<td data-label="Acções" class="text-end action-cell">
 												<div class="dropdown dropup ms-auto text-end c-pointer">
 													<div class="btn-link" data-bs-toggle="dropdown" data-bs-placement="top" aria-expanded="false" role="button">
 														<svg width="24px" height="24px" viewBox="0 0 24 24" version="1.1">
@@ -115,23 +195,28 @@
 														<a class="dropdown-item" href="{{ route('room.printStudents', $room->id) }}" target="_blank">
 															<i class="fa fa-print me-2 text-info"></i> Imprimir Pauta
 														</a>
-														<a class="dropdown-item" href="{{ route('room.edit', $room->id) }}">
-															<i class="fa fa-pencil me-2 text-warning"></i> Editar
+														<a class="dropdown-item" href="{{ route('room.exportStudents', $room->id) }}">
+															<i class="fa fa-download me-2 text-success"></i> Exportar Lista CSV
 														</a>
-														<form action="{{ route('room.destroy', $room->id) }}" method="POST" class="d-inline" data-confirm="Tem a certeza que deseja eliminar a turma {{ $room->name }}?">
-															@csrf
-															@method('DELETE')
-															<button type="submit" class="dropdown-item text-danger border-0 bg-transparent w-100 text-start">
-																<i class="fa fa-trash me-2 text-danger"></i> Eliminar
-															</button>
-														</form>
+														@if (Auth::user()?->canEdit())
+															<a class="dropdown-item" href="{{ route('room.edit', $room->id) }}">
+																<i class="fa fa-pencil me-2 text-warning"></i> Editar
+															</a>
+															<form action="{{ route('room.destroy', $room->id) }}" method="POST" class="d-inline" data-confirm="Tem a certeza que deseja eliminar a turma {{ $room->name }}?">
+																@csrf
+																@method('DELETE')
+																<button type="submit" class="dropdown-item text-danger border-0 bg-transparent w-100 text-start">
+																	<i class="fa fa-trash me-2 text-danger"></i> Eliminar
+																</button>
+															</form>
+														@endif
 													</div>
 												</div>
 											</td>
 										</tr>
 									@empty
 										<tr>
-											<td colspan="6" class="text-center py-4 text-muted">
+											<td colspan="7" class="text-center py-4 text-muted">
 												<i class="fa fa-info-circle me-1"></i> Nenhuma turma registada no sistema.
 											</td>
 										</tr>

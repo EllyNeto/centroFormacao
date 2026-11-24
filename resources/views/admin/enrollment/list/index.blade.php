@@ -14,15 +14,13 @@
 			<div class="col-xl-12">
 				{{-- Cartão Principal da Tabela de Inscrições --}}
 				<div class="card" id="accordion-four">
-					{{-- Cabeçalho do Cartão --}}
-					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center">
-						<div>
-							<h4 class="card-title mb-1">Gestão de Inscrições</h4>
-							<p class="m-0 subtitle text-muted">Acompanhamento de pré-inscrições, cursos pretendidos e estado do processo.</p>
-						</div>
-						<a href="{{ route('enrollment.create') }}" class="btn btn-primary btn-sm">
-							<i class="fa fa-plus me-1"></i> Nova Candidatura
-						</a>
+					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
+						<h4 class="card-title mb-0">Inscrições</h4>
+						@if (Auth::user()?->canEdit())
+							<a href="{{ route('enrollment.create') }}" class="btn btn-primary btn-sm" aria-label="Registar nova inscrição">
+								<i class="fa fa-plus me-1"></i> Nova<span class="d-none d-sm-inline"> Inscrição</span>
+							</a>
+						@endif
 					</div>
 
 					<div class="card-body p-4">
@@ -52,7 +50,7 @@
 
 						{{-- Tabela Responsiva de Inscrições --}}
 						<div class="table-responsive">
-							<table id="example4" class="display table table-hover style-1 custom-table">
+							<table id="example4" class="display table table-hover style-1 custom-table cf-mobile-cards">
 								<thead>
 									<tr>
 										<th>Código</th>
@@ -67,38 +65,38 @@
 									@forelse ($enrollments as $enrollment)
 										<tr>
 											{{-- Código Oficial da Candidatura --}}
-											<td>
+											<td data-label="Código">
 												<span class="badge light badge-primary font-w600">
 													{{ $enrollment->formattedCode() }}
 												</span>
 											</td>
 
 											{{-- Nome do Candidato --}}
-											<td>
+											<td data-label="Candidato">
 												<a href="{{ route('enrollment.show', $enrollment->id) }}" class="font-w600 text-dark d-block">
 													{{ $enrollment->name }}
 												</a>
 											</td>
 
 											{{-- Curso--}}
-											<td>
+											<td data-label="Curso">
 												<span class="fw-semibold">{{ $enrollment->course->name ?? 'N/A' }}</span>
 											</td>
 
 											{{--Turno --}}
-											<td>
+											<td data-label="Turno">
 												<span class="badge light badge-info">{{ $enrollment->shift }}</span>
 											</td>
 
 											{{-- Estado da Candidatura --}}
-											<td>
+											<td data-label="Estado">
 												<span class="badge light {{ $enrollment->statusBadgeClass() }}">
 													{{ $enrollment->status }}
 												</span>
 											</td>
 
 											{{-- Coluna de Acções com Menu Dropdown --}}
-											<td class="text-end action-cell">
+											<td data-label="Acções" class="text-end action-cell">
 												<div class="dropdown dropup ms-auto text-end c-pointer">
 													<div class="btn-link" data-bs-toggle="dropdown" data-bs-placement="top" aria-expanded="false" role="button">
 														<svg width="24px" height="24px" viewBox="0 0 24 24" version="1.1">
@@ -114,16 +112,26 @@
 														<a class="dropdown-item" href="{{ route('enrollment.show', $enrollment->id) }}">
 															<i class="fa fa-eye me-2 text-primary"></i> Ver Detalhes
 														</a>
-														<a class="dropdown-item" href="{{ route('enrollment.edit', $enrollment->id) }}">
-															<i class="fa fa-edit me-2 text-warning"></i> Editar
-														</a>
-														<form action="{{ route('enrollment.destroy', $enrollment->id) }}" method="POST" class="d-inline" data-confirm="Tem a certeza que deseja eliminar a candidatura de {{ $enrollment->name }}?">
-															@csrf
-															@method('DELETE')
-															<button type="submit" class="dropdown-item text-danger border-0 bg-transparent w-100 text-start">
-																<i class="fa fa-trash me-2"></i> Eliminar
-															</button>
-														</form>
+														@if (Auth::user()?->canEdit())
+															@if (! $enrollment->hasConfirmedPayment())
+																<a class="dropdown-item text-success" href="{{ route('payment.create', ['enrollment_id' => $enrollment->id]) }}">
+																	<i class="fa fa-money me-2"></i> Registar Pagamento
+																</a>
+															@endif
+															<a class="dropdown-item" href="{{ route('registration.create', ['enrollment_id' => $enrollment->id]) }}">
+																<i class="fa fa-id-card-o me-2 text-info"></i> Criar Matrícula
+															</a>
+															<a class="dropdown-item" href="{{ route('enrollment.edit', $enrollment->id) }}">
+																<i class="fa fa-edit me-2 text-warning"></i> Editar
+															</a>
+															<form action="{{ route('enrollment.destroy', $enrollment->id) }}" method="POST" class="d-inline" data-confirm="Tem a certeza que deseja eliminar a candidatura de {{ $enrollment->name }}?">
+																@csrf
+																@method('DELETE')
+																<button type="submit" class="dropdown-item text-danger border-0 bg-transparent w-100 text-start">
+																	<i class="fa fa-trash me-2"></i> Eliminar
+																</button>
+															</form>
+														@endif
 													</div>
 												</div>
 											</td>

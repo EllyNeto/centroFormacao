@@ -9,14 +9,10 @@
 		<div class="row">
 			<div class="col-xl-12">
 				<div class="akademi-card">
-					{{-- Cabeçalho do Formulário com Título e Botão de Regresso --}}
 					<div class="akademi-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-						<div>
-							<h3 class="akademi-title mb-1">Adicionar Novo Formador</h3>
-							<p class="akademi-subtitle mb-0">Preencha as informações pessoais e profissionais do formador</p>
-						</div>
+						<h3 class="akademi-title mb-0">Novo Formador</h3>
 						<a href="{{ route('teacher.index') }}" class="btn-orange-back">
-							<i class="fa fa-arrow-left"></i> Voltar à Listagem
+							<i class="fa fa-arrow-left"></i> Voltar
 						</a>
 					</div>
 
@@ -71,7 +67,7 @@
 										{{-- Género --}}
 										<div class="col-md-6 mb-4">
 											<label for="gender" class="field-label">Género <span class="text-danger">*</span></label>
-											<select name="gender" id="gender" class="form-control form-control-akademi @error('gender') is-invalid @enderror" required>
+											<select name="gender" id="gender" class="form-control form-control-akademi select2-select @error('gender') is-invalid @enderror" required>
 												<option value="" disabled {{ old('gender') ? '' : 'selected' }}>Selecione o género...</option>
 												<option value="Masculino" {{ old('gender') == 'Masculino' ? 'selected' : '' }}>Masculino</option>
 												<option value="Feminino" {{ old('gender') == 'Feminino' ? 'selected' : '' }}>Feminino</option>

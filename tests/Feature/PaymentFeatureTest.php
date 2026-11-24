@@ -1,0 +1,375 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Classroom;
+use App\Models\Course;
+use App\Models\Enrollment;
+use App\Models\Payment;
+use App\Models\Registration;
+use App\Models\Room;
+use App\Models\Teacher;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PaymentFeatureTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create());
+    }
+
+    /**
+     * @return array{Course, Room, Enrollment, Registration}
+     */
+    private function createAcademicFlow(): array
+    {
+        $course = Course::create([
+            'name' => 'Contabilidade Informatizada',
+            'description' => 'Curso prático de contabilidade',
+            'duration' => 60,
+            'status' => true,
+            'value' => 45000.00,
+        ]);
+
+        $teacher = Teacher::create([
+            'name' => 'Helena Sousa',
+            'number_of_identify' => '001122334LA042',
+            'email' => 'helena@example.com',
+            'gender' => 'Feminino',
+            'specialization' => 'Contabilidade',
+            'phone' => '923111222',
+        ]);
+
+        $classroom = Classroom::create([
+            'number_of_classroom' => 105,
+            'capacity' => 25,
+            'description' => 'Sala 105',
+        ]);
+
+        $room = Room::create([
+            'name' => 'Turma Contabilidade T1',
+            'course_id' => $course->id,
+            'teacher_id' => $teacher->id,
+            'classroom_id' => $classroom->id,
+            'max_capacity' => 25,
+            'status' => 'Aberta',
+            'shift' => 'Manhã',
+            'start_time' => '08:00',
+            'end_time' => '11:00',
+            'days_of_week' => ['Segunda-feira', 'Quarta-feira'],
+        ]);
+
+        $enrollment = Enrollment::create([
+            'name' => 'Mateus Domingos',
+            'email' => 'mateus@example.com',
+            'phone' => '924100200',
+            'number_of_identify' => '008111222LA045',
+            'shift' => 'Manhã',
+            'status' => 'Pendente',
+            'date' => now(),
+            'course_id' => $course->id,
+        ]);
+
+        $registration = Registration::create([
+            'enrollment_id' => $enrollment->id,
+            'room_id' => $room->id,
+            'academic_year' => '2026',
+            'registration_date' => '2026-11-23',
+            'status' => Registration::STATUS_PENDING,
+        ]);
+
+        return [$course, $room, $enrollment, $registration];
+    }
+
+    public function test_can_list_payments_with_metrics_and_filters(): void
+    {
+        [, , $enrollment, $registration] = $this->createAcademicFlow();
+
+        Payment::create([
+            'invoice_number' => 'FT-2026-0001',
+            'reference' => 'REC-20261123-1001',
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'amount' => 45000.00,
+            'payment_method' => 'Multicaixa Express',
+            'payment_date' => '2026-11-23',
+            'paid_at' => now(),
+            'status' => Payment::STATUS_CONFIRMED,
+        ]);
+
+        $response = $this->get(route('payment.index', ['status' => Payment::STATUS_CONFIRMED]));
+
+        $response->assertStatus(200);
+        $response->assertViewIs('admin.payment.list.index');
+        $response->assertViewHas('totalConfirmedAmount', 45000.0);
+        $response->assertSee('FT-2026-0001');
+    }
+
+    public function test_can_store_confirmed_payment_generate_invoice_and_auto_confirm_pending_registration(): void
+    {
+        [, , $enrollment, $registration] = $this->createAcademicFlow();
+
+        $response = $this->post(route('payment.store'), [
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'amount' => 45000.00,
+            'payment_method' => 'Transferência Bancária',
+            'payment_date' => '2026-11-23',
+            'status' => Payment::STATUS_CONFIRMED,
+            'notes' => 'Transferência validada',
+        ]);
+
+        $payment = Payment::firstOrFail();
+
+        $response->assertRedirect(route('payment.show', $payment->id));
+        $this->assertStringStartsWith('FT-2026-', $payment->invoice_number);
+        $this->assertNotNull($payment->paid_at);
+
+        $registration->refresh();
+        $enrollment->refresh();
+
+        $this->assertSame(Registration::STATUS_ACTIVE, $registration->status);
+        $this->assertNotNull($registration->confirmed_at);
+        $this->assertSame('EST-'.now()->format('Y').'-0001', $registration->student_number);
+        $this->assertSame('Matriculado', $enrollment->status);
+    }
+
+    public function test_pending_payment_keeps_registration_pending_until_confirmed_then_auto_confirms(): void
+    {
+        [, , $enrollment, $registration] = $this->createAcademicFlow();
+
+        $this->post(route('payment.store'), [
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'amount' => 45000.00,
+            'payment_method' => 'Depósito Bancário',
+            'payment_date' => '2026-11-23',
+            'status' => Payment::STATUS_PENDING,
+        ]);
+
+        $payment = Payment::firstOrFail();
+        $registration->refresh();
+
+        $this->assertSame(Payment::STATUS_PENDING, $payment->status);
+        $this->assertSame(Registration::STATUS_PENDING, $registration->status);
+        $this->assertNull($registration->confirmed_at);
+        $this->assertNull($registration->student_number);
+
+        $confirmResponse = $this->post(route('payment.confirm', $payment->id));
+
+        $confirmResponse->assertRedirect(route('payment.show', $payment->id));
+
+        $payment->refresh();
+        $registration->refresh();
+        $enrollment->refresh();
+
+        $this->assertSame(Payment::STATUS_CONFIRMED, $payment->status);
+        $this->assertNotNull($payment->paid_at);
+        $this->assertSame(Registration::STATUS_ACTIVE, $registration->status);
+        $this->assertNotNull($registration->confirmed_at);
+        $this->assertNotNull($registration->student_number);
+        $this->assertSame('Matriculado', $enrollment->status);
+    }
+
+    public function test_student_number_is_independent_of_unpaid_enrollment_ids(): void
+    {
+        [$course, $room, $unpaidEnrollment, $unpaidRegistration] = $this->createAcademicFlow();
+
+        // Cria um 2.º candidato (inscrição ID 2) que vai pagar enquanto o candidato 1 não paga.
+        $paidEnrollment = Enrollment::create([
+            'name' => 'Cláudia Vaz',
+            'email' => 'claudia@example.com',
+            'phone' => '924999888',
+            'number_of_identify' => '009998877LA045',
+            'shift' => 'Manhã',
+            'status' => 'Pendente',
+            'date' => now(),
+            'course_id' => $course->id,
+        ]);
+
+        $paidRegistration = Registration::create([
+            'enrollment_id' => $paidEnrollment->id,
+            'room_id' => $room->id,
+            'academic_year' => '2026',
+            'registration_date' => '2026-11-23',
+            'status' => Registration::STATUS_PENDING,
+        ]);
+
+        $this->post(route('payment.store'), [
+            'enrollment_id' => $paidEnrollment->id,
+            'registration_id' => $paidRegistration->id,
+            'amount' => 45000.00,
+            'payment_method' => 'Multicaixa Express',
+            'payment_date' => '2026-11-23',
+            'status' => Payment::STATUS_CONFIRMED,
+        ])->assertRedirect();
+
+        // Candidato 1 (não pagou) não tem número de estudante; Candidato 2 (inscrição #2) recebe EST-AAAA-0001!
+        $this->assertNull($unpaidRegistration->fresh()->student_number);
+        $this->assertSame(2, $paidEnrollment->id);
+        $this->assertSame('EST-'.now()->format('Y').'-0001', $paidRegistration->fresh()->student_number);
+    }
+
+    public function test_manual_payment_cancellation_is_disabled(): void
+    {
+        [, , $enrollment, $registration] = $this->createAcademicFlow();
+
+        $payment = Payment::create([
+            'invoice_number' => 'FT-2026-0020',
+            'reference' => 'REC-20261123-2020',
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'amount' => 45000.00,
+            'payment_method' => 'Multicaixa Express',
+            'payment_date' => '2026-11-23',
+            'paid_at' => now(),
+            'status' => Payment::STATUS_CONFIRMED,
+        ]);
+
+        $this->get(route('payment.show', $payment->id))
+            ->assertStatus(200)
+            ->assertDontSee('Anular Pagamento');
+
+        $this->put(route('payment.update', $payment->id), [
+            'amount' => 45000.00,
+            'payment_method' => 'Multicaixa Express',
+            'payment_date' => '2026-11-23',
+            'reference' => 'REC-20261123-2020',
+            'status' => Payment::STATUS_CANCELED,
+        ])->assertSessionHasErrors('status');
+    }
+
+    public function test_store_rejects_amount_exceeding_remaining_balance(): void
+    {
+        [, , $enrollment, $registration] = $this->createAcademicFlow();
+
+        $response = $this->post(route('payment.store'), [
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'amount' => 60000.00,
+            'payment_method' => 'Dinheiro',
+            'payment_date' => '2026-11-23',
+            'status' => Payment::STATUS_CONFIRMED,
+        ]);
+
+        $response->assertSessionHasErrors('amount');
+        $this->assertDatabaseCount('payments', 0);
+    }
+
+    public function test_can_display_official_printable_invoice(): void
+    {
+        [, , $enrollment, $registration] = $this->createAcademicFlow();
+
+        $payment = Payment::create([
+            'invoice_number' => 'FT-2026-0099',
+            'reference' => 'REC-20261123-9999',
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'amount' => 45000.00,
+            'payment_method' => 'Dinheiro',
+            'payment_date' => '2026-11-23',
+            'paid_at' => now(),
+            'status' => Payment::STATUS_CONFIRMED,
+        ]);
+
+        $response = $this->get(route('payment.invoice', $payment->id));
+
+        $response->assertStatus(200);
+        $response->assertViewIs('admin.payment.invoice.index');
+        $response->assertSee('Factura-Recibo');
+        $response->assertSee('FT-2026-0099');
+        $response->assertSee('Mateus Domingos');
+        $response->assertSee('45.000,00 Kz');
+    }
+
+    public function test_cannot_delete_confirmed_payment_directly_but_can_delete_pending(): void
+    {
+        [, , $enrollment, $registration] = $this->createAcademicFlow();
+
+        $confirmed = Payment::create([
+            'invoice_number' => 'FT-2026-0010',
+            'reference' => 'REC-20261123-1010',
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'amount' => 20000.00,
+            'payment_method' => 'Dinheiro',
+            'payment_date' => '2026-11-23',
+            'paid_at' => now(),
+            'status' => Payment::STATUS_CONFIRMED,
+        ]);
+
+        $this->delete(route('payment.destroy', $confirmed->id))
+            ->assertRedirect(route('payment.index'))
+            ->assertSessionHas('error');
+
+        $this->assertNotSoftDeleted('payments', ['id' => $confirmed->id]);
+
+        $pending = Payment::create([
+            'invoice_number' => 'FT-2026-0011',
+            'reference' => 'REC-20261123-1011',
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'amount' => 25000.00,
+            'payment_method' => 'Dinheiro',
+            'payment_date' => '2026-11-23',
+            'status' => Payment::STATUS_PENDING,
+        ]);
+
+        $this->delete(route('payment.destroy', $pending->id))
+            ->assertRedirect(route('payment.index'))
+            ->assertSessionHas('success');
+
+        $this->assertSoftDeleted('payments', ['id' => $pending->id]);
+    }
+
+    public function test_can_display_create_show_edit_and_update_payment_views(): void
+    {
+        [, , $enrollment, $registration] = $this->createAcademicFlow();
+
+        $this->get(route('payment.create', [
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+        ]))
+            ->assertStatus(200)
+            ->assertViewIs('admin.payment.create.index')
+            ->assertSee($enrollment->name);
+
+        $payment = Payment::create([
+            'invoice_number' => 'FT-2026-0050',
+            'reference' => 'REC-20261123-5050',
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'amount' => 45000.00,
+            'payment_method' => 'Depósito Bancário',
+            'payment_date' => '2026-11-23',
+            'status' => Payment::STATUS_PENDING,
+        ]);
+
+        $this->get(route('payment.show', $payment->id))
+            ->assertStatus(200)
+            ->assertViewIs('admin.payment.details.index')
+            ->assertSee('FT-2026-0050');
+
+        $this->get(route('payment.edit', $payment->id))
+            ->assertStatus(200)
+            ->assertViewIs('admin.payment.edit.index')
+            ->assertSee('FT-2026-0050');
+
+        $this->put(route('payment.update', $payment->id), [
+            'amount' => 45000.00,
+            'payment_method' => 'Multicaixa Express',
+            'payment_date' => '2026-11-23',
+            'reference' => 'REC-20261123-5050',
+            'status' => Payment::STATUS_CONFIRMED,
+            'notes' => 'Actualizado e confirmado',
+        ])->assertRedirect(route('payment.show', $payment->id));
+
+        $this->assertSame(Payment::STATUS_CONFIRMED, $payment->fresh()->status);
+        $this->assertSame(Registration::STATUS_ACTIVE, $registration->fresh()->status);
+    }
+}

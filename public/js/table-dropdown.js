@@ -1,81 +1,93 @@
 /**
  * Table Dropdown Overflow Fixer (Posicionador Flutuante de Menus de Tabela)
- * 
- * Finalidade:
- * Resolve o problema comum em que os menus dropdown de acções dentro de tabelas responsivas
- * (.table-responsive) ficam cortados pela borda da tabela ou cabeçalho devido a overflow:hidden.
- * 
- * Funcionamento:
- * Ao abrir um dropdown em uma célula de acções (.action-cell), o menu (.dropdown-menu)
- * é temporariamente anexado ao <body> da página e posicionado com coordenadas absolutas
- * calculadas dinamicamente em relação ao botão (...), garantindo um z-index elevado (99999)
- * e 100% de visibilidade de todas as opções (Ver Detalhes, Editar, Eliminar).
+ *
+ * Resolve o corte de menus dropdown dentro de tabelas responsivas (.table-responsive)
+ * anexando o menu ao <body> e posicionando-o dentro dos limites seguros do ecrã
+ * em telemóveis, tablets e desktops.
  */
 document.addEventListener('DOMContentLoaded', function () {
-    // Intercepta o evento de abertura do dropdown no Bootstrap 5 apenas para células de acções de tabela
-    $(document).on('show.bs.dropdown', '.action-cell .dropdown, td .dropdown', function (e) {
+    if (typeof jQuery === 'undefined') {
+        return;
+    }
+
+    var $ = jQuery;
+
+    function closeAllFloatingMenus() {
+        $('body > .dropdown-menu.table-action-dropdown').css({
+            display: 'none',
+            top: '',
+            left: '',
+            position: '',
+            'z-index': ''
+        });
+    }
+
+    $(document).on('show.bs.dropdown', '.action-cell .dropdown, td .dropdown', function () {
         var $dropdown = $(this);
-        
-        // Ignorar seletores de paginação ou bootstrap-select para evitar mover o menu de 'Show entries'
+
         if ($dropdown.hasClass('bootstrap-select') || $dropdown.closest('.dataTables_length').length) {
             return;
         }
 
         var $btn = $dropdown.find('[data-bs-toggle="dropdown"]');
-        var $menu = $dropdown.find('.dropdown-menu');
+        var $menu = $dropdown.data('menu-el') || $dropdown.find('.dropdown-menu');
 
-        // Anexa o menu ao body apenas uma vez para sair do contexto de recorte da tabela
-        if ($menu.length && !$dropdown.data('moved')) {
+        if (!$btn.length || !$menu.length) {
+            return;
+        }
+
+        if (!$dropdown.data('moved')) {
             $menu.addClass('table-action-dropdown');
             $('body').append($menu);
             $dropdown.data('moved', true);
             $dropdown.data('menu-el', $menu);
         }
 
-        // Calcula as dimensões e posição do botão no ecra
+        // Mostra temporariamente fora de vista para medir largura e altura reais
+        $menu.css({ visibility: 'hidden', display: 'block', position: 'absolute' });
+
         var btnOffset = $btn.offset();
         var btnHeight = $btn.outerHeight();
         var btnWidth = $btn.outerWidth();
         var menuHeight = $menu.outerHeight();
         var menuWidth = $menu.outerWidth();
 
-        // Determina o espaço disponível na janela (viewport)
         var windowHeight = $(window).height();
+        var windowWidth = $(window).width();
         var scrollTop = $(window).scrollTop();
         var spaceBelow = windowHeight - (btnOffset.top - scrollTop) - btnHeight;
 
-        // Calcula se o menu deve abrir para baixo ou para cima (dropup)
         var topPos = btnOffset.top + btnHeight + 4;
         if (spaceBelow < menuHeight && (btnOffset.top - scrollTop) > menuHeight) {
             topPos = btnOffset.top - menuHeight - 4;
         }
 
-        // Alinha o menu à direita do botão de acções
         var leftPos = btnOffset.left + btnWidth - menuWidth;
-        if (leftPos < 10) leftPos = 10;
+        var maxLeft = Math.max(10, windowWidth - menuWidth - 10);
+        leftPos = Math.max(10, Math.min(leftPos, maxLeft));
 
-        // Aplica o posicionamento flutuante por cima de todos os elementos
         $menu.css({
-            'position': 'absolute',
-            'top': topPos + 'px',
-            'left': leftPos + 'px',
+            position: 'absolute',
+            top: topPos + 'px',
+            left: leftPos + 'px',
             'z-index': '99999',
-            'display': 'block'
+            visibility: 'visible',
+            display: 'block'
         });
     });
 
-    // Intercepta o fecho do dropdown para ocultar o menu anexado ao body
-    $(document).on('hide.bs.dropdown', '.action-cell .dropdown, td .dropdown', function (e) {
-        var $dropdown = $(this);
-        var $menu = $dropdown.data('menu-el');
+    $(document).on('hide.bs.dropdown', '.action-cell .dropdown, td .dropdown', function () {
+        var $menu = $(this).data('menu-el');
         if ($menu) {
             $menu.css({
-                'display': 'none',
-                'top': '',
-                'left': '',
-                'position': '',
+                display: 'none',
+                top: '',
+                left: '',
+                position: '',
                 'z-index': ''
             });
         }
     });
+
+    $(window).on('resize', closeAllFloatingMenus);
 });

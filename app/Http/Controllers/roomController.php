@@ -4,30 +4,77 @@ namespace App\Http\Controllers;
 
 use App\Models\Classroom;
 use App\Models\Course;
+use App\Models\Registration;
 use App\Models\Room;
 use App\Models\Teacher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/**
+ * Controlador de Gestão de Turmas e Listas Nominais (`roomController`).
+ *
+ * Unifica o CRUD das turmas com o controlo operacional das listas de formandos:
+ * filtros por curso/turno/estado, contagem de confirmados vs. pendentes,
+ * pauta nominal A4 para impressão/PDF e exportação directa em CSV.
+ */
 class roomController extends Controller
 {
     /**
-     * Display a listing of the rooms.
+     * Lista as turmas com filtros combinados e contagens de formandos confirmados e pendentes.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
-        $rooms = Room::with(['course', 'teacher', 'classroom'])
-            ->withCount('registrations')
-            ->latest()
-            ->paginate(10);
+        $courseFilter = $request->integer('course_id') ?: null;
+        $statusFilter = $request->string('status')->toString();
+        $shiftFilter = $request->string('shift')->toString();
 
-        return view('admin.room.list.index', compact('rooms'));
+        // Carrega contagens separadas para exibir ocupação confirmada e pendências sem N+1.
+        $query = Room::with(['course', 'teacher', 'classroom'])
+            ->withCount([
+                'registrations' => fn ($query) => $query->where('status', '!=', Registration::STATUS_CANCELED),
+                'confirmedRegistrations',
+                'pendingRegistrations',
+            ])
+            ->latest();
+
+        if ($courseFilter !== null) {
+            $query->where('course_id', $courseFilter);
+        }
+
+        if ($statusFilter !== '' && in_array($statusFilter, ['Aberta', 'Em curso', 'Concluída'], true)) {
+            $query->where('status', $statusFilter);
+        }
+
+        if ($shiftFilter !== '' && in_array($shiftFilter, ['Manhã', 'Tarde', 'Pós-Laboral'], true)) {
+            $query->where('shift', $shiftFilter);
+        }
+
+        $rooms = $query->paginate(10)->withQueryString();
+        $courses = Course::orderBy('name')->get(['id', 'name']);
+
+        // Resumo global de formandos confirmados vs. pendentes de pagamento nas turmas.
+        $totalConfirmedStudents = Registration::whereIn('status', [
+            Registration::STATUS_ACTIVE,
+            Registration::STATUS_COMPLETED,
+        ])->count();
+        $totalPendingStudents = Registration::where('status', Registration::STATUS_PENDING)->count();
+
+        return view('admin.room.list.index', compact(
+            'rooms',
+            'courses',
+            'courseFilter',
+            'statusFilter',
+            'shiftFilter',
+            'totalConfirmedStudents',
+            'totalPendingStudents',
+        ));
     }
 
     /**
-     * Show the form for creating a new room.
+     * Exibe o formulário de criação de nova turma.
      */
     public function create(): View
     {
@@ -39,7 +86,7 @@ class roomController extends Controller
     }
 
     /**
-     * Store a newly created room in storage.
+     * Guarda uma nova turma herdando automaticamente a capacidade máxima da sala física atribuída.
      */
     public function store(Request $request): RedirectResponse
     {
@@ -67,6 +114,7 @@ class roomController extends Controller
             ],
         ]);
 
+        // A lotação máxima da turma acompanha sempre a capacidade física da sala escolhida.
         $classroom = Classroom::findOrFail($validated['classroom_id']);
         $validated['max_capacity'] = $classroom->capacity;
         $validated['status'] = 'Aberta';
@@ -78,7 +126,7 @@ class roomController extends Controller
     }
 
     /**
-     * Display the specified room.
+     * Apresenta os detalhes da turma, lotação, horário e lista completa de matrículas alocadas.
      */
     public function show(int $id): View
     {
@@ -88,17 +136,112 @@ class roomController extends Controller
     }
 
     /**
-     * Display the printable student list for the specified room.
+     * Renderiza a Pauta / Lista Nominal da turma formatada em A4 para impressão ou Guardar em PDF.
+     *
+     * Por defeito (`filter=confirmados`), lista apenas formandos com matrícula confirmada
+     * (pagamento validado). O parâmetro `?filter=todos` permite incluir também os pendentes.
      */
-    public function printStudents(int $id): View
+    public function printStudents(Request $request, int $id): View
     {
         $room = $this->findRoomWithRelations($id);
+        $filter = $request->string('filter')->toString() === 'todos' ? 'todos' : 'confirmados';
 
-        return view('admin.room.details.listOfStudents', compact('room'));
+        // Ordena alfabeticamente pelo nome completo do formando e ignora matrículas canceladas.
+        $allRegistrations = $room->registrations
+            ->where('status', '!=', Registration::STATUS_CANCELED)
+            ->sortBy(fn (Registration $registration): string => strtolower((string) ($registration->enrollment?->name ?? '')))
+            ->values();
+
+        $confirmedCount = $allRegistrations->filter(fn (Registration $registration): bool => $registration->isConfirmed())->count();
+        $pendingCount = $allRegistrations->filter(fn (Registration $registration): bool => $registration->isPending())->count();
+
+        $filteredRegistrations = $filter === 'todos'
+            ? $allRegistrations
+            : $allRegistrations->filter(fn (Registration $registration): bool => $registration->isConfirmed())->values();
+
+        return view('admin.room.details.listOfStudents', compact(
+            'room',
+            'filteredRegistrations',
+            'filter',
+            'confirmedCount',
+            'pendingCount',
+        ));
     }
 
     /**
-     * Show the form for editing the specified room.
+     * Exporta a lista nominal da turma em formato CSV directamente via streaming HTTP.
+     *
+     * Escreve o BOM UTF-8 (`\xEF\xBB\xBF`) e usa ponto-e-vírgula (`;`) como separador
+     * para garantir compatibilidade directa com o Microsoft Excel em português (acentuação e colunas).
+     */
+    public function exportStudents(Request $request, int $id): StreamedResponse
+    {
+        $room = $this->findRoomWithRelations($id);
+        $filter = $request->string('filter')->toString() === 'todos' ? 'todos' : 'confirmados';
+
+        $registrations = $room->registrations
+            ->where('status', '!=', Registration::STATUS_CANCELED)
+            ->when(
+                $filter === 'confirmados',
+                fn ($collection) => $collection->filter(fn (Registration $registration): bool => $registration->isConfirmed())
+            )
+            ->sortBy(fn (Registration $registration): string => strtolower((string) ($registration->enrollment?->name ?? '')))
+            ->values();
+
+        // Higieniza o nome da turma para gerar um nome de ficheiro seguro.
+        $safeName = preg_replace('/[^A-Za-z0-9_-]+/', '-', $room->name) ?: 'turma-'.$room->id;
+        $filename = 'lista-turma-'.strtolower($safeName).'-'.now()->format('Ymd').'.csv';
+
+        return response()->streamDownload(function () use ($registrations, $room): void {
+            $output = fopen('php://output', 'w');
+            if ($output === false) {
+                return;
+            }
+
+            // BOM UTF-8 para preservação de acentos ao abrir no Excel.
+            fwrite($output, "\xEF\xBB\xBF");
+
+            // Cabeçalho descritivo da turma e nomes das colunas.
+            fputcsv($output, ['Turma', $room->name, 'Curso', $room->course?->name ?? 'N/A', 'Turno', $room->shift], ';');
+            fputcsv($output, [], ';');
+            fputcsv($output, [
+                'Nº',
+                'Nº Estudante',
+                'Código Matrícula',
+                'Nome Completo',
+                'BI / Identificação',
+                'Telefone',
+                'Email',
+                'Ano Lectivo',
+                'Estado Matrícula',
+                'Estado Pagamento',
+                'Confirmada Em',
+            ], ';');
+
+            foreach ($registrations as $index => $registration) {
+                fputcsv($output, [
+                    $index + 1,
+                    $registration->student_number ?? '-',
+                    $registration->formattedCode(),
+                    $registration->enrollment?->name ?? 'N/A',
+                    $registration->enrollment?->number_of_identify ?? '-',
+                    $registration->enrollment?->phone ?? '-',
+                    $registration->enrollment?->email ?? '-',
+                    $registration->academic_year,
+                    $registration->status,
+                    $registration->enrollment?->paymentStatusLabel() ?? 'Por Pagar',
+                    $registration->confirmed_at ? $registration->confirmed_at->format('d/m/Y H:i') : '-',
+                ], ';');
+            }
+
+            fclose($output);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    /**
+     * Exibe o formulário de edição de uma turma existente.
      */
     public function edit(int $id): View
     {
@@ -114,7 +257,7 @@ class roomController extends Controller
     }
 
     /**
-     * Update the specified room in storage.
+     * Actualiza os dados da turma e sincroniza `max_capacity` com a sala física seleccionada.
      */
     public function update(Request $request, int $id): RedirectResponse
     {
@@ -155,11 +298,17 @@ class roomController extends Controller
     }
 
     /**
-     * Remove the specified room from storage.
+     * Elimina logicamente (SoftDelete) a turma especificada.
      */
     public function destroy(int $id): RedirectResponse
     {
         $room = Room::findOrFail($id);
+
+        if ($room->registrations()->exists()) {
+            return redirect()->route('room.index')
+                ->with('error', 'Não é possível eliminar esta turma pois existem matrículas associadas.');
+        }
+
         $room->delete();
 
         return redirect()->route('room.index')
@@ -167,11 +316,22 @@ class roomController extends Controller
     }
 
     /**
-     * Load a room with its core relations.
+     * Carrega a turma com todas as relações necessárias para detalhes, pauta e exportação.
      */
     private function findRoomWithRelations(int $id): Room
     {
-        $room = Room::with(['course', 'teacher', 'classroom', 'registrations.enrollment'])->findOrFail($id);
+        $room = Room::with([
+            'course',
+            'teacher',
+            'classroom',
+            'registrations.enrollment.course',
+            'registrations.enrollment.payments',
+            'registrations.payments',
+        ])->withCount([
+            'registrations' => fn ($query) => $query->where('status', '!=', Registration::STATUS_CANCELED),
+        ])->findOrFail($id);
+
+        // Mantém a relação `students` vazia em memória por compatibilidade com `occupiedSeats()`.
         $room->setRelation('students', collect());
 
         return $room;

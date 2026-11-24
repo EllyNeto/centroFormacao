@@ -11,14 +11,10 @@
         <div class="row">
             <div class="col-xl-12">
                 <div class="card">
-                    {{-- Cabeçalho do Cartão --}}
-                    <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center border-bottom">
-                        <div>
-                            <h4 class="card-title mb-1">Registar Nova Candidatura</h4>
-                            <p class="m-0 subtitle text-muted">Preencha os dados do candidato e selecione o curso eTurnos.</p>
-                        </div>
-                        <a href="{{ route('enrollment.index') }}" class="btn btn-primary btn-sm">
-                            <i class="fa fa-arrow-left me-1"></i> Voltar à Listagem
+                    <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center border-bottom gap-2">
+                        <h4 class="card-title mb-0">Nova Inscrição</h4>
+                        <a href="{{ route('enrollment.index') }}" class="btn btn-outline-secondary btn-sm">
+                            <i class="fa fa-arrow-left me-1"></i> Voltar
                         </a>
                     </div>
 
@@ -98,7 +94,7 @@
                                         {{--Turno --}}
                                         <div class="col-md-6">
                                             <label for="shift" class="form-label text-primary font-w600">Turno <span class="text-danger">*</span></label>
-                                            <select id="shift" name="shift" class="form-control @error('shift') is-invalid @enderror" required>
+                                            <select id="shift" name="shift" class="form-control select2-select @error('shift') is-invalid @enderror" required>
                                                 <option value="Manhã" {{ old('shift', 'Manhã') == 'Manhã' ? 'selected' : '' }}>Manhã</option>
                                                 <option value="Tarde" {{ old('shift') == 'Tarde' ? 'selected' : '' }}>Tarde</option>
                                                 <option value="Pós-Laboral" {{ old('shift') == 'Pós-Laboral' ? 'selected' : '' }}>Pós-Laboral</option>

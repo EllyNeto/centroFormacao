@@ -13,14 +13,11 @@
             <div class="col-xl-12">
                 <div class="card shadow-sm border-0">
                     <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
-                        <div>
-                            <h4 class="card-title mb-1 text-primary fw-bold">
-                                <i class="fa fa-edit me-2"></i>Editar Curso: {{ $course->name }}
-                            </h4>
-                            <p class="m-0 subtitle text-muted small">Actualize as informações do curso.</p>
-                        </div>
-                        <a href="{{ route('course.index') }}" class="btn btn-primary btn-sm d-inline-flex align-items-center">
-                            <i class="fa fa-arrow-left me-1"></i> Voltar à Listagem
+                        <h4 class="card-title mb-0 text-primary fw-bold">
+                            <i class="fa fa-edit me-2"></i>Editar: {{ $course->name }}
+                        </h4>
+                        <a href="{{ route('course.index') }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center">
+                            <i class="fa fa-arrow-left me-1"></i> Voltar
                         </a>
                     </div>
 
@@ -97,7 +94,7 @@
                                     <label for="status" class="form-label text-primary fw-semibold">
                                         Estado <span class="text-danger">*</span>
                                     </label>
-                                    <select name="status" id="status" class="form-select @error('status') is-invalid @enderror" required>
+                                    <select name="status" id="status" class="form-select select2-select @error('status') is-invalid @enderror" required>
                                         <option value="1" {{ old('status', $course->status ? '1' : '0') == '1' ? 'selected' : '' }}>Activo</option>
                                         <option value="0" {{ old('status', $course->status ? '1' : '0') == '0' ? 'selected' : '' }}>Inactivo</option>
                                     </select>

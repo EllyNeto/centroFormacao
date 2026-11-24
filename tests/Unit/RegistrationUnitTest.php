@@ -20,11 +20,13 @@ class RegistrationUnitTest extends TestCase
         $registration = new Registration;
 
         $this->assertEquals([
+            'student_number',
             'enrollment_id',
             'room_id',
             'academic_year',
             'registration_date',
             'status',
+            'confirmed_at',
             'notes',
         ], $registration->getFillable());
     }
@@ -36,6 +38,7 @@ class RegistrationUnitTest extends TestCase
 
         $this->assertContains(SoftDeletes::class, class_uses_recursive(Registration::class));
         $this->assertSame('date', $casts['registration_date']);
+        $this->assertSame('datetime', $casts['confirmed_at']);
         $this->assertSame('datetime', $casts['deleted_at']);
     }
 
@@ -46,6 +49,11 @@ class RegistrationUnitTest extends TestCase
 
         $this->assertSame('MAT-0012', $registration->formattedCode());
         $this->assertSame('badge-success', $registration->statusBadgeClass());
+        $this->assertTrue($registration->isConfirmed());
+
+        $pending = new Registration(['status' => 'Pendente']);
+        $this->assertSame('badge-warning', $pending->statusBadgeClass());
+        $this->assertTrue($pending->isPending());
 
         $canceled = new Registration(['status' => 'Cancelada']);
         $this->assertSame('badge-danger', $canceled->statusBadgeClass());

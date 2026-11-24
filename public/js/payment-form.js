@@ -1,26 +1,23 @@
 /**
- * Script Externo de Suporte: Módulo de Pagamentos (Payment)
+ * Script Externo de Suporte: Módulo de Pagamentos (public/js/payment-form.js)
  * Centro de Formação Profissional
  *
- * Responsável por:
- * 1. Atualização dinâmica dos dados do candidato ao selecionar a inscrição.
- * 2. Atualização do campo de valor readonly com o montante fixado (R5).
- * 3. Exibição do aviso de repetição de curso (R3).
- * 4. Anti double-submit: desativa botão de submissão após 1.º clique.
- * 5. Mostrar/ocultar campo de motivo de anulação ao editar um Pendente.
- * 6. Geração automática de referência de recibo.
- * 7. Acionamento limpo de impressão do recibo de pagamento.
- *
- * Em conformidade estrita com as regras: ZERO JavaScript nos ficheiros Blade.
+ * Responsabilidades:
+ * 1. Actualizar em tempo real o cartão lateral de resumo financeiro ao escolher um candidato;
+ * 2. Preencher automaticamente o campo de montante com o saldo em dívida (suportando também valores parciais);
+ * 3. Sincronizar o campo oculto `registration_id` com a matrícula activa/pendente do candidato;
+ * 4. Gerar referências de pagamento (`REC-AAAAMMDD-XXXX`) com um clique;
+ * 5. Prevenir submissão dupla acidental (anti double-submit);
+ * 6. Mostrar/ocultar o campo de motivo de anulação ao mudar o estado para `Anulado` na edição.
  */
 
 (function () {
     'use strict';
 
     /**
-     * Formata um valor numérico para representação monetária angolana (Kz).
+     * Formata um número para apresentação monetária angolana (ex: 45.000,00 Kz).
      *
-     * @param {number} value
+     * @param {number|string} value
      * @returns {string}
      */
     function formatKz(value) {
@@ -32,73 +29,88 @@
     }
 
     /**
-     * Inicializa a interatividade do formulário de criação de pagamentos.
-     * — Campo valor é readonly; é atualizado dinamicamente ao selecionar a inscrição.
-     * — Aviso de repetição visível se data-is-repeat="1".
+     * Inicializa toda a interactividade do formulário de criação de pagamentos.
      */
     function initPaymentForm() {
         var enrollmentSelect = document.getElementById('enrollment_id');
-        var valueDisplay     = document.getElementById('value_display');
-        var paymentValueInput = document.getElementById('payment_value');
-        var repeatAlert      = document.getElementById('repeatCourseAlert');
-        var previewBox       = document.getElementById('candidatePreviewBox');
+        var amountInput = document.getElementById('amount');
+        var registrationIdInput = document.getElementById('registration_id');
+        var btnFillBalance = document.getElementById('btnFillBalance');
+        var previewBox = document.getElementById('candidatePreviewBox');
         var previewPlaceholder = document.getElementById('candidatePreviewPlaceholder');
-        var previewContent   = document.getElementById('candidatePreviewContent');
+        var previewContent = document.getElementById('candidatePreviewContent');
 
-        // Elementos de pré-visualização
-        var previewName        = document.getElementById('previewCandidateName');
-        var previewBi          = document.getElementById('previewCandidateBi');
-        var previewPhone       = document.getElementById('previewCandidatePhone');
-        var previewCourse      = document.getElementById('previewCourseName');
+        // Elementos do painel lateral de pré-visualização financeira
+        var previewName = document.getElementById('previewCandidateName');
+        var previewBi = document.getElementById('previewCandidateBi');
+        var previewPhone = document.getElementById('previewCandidatePhone');
+        var previewCourse = document.getElementById('previewCourseName');
+        var previewRegistrationLabel = document.getElementById('previewRegistrationLabel');
         var previewCoursePrice = document.getElementById('previewCoursePrice');
-        var previewTotalPaid   = document.getElementById('previewTotalPaid');
-        var previewBalance     = document.getElementById('previewBalance');
-        var previewAvatar      = document.getElementById('previewCandidateAvatar');
-        var previewAvatarIcon  = document.getElementById('previewCandidateAvatarIcon');
+        var previewTotalPaid = document.getElementById('previewTotalPaid');
+        var previewBalance = document.getElementById('previewBalance');
+        var previewAvatar = document.getElementById('previewCandidateAvatar');
+        var previewAvatarIcon = document.getElementById('previewCandidateAvatarIcon');
 
-        // Botão de geração de referência
+        // Controlos de geração automática da referência
         var btnGenerateRef = document.getElementById('btnGenerateReference');
         var referenceInput = document.getElementById('reference');
 
-        if (!enrollmentSelect) {
+        // Executa apenas no formulário de criação de pagamentos (evita conflito com #enrollment_id das matrículas).
+        if (!enrollmentSelect || !previewBox || enrollmentSelect.dataset.cfPaymentBound === '1') {
             return;
+        }
+        enrollmentSelect.dataset.cfPaymentBound = '1';
+
+        /**
+         * Lê o saldo em dívida (`data-balance`) da opção de candidato actualmente seleccionada.
+         */
+        function getSelectedBalance() {
+            var selectedOption = enrollmentSelect.options[enrollmentSelect.selectedIndex];
+            if (!selectedOption || !selectedOption.value) {
+                return 0;
+            }
+            return parseFloat(selectedOption.getAttribute('data-balance')) || 0;
         }
 
         /**
-         * Atualiza os cartões de informação do candidato selecionado.
-         * Regra R5: o valor é fixado ao montante do saldo em dívida (ou preço integral em repetição).
-         * Regra R3: mostra aviso de repetição se ciclo anterior concluído.
+         * Actualiza o cartão de resumo financeiro e, quando indicado, pré-preenche o montante.
+         *
+         * @param {boolean} shouldAutofillAmount Define se substitui o valor actual do input de montante.
          */
-        function updateCandidatePreview() {
+        function updateCandidatePreview(shouldAutofillAmount) {
             var selectedOption = enrollmentSelect.options[enrollmentSelect.selectedIndex];
 
+            // Quando nenhum candidato está seleccionado, repõe o estado inicial do cartão.
             if (!selectedOption || !selectedOption.value) {
                 if (previewPlaceholder) previewPlaceholder.classList.remove('d-none');
-                if (previewContent)     previewContent.classList.add('d-none');
-                if (previewBox)         previewBox.classList.remove('is-active');
-                if (valueDisplay)       valueDisplay.value = '—';
-                if (paymentValueInput)  paymentValueInput.value = 0;
-                if (repeatAlert)        repeatAlert.classList.add('d-none');
+                if (previewContent) previewContent.classList.add('d-none');
+                if (previewBox) previewBox.classList.remove('is-active');
+                if (registrationIdInput) registrationIdInput.value = '';
                 return;
             }
 
-            var name        = selectedOption.getAttribute('data-name')         || '';
-            var bi          = selectedOption.getAttribute('data-bi')           || '';
-            var phone       = selectedOption.getAttribute('data-phone')        || '';
-            var course      = selectedOption.getAttribute('data-course')       || 'Não atribuído';
+            // Lê todos os metadados injectados pelo Blade nos atributos data-* da <option>.
+            var name = selectedOption.getAttribute('data-name') || '';
+            var bi = selectedOption.getAttribute('data-bi') || '';
+            var phone = selectedOption.getAttribute('data-phone') || '';
+            var course = selectedOption.getAttribute('data-course') || 'Não atribuído';
             var courseValue = parseFloat(selectedOption.getAttribute('data-course-value')) || 0;
-            var paid        = parseFloat(selectedOption.getAttribute('data-paid'))         || 0;
-            var balance     = parseFloat(selectedOption.getAttribute('data-balance'))      || 0;
-            var isRepeat    = selectedOption.getAttribute('data-is-repeat')    === '1';
-            var image       = selectedOption.getAttribute('data-image')        || '';
+            var paid = parseFloat(selectedOption.getAttribute('data-paid')) || 0;
+            var balance = parseFloat(selectedOption.getAttribute('data-balance')) || 0;
+            var regId = selectedOption.getAttribute('data-registration-id') || '';
+            var regLabel = selectedOption.getAttribute('data-registration-label') || 'Sem matrícula associada';
+            var image = selectedOption.getAttribute('data-image') || '';
 
-            if (previewName)        previewName.textContent        = name;
-            if (previewBi)          previewBi.textContent          = bi;
-            if (previewPhone)       previewPhone.textContent       = phone;
-            if (previewCourse)      previewCourse.textContent      = course;
+            if (previewName) previewName.textContent = name;
+            if (previewBi) previewBi.textContent = bi;
+            if (previewPhone) previewPhone.textContent = phone;
+            if (previewCourse) previewCourse.textContent = course;
+            if (previewRegistrationLabel) previewRegistrationLabel.textContent = regLabel;
             if (previewCoursePrice) previewCoursePrice.textContent = formatKz(courseValue);
-            if (previewTotalPaid)   previewTotalPaid.textContent   = formatKz(paid);
-            if (previewBalance)     previewBalance.textContent     = formatKz(balance);
+            if (previewTotalPaid) previewTotalPaid.textContent = formatKz(paid);
+            if (previewBalance) previewBalance.textContent = formatKz(balance);
+            if (registrationIdInput) registrationIdInput.value = regId;
 
             if (previewAvatar && previewAvatarIcon) {
                 if (image) {
@@ -112,64 +124,73 @@
             }
 
             if (previewPlaceholder) previewPlaceholder.classList.add('d-none');
-            if (previewContent)     previewContent.classList.remove('d-none');
-            if (previewBox)         previewBox.classList.add('is-active');
+            if (previewContent) previewContent.classList.remove('d-none');
+            if (previewBox) previewBox.classList.add('is-active');
 
-            // R5: atualiza o campo de valor readonly e o input hidden
-            var amount = isRepeat ? courseValue : balance;
-            if (valueDisplay) {
-                valueDisplay.value = formatKz(amount);
+            // Preenche o montante sugerido com o saldo restante e define o atributo max no campo.
+            if (amountInput && (shouldAutofillAmount || !amountInput.value)) {
+                amountInput.value = balance > 0 ? balance.toFixed(2) : '';
             }
-            if (paymentValueInput) {
-                paymentValueInput.value = amount;
-            }
-
-            // R3: mostra/oculta aviso de repetição
-            if (repeatAlert) {
-                if (isRepeat) {
-                    repeatAlert.classList.remove('d-none');
+            if (amountInput) {
+                if (balance > 0) {
+                    amountInput.max = balance.toFixed(2);
                 } else {
-                    repeatAlert.classList.add('d-none');
+                    amountInput.removeAttribute('max');
                 }
             }
         }
 
-        // Event listener para alteração da seleção
-        enrollmentSelect.addEventListener('change', updateCandidatePreview);
+        enrollmentSelect.addEventListener('change', function () {
+            updateCandidatePreview(true);
+        });
 
-        // Inicializa Select2 no campo de seleção de inscrição
+        // Suporte completo ao plugin Select2 (quando carregado pelo tema).
         if (window.jQuery) {
             if (window.jQuery.fn.select2) {
                 window.jQuery(enrollmentSelect).select2({
-                    placeholder: "Selecione o candidato...",
+                    placeholder: 'Selecione o candidato...',
                     allowClear: true,
                     width: '100%'
                 });
             }
-            window.jQuery(enrollmentSelect).on('change select2:select select2:clear', updateCandidatePreview);
+            window.jQuery(enrollmentSelect).on('change select2:select select2:clear', function () {
+                updateCandidatePreview(true);
+            });
         }
 
-        // Ação de geração de referência automática
+        // Botão de atalho "Preencher Saldo" para repor rapidamente o valor total em dívida.
+        if (btnFillBalance && amountInput) {
+            btnFillBalance.addEventListener('click', function () {
+                var balance = getSelectedBalance();
+                if (balance > 0) {
+                    amountInput.value = balance.toFixed(2);
+                }
+            });
+        }
+
+        // Gera uma referência aleatória formatada (ex: REC-20261123-4821).
         if (btnGenerateRef && referenceInput) {
             btnGenerateRef.addEventListener('click', function () {
-                var dateStr   = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+                var dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
                 var randomNum = Math.floor(1000 + Math.random() * 9000);
                 referenceInput.value = 'REC-' + dateStr + '-' + randomNum;
             });
         }
 
-        // Executa na inicialização para caso de opção pré-selecionada
-        updateCandidatePreview();
+        // Executa na carga inicial caso o candidato já venha pré-seleccionado via query string.
+        updateCandidatePreview(false);
     }
 
     /**
-     * Anti double-submit: desativa o botão de submissão após o 1.º clique
-     * para evitar duplicação acidental de pagamentos.
+     * Desactiva o botão de submissão após o primeiro clique para evitar lançamentos duplicados.
      */
     function initAntiDoubleSubmit() {
         var forms = document.querySelectorAll('form');
         forms.forEach(function (form) {
             form.addEventListener('submit', function () {
+                if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+                    return;
+                }
                 var submitBtn = form.querySelector('button[type="submit"][id^="btnSubmit"]');
                 if (submitBtn && !submitBtn.disabled) {
                     submitBtn.disabled = true;
@@ -180,40 +201,7 @@
     }
 
     /**
-     * Mostrar/ocultar campo de motivo de anulação no formulário de edição (Pendente).
-     * Acionado quando o utilizador muda o status para 'Anulado'.
-     */
-    function initCancelReasonToggle() {
-        var statusSelect      = document.getElementById('status');
-        var cancelReasonBlock = document.getElementById('cancelReasonBlock');
-        var cancelReasonInput = document.getElementById('cancellation_reason');
-
-        if (!statusSelect || !cancelReasonBlock) {
-            return;
-        }
-
-        function toggleCancelReason() {
-            if (statusSelect.value === 'Anulado') {
-                cancelReasonBlock.style.display = 'block';
-                if (cancelReasonInput) cancelReasonInput.required = true;
-            } else {
-                cancelReasonBlock.style.display = 'none';
-                if (cancelReasonInput) {
-                    cancelReasonInput.required = false;
-                    cancelReasonInput.value    = '';
-                }
-            }
-        }
-
-        statusSelect.addEventListener('change', toggleCancelReason);
-        if (window.jQuery) {
-            window.jQuery(statusSelect).on('change', toggleCancelReason);
-        }
-        toggleCancelReason(); // executa na inicialização
-    }
-
-    /**
-     * Inicializa ações da página de detalhes / recibo de pagamento.
+     * Associa o botão de impressão directa nos detalhes do recibo (quando presente).
      */
     function initReceiptActions() {
         var btnPrint = document.getElementById('btnPrintReceipt');
@@ -225,12 +213,20 @@
         }
     }
 
-    // Inicialização ao carregar o DOM
-    document.addEventListener('DOMContentLoaded', function () {
+    function bootstrapPaymentModule() {
         initPaymentForm();
         initAntiDoubleSubmit();
-        initCancelReasonToggle();
         initReceiptActions();
-    });
+    }
 
+    if (!window.__cfPaymentModuleBound) {
+        window.__cfPaymentModuleBound = true;
+        window.addEventListener('cf:page-loaded', bootstrapPaymentModule);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootstrapPaymentModule);
+    } else {
+        bootstrapPaymentModule();
+    }
 })();

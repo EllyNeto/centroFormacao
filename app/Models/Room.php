@@ -69,11 +69,31 @@ class Room extends Model
     }
 
     /**
-     * Matrículas associadas a esta turma.
+     * Todas as matrículas associadas a esta turma.
      */
     public function registrations(): HasMany
     {
         return $this->hasMany(Registration::class);
+    }
+
+    /**
+     * Matrículas oficialmente confirmadas (Activa ou Concluída) nesta turma.
+     *
+     * Usada para gerar a lista/pauta oficial de formandos e contabilizar alunos efectivos.
+     */
+    public function confirmedRegistrations(): HasMany
+    {
+        return $this->hasMany(Registration::class)
+            ->whereIn('status', [Registration::STATUS_ACTIVE, Registration::STATUS_COMPLETED]);
+    }
+
+    /**
+     * Matrículas ainda pendentes de confirmação de pagamento nesta turma.
+     */
+    public function pendingRegistrations(): HasMany
+    {
+        return $this->hasMany(Registration::class)
+            ->where('status', Registration::STATUS_PENDING);
     }
 
     /**

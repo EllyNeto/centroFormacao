@@ -4,14 +4,23 @@ namespace Tests\Feature;
 
 use App\Models\Classroom;
 use App\Models\Course;
+use App\Models\Enrollment;
+use App\Models\Registration;
 use App\Models\Room;
 use App\Models\Teacher;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class RoomFeatureTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create());
+    }
 
     private function createDependencies(): array
     {
@@ -207,5 +216,73 @@ class RoomFeatureTest extends TestCase
         $this->assertSoftDeleted('rooms', [
             'id' => $room->id,
         ]);
+    }
+
+    public function test_can_view_class_rosters_filter_confirmed_and_export_csv(): void
+    {
+        $room = $this->createRoom();
+
+        $confirmedEnrollment = Enrollment::create([
+            'name' => 'Ana Confirmada',
+            'email' => 'ana.confirmada@example.com',
+            'phone' => '923100100',
+            'number_of_identify' => '001000111LA045',
+            'shift' => 'Manhã',
+            'status' => 'Matriculado',
+            'date' => now(),
+            'course_id' => $room->course_id,
+        ]);
+
+        $pendingEnrollment = Enrollment::create([
+            'name' => 'Bruno Pendente',
+            'email' => 'bruno.pendente@example.com',
+            'phone' => '923200200',
+            'number_of_identify' => '002000222LA045',
+            'shift' => 'Manhã',
+            'status' => 'Pendente',
+            'date' => now(),
+            'course_id' => $room->course_id,
+        ]);
+
+        Registration::create([
+            'enrollment_id' => $confirmedEnrollment->id,
+            'room_id' => $room->id,
+            'academic_year' => '2026',
+            'registration_date' => '2026-11-23',
+            'status' => Registration::STATUS_ACTIVE,
+            'confirmed_at' => now(),
+        ]);
+
+        Registration::create([
+            'enrollment_id' => $pendingEnrollment->id,
+            'room_id' => $room->id,
+            'academic_year' => '2026',
+            'registration_date' => '2026-11-23',
+            'status' => Registration::STATUS_PENDING,
+        ]);
+
+        $this->get(route('room.index', ['course_id' => $room->course_id, 'shift' => 'Manhã']))
+            ->assertStatus(200)
+            ->assertViewIs('admin.room.list.index')
+            ->assertSee($room->name);
+
+        // Lista oficial mostra apenas confirmados por padrão
+        $this->get(route('room.printStudents', $room->id))
+            ->assertStatus(200)
+            ->assertSee('Ana Confirmada')
+            ->assertDontSee('Bruno Pendente');
+
+        // Lista completa com filter=todos mostra ambos
+        $this->get(route('room.printStudents', ['id' => $room->id, 'filter' => 'todos']))
+            ->assertStatus(200)
+            ->assertSee('Ana Confirmada')
+            ->assertSee('Bruno Pendente');
+
+        // Exportação CSV
+        $csvResponse = $this->get(route('room.exportStudents', $room->id));
+        $csvResponse->assertStatus(200);
+        $csvContent = $csvResponse->streamedContent();
+        $this->assertStringContainsString('Ana Confirmada', $csvContent);
+        $this->assertStringNotContainsString('Bruno Pendente', $csvContent);
     }
 }

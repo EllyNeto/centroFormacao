@@ -13,11 +13,13 @@ return new class extends Migration
     {
         Schema::create('registrations', function (Blueprint $table) {
             $table->id();
+            $table->string('student_number', 40)->nullable()->index();
             $table->foreignId('enrollment_id')->constrained('enrollments')->cascadeOnUpdate()->restrictOnDelete();
             $table->foreignId('room_id')->constrained('rooms')->cascadeOnUpdate()->restrictOnDelete();
             $table->string('academic_year', 20);
             $table->date('registration_date');
             $table->string('status', 30)->default('Activa');
+            $table->timestamp('confirmed_at')->nullable();
             $table->text('notes')->nullable();
             $table->timestamps();
             $table->softDeletes();

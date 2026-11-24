@@ -16,16 +16,13 @@
 				{{-- Cartão Principal da Tabela de Salas --}}
 				<div class="card" id="accordion-four">
 					
-					{{-- Cabeçalho do Cartão: Título, Subtítulo e Botão de Adicionar Nova Sala --}}
-					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center">
-						<div>
-							<h4 class="card-title mb-1">Gestão de Salas de Aula</h4>
-							<p class="m-0 subtitle text-muted">Espaços físicos e capacidade de lugares.</p>
-						</div>
-						{{-- Botão de acção para criar nova sala --}}
-						<a href="{{ route('classroom.create') }}" class="btn btn-primary btn-sm">
-							<i class="fa fa-plus me-1"></i> Adicionar Nova Sala
-						</a>
+					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
+						<h4 class="card-title mb-0">Salas de Aula</h4>
+						@if (Auth::user()?->canEdit())
+							<a href="{{ route('classroom.create') }}" class="btn btn-primary btn-sm" aria-label="Adicionar nova sala">
+								<i class="fa fa-plus me-1"></i> Nova<span class="d-none d-sm-inline"> Sala</span>
+							</a>
+						@endif
 					</div>
 
 					{{-- Corpo do Cartão com tabela de dados --}}
@@ -49,7 +46,7 @@
 
 						{{-- Tabela Responsiva de Salas --}}
 						<div class="table-responsive">
-							<table id="example4" class="display table table-hover style-1 custom-table">
+							<table id="example4" class="display table table-hover style-1 custom-table cf-mobile-cards">
 								<thead>
 									<tr>
 										<th>Sala</th>
@@ -63,27 +60,27 @@
 									@forelse ($classrooms as $classroom)
 										<tr>
 											{{-- Número da Sala --}}
-											<td>
+											<td data-label="Sala">
 												<a href="{{ route('classroom.show', $classroom->id) }}" class="badge light badge-primary fs-14 fw-bold text-decoration-none">
 													Sala {{ $classroom->number_of_classroom }}
 												</a>
 											</td>
 
 											{{-- Capacidade de Lugares --}}
-											<td>
+											<td data-label="Capacidade">
 												<i class="fa fa-users me-1 text-muted"></i>
 												{{ $classroom->capacity }} lugares
 											</td>
 
 											{{-- Total de Turmas Alocadas (contagem calculada no controller) --}}
-											<td>
+											<td data-label="Turmas Alocadas">
 												<span class="badge light {{ ($classroom->rooms_count ?? 0) > 0 ? 'badge-info' : 'badge-secondary' }}">
 													{{ $classroom->rooms_count ?? 0 }} turma(s)
 												</span>
 											</td>
 
 											{{-- Menu suspenso de acções por registo --}}
-											<td class="text-end action-cell">
+											<td data-label="Acções" class="text-end action-cell">
 												<div class="dropdown dropup ms-auto text-end c-pointer">
 													<div class="btn-link" data-bs-toggle="dropdown" data-bs-placement="top" aria-expanded="false" role="button">
 														<svg width="24px" height="24px" viewBox="0 0 24 24" version="1.1">
@@ -100,16 +97,18 @@
 														<a class="dropdown-item" href="{{ route('classroom.show', $classroom->id) }}">
 															<i class="fa fa-eye me-2 text-primary"></i> Ver Detalhes
 														</a>
-														<a class="dropdown-item" href="{{ route('classroom.edit', $classroom->id) }}">
-															<i class="fa fa-edit me-2 text-warning"></i> Editar
-														</a>
-														<form action="{{ route('classroom.destroy', $classroom->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Tem a certeza que deseja eliminar a Sala {{ $classroom->number_of_classroom }}?');">
-															@csrf
-															@method('DELETE')
-															<button type="submit" class="dropdown-item text-danger border-0 bg-transparent w-100 text-start">
-																<i class="fa fa-trash me-2"></i> Eliminar
-															</button>
-														</form>
+														@if (Auth::user()?->canEdit())
+															<a class="dropdown-item" href="{{ route('classroom.edit', $classroom->id) }}">
+																<i class="fa fa-edit me-2 text-warning"></i> Editar
+															</a>
+															<form action="{{ route('classroom.destroy', $classroom->id) }}" method="POST" class="d-inline" data-confirm="Tem a certeza que deseja eliminar a Sala {{ $classroom->number_of_classroom }}?">
+																@csrf
+																@method('DELETE')
+																<button type="submit" class="dropdown-item text-danger border-0 bg-transparent w-100 text-start">
+																	<i class="fa fa-trash me-2"></i> Eliminar
+																</button>
+															</form>
+														@endif
 													</div>
 												</div>
 											</td>

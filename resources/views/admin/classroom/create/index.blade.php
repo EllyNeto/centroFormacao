@@ -16,11 +16,10 @@
                 {{-- Cartão do Formulário --}}
                 <div class="card">
                     
-                    {{-- Cabeçalho do Formulário com botão de regresso à listagem --}}
                     <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                        <h4 class="card-title">Adicionar Nova Sala de Aula</h4>
-                        <a href="{{ route('classroom.index') }}" class="btn btn-primary">
-                            <i class="fa fa-arrow-left me-2"></i> Voltar à Listagem
+                        <h4 class="card-title mb-0">Nova Sala</h4>
+                        <a href="{{ route('classroom.index') }}" class="btn btn-outline-secondary btn-sm">
+                            <i class="fa fa-arrow-left me-1"></i> Voltar
                         </a>
                     </div>
                     

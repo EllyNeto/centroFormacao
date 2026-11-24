@@ -13,18 +13,14 @@
 		<div class="row">
 			<div class="col-xl-12">
 				<div class="card">
-					{{-- Cabeçalho do Cartão com título e ações rápidas --}}
-					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center">
-						<div>
-							<h4 class="card-title mb-1">Perfil do Formador</h4>
-							<p class="m-0 subtitle text-muted">Informações detalhadas e turmas lecionadas pelo formador</p>
-						</div>
-						<div>
-							<a href="{{ route('teacher.edit', $teacher->id) }}" class="btn btn-primary btn-sm me-1">
-								<i class="fa fa-pencil me-1"></i> Editar
+					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
+						<h4 class="card-title mb-0">Perfil do Formador</h4>
+						<div class="d-flex gap-2">
+							<a href="{{ route('teacher.edit', $teacher->id) }}" class="btn btn-primary btn-sm" aria-label="Editar formador">
+								<i class="fa fa-pencil me-1"></i><span class="d-none d-sm-inline"> Editar</span>
 							</a>
-							<a href="{{ route('teacher.index') }}" class="btn btn-secondary btn-sm">
-								<i class="fa fa-arrow-left me-1"></i> Voltar
+							<a href="{{ route('teacher.index') }}" class="btn btn-outline-secondary btn-sm" aria-label="Voltar">
+								<i class="fa fa-arrow-left me-1"></i><span class="d-none d-sm-inline"> Voltar</span>
 							</a>
 						</div>
 					</div>
@@ -34,13 +30,12 @@
 						<div class="row align-items-center mb-4 pb-3 border-bottom">
 							{{-- Foto de Perfil --}}
 							<div class="col-auto">
-								<img src="{{ $teacher->image ? asset('storage/' . $teacher->image) : asset('images/no-img-avatar.png') }}" 
-									 alt="{{ $teacher->name }}" 
-									 class="rounded-circle shadow-sm" 
-									 style="width: 110px; height: 110px; object-fit: cover; border: 3px solid #1E40AF;">
+								<img src="{{ $teacher->image ? asset('storage/' . $teacher->image) : asset('images/no-img-avatar.png') }}"
+									 alt="{{ $teacher->name }}"
+									 class="rounded-circle shadow-sm cf-avatar-xl">
 							</div>
 							<div class="col">
-								<h3 class="font-w600 mb-1" style="color: #1e293b;">{{ $teacher->name }}</h3>
+								<h3 class="font-w600 mb-1 text-dark">{{ $teacher->name }}</h3>
 								<div class="d-flex align-items-center flex-wrap gap-2">
 									<span class="badge light badge-primary px-3 py-2 fs-6">{{ $teacher->specialization }}</span>
 									<span class="text-muted"><i class="fa fa-id-card me-1 text-info"></i> BI: {{ $teacher->number_of_identify }}</span>
@@ -49,58 +44,37 @@
 							</div>
 						</div>
 
-						{{-- Grelha de Informações Detalhadas de Contacto e Identificação --}}
-						<div class="row g-4 mb-5">
-							<div class="col-xl-4 col-md-6">
+						{{-- Grelha de Contacto (sem duplicar nome/especialização/BI já exibidos no cabeçalho) --}}
+						<div class="row g-3 mb-4">
+							<div class="col-md-4">
 								<div class="p-3 rounded bg-light border">
-									<small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Nome Completo</small>
-									<span class="fs-6 font-w600 text-dark">{{ $teacher->name }}</span>
-								</div>
-							</div>
-
-							<div class="col-xl-4 col-md-6">
-								<div class="p-3 rounded bg-light border">
-									<small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Endereço de Email</small>
+									<small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Email</small>
 									<span class="fs-6 font-w600 text-dark"><i class="fa fa-envelope text-primary me-1"></i> {{ $teacher->email }}</span>
 								</div>
 							</div>
 
-							<div class="col-xl-4 col-md-6">
+							<div class="col-md-4">
 								<div class="p-3 rounded bg-light border">
-									<small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Contacto Telefónico</small>
+									<small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Telefone</small>
 									<span class="fs-6 font-w600 text-dark"><i class="fa fa-phone text-success me-1"></i> {{ $teacher->phone }}</span>
 								</div>
 							</div>
 
-							<div class="col-xl-4 col-md-6">
+							<div class="col-md-4">
 								<div class="p-3 rounded bg-light border">
 									<small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Género</small>
 									<span class="fs-6 font-w600 text-dark"><i class="fa fa-user text-secondary me-1"></i> {{ $teacher->gender ?? 'Não informado' }}</span>
-								</div>
-							</div>
-
-							<div class="col-xl-4 col-md-6">
-								<div class="p-3 rounded bg-light border">
-									<small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Especialização / Área</small>
-									<span class="fs-6 font-w600 text-dark">{{ $teacher->specialization }}</span>
-								</div>
-							</div>
-
-							<div class="col-xl-4 col-md-6">
-								<div class="p-3 rounded bg-light border">
-									<small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Número do Bilhete de Identificação (BI)</small>
-									<span class="fs-6 font-w600 text-dark"><i class="fa fa-id-card text-info me-1"></i> {{ $teacher->number_of_identify }}</span>
 								</div>
 							</div>
 						</div>
 
 						{{-- Tabela de Turmas Atribuidas ao Formador --}}
 						<div class="mt-4">
-							<h5 class="font-w600 mb-3" style="color: #1e293b;">
+							<h5 class="font-w600 mb-3 text-dark">
 								<i class="fa fa-graduation-cap text-primary me-2"></i> Turmas Atribuídas a este Formador
 							</h5>
 							<div class="table-responsive">
-								<table class="table table-bordered table-hover style-1">
+								<table class="table table-bordered table-hover style-1 custom-table cf-mobile-cards">
 									<thead class="thead-primary">
 										<tr>
 											<th>Código da Turma</th>
@@ -113,20 +87,22 @@
 									<tbody>
 										@forelse ($rooms as $room)
 											<tr>
-												<td><strong>{{ $room->name ?? ($room->code_room ?? 'TURMA-' . $room->id) }}</strong></td>
-												<td>{{ $room->course->name ?? 'N/A' }}</td>
-												<td>
+												<td data-label="Turma"><strong>{{ $room->name ?? ($room->code_room ?? 'TURMA-' . $room->id) }}</strong></td>
+												<td data-label="Curso">{{ $room->course->name ?? 'N/A' }}</td>
+												<td data-label="Sala Física">
 													@if($room->classroom)
 														Sala {{ $room->classroom->number_of_classroom }}
 													@else
 														<span class="text-muted">Não atribuída</span>
 													@endif
 												</td>
-												<td>
-													<div>{{ $room->start_time }} - {{ $room->end_time }}</div>
-													<small class="text-muted">{{ $room->shift }}</small>
+												<td data-label="Horário / Período">
+													<div class="cf-cell-content">
+														<div>{{ $room->start_time }} - {{ $room->end_time }}</div>
+														<small class="text-muted">{{ $room->shift }}</small>
+													</div>
 												</td>
-												<td>
+												<td data-label="Estado">
 													@if($room->status == 'Aberta')
 														<span class="badge light badge-success">Aberta</span>
 													@elseif($room->status == 'Em curso')

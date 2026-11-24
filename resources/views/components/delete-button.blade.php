@@ -5,7 +5,7 @@
     'method' => 'DELETE',
 ])
 
-<form action="{{ $url }}" method="POST" class="d-inline" onsubmit="return confirm('{{ $confirm }}');">
+<form action="{{ $url }}" method="POST" class="d-inline" data-confirm="{{ $confirm }}">
     @csrf
     @method({{ $method }})
     <button type="submit" class="btn btn-danger btn-sm">

@@ -1,24 +1,29 @@
 {{--
     Vista: Painel de Controlo Principal (admin/dashboard/index.blade.php)
-    Descrição: Exibe indicadores reais em tempo real de cursos, salas, formadores, turmas,
-               inscrições e matrículas, com gráficos interactivos Chart.js e tabelas operacionais.
+    Design System: Academia SaaS — Layout fiel à referência visual com suporte
+    completo a Desktop, Tablet, Mobile e Modo Escuro, sem CSS/JS inline.
 --}}
 @extends('layout.main')
 
-@section('title', 'Painel de Controlo')
+@section('title', 'Dashboard')
 
 @section('content')
+@php
+    $hour = (int) now()->format('H');
+    $greeting = $hour < 12 ? 'Bom dia' : ($hour < 18 ? 'Boa tarde' : 'Boa noite');
+    $featuredRevenue = $currentMonthRevenue > 0 ? $currentMonthRevenue : $confirmedRevenue;
+@endphp
 <div class="content-body">
     <div class="container-fluid">
         @if (session('success'))
-            <div class="alert alert-success alert-dismissible fade show mb-4">
+            <div class="alert alert-success alert-dismissible fade show mb-4 cf-animate-in">
                 <i class="fa fa-check-circle me-2"></i>{{ session('success') }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
             </div>
         @endif
 
         @if (session('error'))
-            <div class="alert alert-danger alert-dismissible fade show mb-4">
+            <div class="alert alert-danger alert-dismissible fade show mb-4 cf-animate-in">
                 <i class="fa fa-exclamation-triangle me-2"></i>{{ session('error') }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
             </div>
@@ -27,257 +32,339 @@
         {{-- Dados JSON para os gráficos inicializados em public/js/dashboard-init.js --}}
         <div id="dashboardAnalyticsData" class="d-none" data-chart='@json($chartData)'></div>
 
-        {{-- 1. Banner Institucional com Acções Rápidas --}}
-        <div class="cf-hero-banner mb-4">
-            <div class="row align-items-center g-3">
-                <div class="col-xl-7 col-lg-6">
-                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                        <span class="cf-hero-badge">
-                            <i class="fa fa-line-chart me-1"></i> Monitorização em Tempo Real
-                        </span>
-                        <span class="cf-hero-date">
-                            <i class="fa fa-calendar me-1"></i> {{ now()->format('d/m/Y \à\s H:i') }}
-                        </span>
-                    </div>
-                    <h2 class="cf-hero-title mb-1">Centro de Formação &mdash; Gestão Académica</h2>
-                    <p class="cf-hero-subtitle mb-0">
-                        Visão geral de inscrições, matrículas por ano lectivo, lotação das turmas e recursos pedagógicos.
-                    </p>
-                </div>
-                <div class="col-xl-5 col-lg-6 text-lg-end">
-                    <div class="d-flex flex-wrap justify-content-lg-end gap-2">
-                        <a href="{{ route('enrollment.create') }}" class="btn cf-btn-hero-light">
-                            <i class="fa fa-user-plus me-1"></i> Nova Inscrição
-                        </a>
-                        <a href="{{ route('registration.create') }}" class="btn cf-btn-hero-outline">
-                            <i class="fa fa-id-card-o me-1"></i> Nova Matrícula
-                        </a>
-                        <a href="{{ route('room.create') }}" class="btn cf-btn-hero-outline">
-                            <i class="fa fa-plus me-1"></i> Nova Turma
-                        </a>
-                    </div>
-                </div>
+        {{-- 1. Cabeçalho de Boas-Vindas (limpo e conciso) --}}
+        <div class="cf-greeting-bar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 cf-animate-in">
+            <div>
+                <h2 class="cf-greeting-title mb-0">
+                    {{ $greeting }}! <span class="cf-wave-emoji" aria-hidden="true">&#128075;</span>
+                </h2>
+                <p class="cf-greeting-subtitle cf-mobile-hide mb-0 mt-1">
+                    Resumo da actividade do centro de formação.
+                </p>
             </div>
-
-            <div class="cf-hero-alerts-strip mt-3 pt-3 d-flex flex-wrap align-items-center gap-2">
-                <span class="cf-hero-alert-label me-1">
-                    <i class="fa fa-bolt me-1"></i> Resumo rápido:
-                </span>
-                <a href="{{ route('enrollment.index') }}" class="cf-hero-pill cf-hero-pill-warning">
-                    <strong>{{ $pendingEnrollments }}</strong>&nbsp;inscrição(ões) pendente(s)
-                </a>
-                <a href="{{ route('registration.index') }}" class="cf-hero-pill cf-hero-pill-success">
-                    <strong>{{ $activeRegistrations }}</strong>&nbsp;matrícula(s) activa(s)
-                </a>
-                <a href="{{ route('room.index') }}" class="cf-hero-pill cf-hero-pill-info">
-                    <strong>{{ $openRooms }}</strong>&nbsp;turma(s) aberta(s)
-                </a>
-            </div>
+            @if (Auth::user()?->canEdit())
+                <div class="cf-greeting-actions d-flex flex-wrap gap-2">
+                    <a href="{{ route('enrollment.create') }}" class="btn btn-primary btn-sm cf-pill-btn" aria-label="Nova Inscrição">
+                        <i class="fa fa-plus me-1"></i><span>Inscrição</span>
+                    </a>
+                    <a href="{{ route('payment.create') }}" class="btn btn-outline-primary btn-sm cf-pill-btn" aria-label="Registar Pagamento">
+                        <i class="fa fa-money me-1"></i><span>Pagamento</span>
+                    </a>
+                </div>
+            @endif
         </div>
 
-        {{-- 2. Cartões KPI Principais --}}
+        {{-- 2. Linha 1: 4 Cartões KPI Principais (2x2 em mobile, 4 colunas em desktop) --}}
         <div class="row g-3 mb-4">
-            <div class="col-xl-3 col-sm-6">
-                <div class="cf-kpi-card h-100">
-                    <div class="d-flex justify-content-between align-items-start gap-2">
-                        <div>
-                            <span class="cf-kpi-label">Matrículas</span>
-                            <div class="cf-kpi-value">{{ $totalRegistrations }}</div>
-                            <small class="text-muted d-block mt-1">{{ $activeRegistrations }} activa(s) • Ano {{ $currentYear }}: {{ $registrationsCurrentYear }}</small>
+            <div class="col-6 col-xl-3">
+                <a href="{{ route('course.index') }}" class="cf-kpi-card cf-kpi-academia cf-stagger-1 h-100">
+                    <div class="cf-kpi-top">
+                        <div class="cf-kpi-badge-box cf-kpi-box-purple">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                            </svg>
                         </div>
-                        <div class="cf-kpi-icon cf-kpi-icon-success">
-                            <i class="fa fa-id-card"></i>
-                        </div>
-                    </div>
-                    <div class="mt-3 pt-2 border-top">
-                        <a href="{{ route('registration.index') }}" class="cf-kpi-link">
-                            Gerir matrículas <i class="fa fa-arrow-right ms-1"></i>
-                        </a>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-xl-3 col-sm-6">
-                <div class="cf-kpi-card h-100">
-                    <div class="d-flex justify-content-between align-items-start gap-2">
-                        <div>
-                            <span class="cf-kpi-label">Inscrições</span>
-                            <div class="cf-kpi-value">{{ $totalEnrollments }}</div>
-                            <small class="text-muted d-block mt-1">{{ $pendingEnrollments }} pendente(s) de matrícula</small>
-                        </div>
-                        <div class="cf-kpi-icon cf-kpi-icon-primary">
-                            <i class="fa fa-file-text-o"></i>
-                        </div>
-                    </div>
-                    <div class="mt-3 pt-2 border-top">
-                        <a href="{{ route('enrollment.index') }}" class="cf-kpi-link">
-                            Ver candidaturas <i class="fa fa-arrow-right ms-1"></i>
-                        </a>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-xl-3 col-sm-6">
-                <div class="cf-kpi-card h-100">
-                    <div class="d-flex justify-content-between align-items-start gap-2">
-                        <div>
-                            <span class="cf-kpi-label">Turmas</span>
-                            <div class="cf-kpi-value">{{ $totalRooms }}</div>
-                            <small class="text-muted d-block mt-1">{{ $openRooms }} aberta(s) • {{ $ongoingRooms }} em curso</small>
-                        </div>
-                        <div class="cf-kpi-icon cf-kpi-icon-info">
-                            <i class="fa fa-users"></i>
-                        </div>
-                    </div>
-                    <div class="mt-3 pt-2 border-top">
-                        <a href="{{ route('room.index') }}" class="cf-kpi-link">
-                            Consultar turmas <i class="fa fa-arrow-right ms-1"></i>
-                        </a>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-xl-3 col-sm-6">
-                <div class="cf-kpi-card h-100">
-                    <div class="d-flex justify-content-between align-items-start gap-2">
-                        <div>
+                        <div class="cf-kpi-meta">
                             <span class="cf-kpi-label">Cursos</span>
-                            <div class="cf-kpi-value">{{ $activeCourses }}</div>
-                            <small class="text-muted d-block mt-1">{{ $totalCourses }} registado(s) no catálogo</small>
-                        </div>
-                        <div class="cf-kpi-icon cf-kpi-icon-warning">
-                            <i class="fa fa-book"></i>
+                            <div class="cf-kpi-value" data-count-up="{{ $totalCourses }}">{{ $totalCourses }}</div>
                         </div>
                     </div>
-                    <div class="mt-3 pt-2 border-top">
-                        <a href="{{ route('course.index') }}" class="cf-kpi-link">
-                            Ver cursos <i class="fa fa-arrow-right ms-1"></i>
-                        </a>
+                    <div class="cf-kpi-trend cf-trend-up">
+                        <span>&uarr; {{ $activeCourses }} activo(s)</span>
                     </div>
-                </div>
+                </a>
+            </div>
+
+            <div class="col-6 col-xl-3">
+                <a href="{{ route('enrollment.index') }}" class="cf-kpi-card cf-kpi-academia cf-stagger-2 h-100">
+                    <div class="cf-kpi-top">
+                        <div class="cf-kpi-badge-box cf-kpi-box-sky">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="9" cy="7" r="4"></circle>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                            </svg>
+                        </div>
+                        <div class="cf-kpi-meta">
+                            <span class="cf-kpi-label">Formandos</span>
+                            <div class="cf-kpi-value" data-count-up="{{ $totalEnrollments }}">{{ $totalEnrollments }}</div>
+                        </div>
+                    </div>
+                    <div class="cf-kpi-trend cf-trend-up">
+                        <span>&uarr; {{ $totalTeachers }} formador(es)</span>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-6 col-xl-3">
+                <a href="{{ route('registration.index') }}" class="cf-kpi-card cf-kpi-academia cf-stagger-3 h-100">
+                    <div class="cf-kpi-top">
+                        <div class="cf-kpi-badge-box cf-kpi-box-emerald">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="8.5" cy="7" r="4"></circle>
+                                <line x1="20" y1="8" x2="20" y2="14"></line>
+                                <line x1="23" y1="11" x2="17" y2="11"></line>
+                            </svg>
+                        </div>
+                        <div class="cf-kpi-meta">
+                            <span class="cf-kpi-label">Matrículas</span>
+                            <div class="cf-kpi-value" data-count-up="{{ $totalRegistrations }}">{{ $totalRegistrations }}</div>
+                        </div>
+                    </div>
+                    <div class="cf-kpi-trend cf-trend-up">
+                        <span>&uarr; {{ $activeRegistrations }} confirmada(s)</span>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-6 col-xl-3">
+                <a href="{{ route('payment.index') }}" class="cf-kpi-card cf-kpi-academia cf-stagger-4 h-100">
+                    <div class="cf-kpi-top">
+                        <div class="cf-kpi-badge-box cf-kpi-box-amber">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                                <line x1="2" y1="10" x2="22" y2="10"></line>
+                            </svg>
+                        </div>
+                        <div class="cf-kpi-meta">
+                            <span class="cf-kpi-label">Receita</span>
+                            <div class="cf-kpi-value cf-kpi-value-currency">{{ number_format($confirmedRevenue, 0, ',', '.') }} Kz</div>
+                        </div>
+                    </div>
+                    <div class="cf-kpi-trend cf-trend-up">
+                        <span>&uarr; {{ $confirmedPaymentsCount }} pago(s)</span>
+                    </div>
+                </a>
             </div>
         </div>
 
-        {{-- 3. Mini-Indicadores de Infraestrutura --}}
+        {{-- 3. Linha 2: Receita (6 Meses) + Recentes + Turmas --}}
         <div class="row g-3 mb-4">
-            <div class="col-xl-3 col-sm-6">
-                <a href="{{ route('teacher.index') }}" class="cf-mini-stat-card">
-                    <div class="cf-mini-stat-icon bg-primary-subtle text-primary">
-                        <i class="fa fa-user"></i>
-                    </div>
-                    <div class="cf-mini-stat-body">
-                        <span class="cf-mini-stat-title">Formadores</span>
-                        <span class="cf-mini-stat-num">{{ $totalTeachers }} docente(s)</span>
-                    </div>
-                </a>
-            </div>
-
-            <div class="col-xl-3 col-sm-6">
-                <a href="{{ route('classroom.index') }}" class="cf-mini-stat-card">
-                    <div class="cf-mini-stat-icon bg-info-subtle text-info">
-                        <i class="fa fa-building"></i>
-                    </div>
-                    <div class="cf-mini-stat-body">
-                        <span class="cf-mini-stat-title">Salas de Aula</span>
-                        <span class="cf-mini-stat-num">{{ $totalClassrooms }} sala(s) • {{ $totalPhysicalSeats }} lugares</span>
-                    </div>
-                </a>
-            </div>
-
-            <div class="col-xl-3 col-sm-6">
-                <a href="{{ route('room.index') }}" class="cf-mini-stat-card">
-                    <div class="cf-mini-stat-icon bg-success-subtle text-success">
-                        <i class="fa fa-pie-chart"></i>
-                    </div>
-                    <div class="cf-mini-stat-body">
-                        <span class="cf-mini-stat-title">Vagas nas Turmas</span>
-                        <span class="cf-mini-stat-num">{{ $totalOccupiedSeats }} de {{ $totalRoomCapacity }} ocupadas ({{ $occupancyRate }}%)</span>
-                    </div>
-                </a>
-            </div>
-
-            <div class="col-xl-3 col-sm-6">
-                <a href="{{ route('registration.index') }}" class="cf-mini-stat-card">
-                    <div class="cf-mini-stat-icon bg-warning-subtle text-warning">
-                        <i class="fa fa-calendar"></i>
-                    </div>
-                    <div class="cf-mini-stat-body">
-                        <span class="cf-mini-stat-title">Ano Lectivo {{ $currentYear }}</span>
-                        <span class="cf-mini-stat-num">{{ $registrationsCurrentYear }} matrícula(s)</span>
-                    </div>
-                </a>
-            </div>
-        </div>
-
-        {{-- 4. Gráficos Analíticos (Chart.js via dashboard-init.js) --}}
-        <div class="row g-3 mb-4">
-            <div class="col-xl-8">
-                <div class="card cf-dashboard-card h-100 mb-0">
+            {{-- Gráfico de Área Roxo: Receita dos Últimos 6 Meses --}}
+            <div class="col-xl-5 col-lg-12">
+                <div class="card cf-dashboard-card cf-academia-card cf-animate-in h-100 mb-0">
                     <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                        <div class="cf-card-header-info">
-                            <h5 class="card-title mb-0">Evolução de Inscrições e Matrículas</h5>
-                            <small class="text-muted">Comparativo mensal dos últimos 6 meses</small>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="cf-section-icon-mini">
+                                <i class="fa fa-bar-chart"></i>
+                            </span>
+                            <h5 class="card-title mb-0">Receita dos Últimos 6 Meses</h5>
                         </div>
-                        <div class="cf-chart-summary-group">
-                            <div class="cf-chart-summary-pill">
-                                <small class="text-muted d-block">6 Meses (Inscrições)</small>
-                                <strong class="text-primary">{{ array_sum($chartData['monthlyEnrollments']) }}</strong>
-                            </div>
-                            <div class="cf-chart-summary-pill">
-                                <small class="text-muted d-block">6 Meses (Matrículas)</small>
-                                <strong class="text-success">{{ array_sum($chartData['monthlyStudents']) }}</strong>
-                            </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="cf-revenue-pill">{{ number_format($featuredRevenue, 0, ',', '.') }} Kz</span>
+                            <span class="cf-period-chip d-none d-sm-inline-flex">6 Meses</span>
                         </div>
                     </div>
                     <div class="card-body">
-                        <div class="cf-chart-container">
+                        <div class="cf-chart-container cf-chart-skeleton" data-chart-wrap>
                             <canvas id="enrollmentRevenueChart"></canvas>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div class="col-xl-4">
-                <div class="card cf-dashboard-card h-100 mb-0">
+            {{-- Lista Compacta: Recentes --}}
+            <div class="col-xl-4 col-lg-7">
+                <div class="card cf-dashboard-card cf-academia-card cf-animate-in h-100 mb-0">
+                    <div class="card-header d-flex justify-content-between align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="cf-section-icon-mini">
+                                <i class="fa fa-users"></i>
+                            </span>
+                            <h5 class="card-title mb-0">Actividade Recente</h5>
+                        </div>
+                        <a href="{{ route('registration.index') }}" class="cf-link-inline" aria-label="Ver todas as matrículas">
+                            <span class="d-none d-sm-inline">Ver todas</span> <i class="fa fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        @forelse ($recentEnrollmentsFeed as $index => $activity)
+                            @php
+                                $avatarTone = match ($index % 3) {
+                                    0 => 'cf-avatar-tone-purple',
+                                    1 => 'cf-avatar-tone-sky',
+                                    default => 'cf-avatar-tone-amber',
+                                };
+                            @endphp
+                            <a href="{{ $activity['url'] }}" class="cf-activity-row">
+                                <div class="cf-initials-avatar {{ $avatarTone }}">
+                                    {{ $activity['initials'] }}
+                                </div>
+                                <div class="cf-activity-info">
+                                    <strong class="cf-activity-name text-truncate d-block">{{ $activity['name'] }}</strong>
+                                    <small class="cf-activity-sub text-truncate d-block">{{ $activity['course'] }}</small>
+                                </div>
+                                <div class="cf-activity-meta text-end">
+                                    <small class="cf-activity-time d-block">
+                                        {{ $activity['timestamp'] ? $activity['timestamp']->format('d/m, H:i') : 'Recente' }}
+                                    </small>
+                                    <span class="cf-soft-pill {{ $activity['status_variant'] === 'success' ? 'cf-soft-pill-success' : 'cf-soft-pill-info' }}">
+                                        {{ $activity['status_label'] }}
+                                    </span>
+                                </div>
+                            </a>
+                        @empty
+                            <div class="cf-empty-mini text-center py-4 text-muted">
+                                <i class="fa fa-info-circle me-1"></i> Sem inscrições ou matrículas recentes.
+                            </div>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
+
+            {{-- Lista Timeline: Actividades / Turmas em Curso --}}
+            <div class="col-xl-3 col-lg-5">
+                <div class="card cf-dashboard-card cf-academia-card cf-animate-in h-100 mb-0">
+                    <div class="card-header d-flex justify-content-between align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="cf-section-icon-mini">
+                                <i class="fa fa-calendar"></i>
+                            </span>
+                            <h5 class="card-title mb-0">Actividades / Turmas</h5>
+                        </div>
+                        <a href="{{ route('room.index') }}" class="cf-link-inline">
+                            Ver todas <i class="fa fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        @forelse ($activeRooms->take(4) as $room)
+                            <a href="{{ route('room.show', $room->id) }}" class="cf-schedule-item">
+                                <span class="cf-schedule-dot" aria-hidden="true"></span>
+                                <div class="cf-schedule-body">
+                                    <strong class="cf-schedule-time d-block">
+                                        {{ $room->start_time ? \Carbon\Carbon::parse($room->start_time)->format('H:i') : '--:--' }}
+                                        &ndash;
+                                        {{ $room->end_time ? \Carbon\Carbon::parse($room->end_time)->format('H:i') : '--:--' }}
+                                    </strong>
+                                    <span class="cf-schedule-title d-block text-truncate">
+                                        Aula &ndash; {{ $room->course->name ?? $room->name }}
+                                    </span>
+                                    <small class="text-muted">{{ $room->name }} &bull; {{ $room->shift }}</small>
+                                </div>
+                            </a>
+                        @empty
+                            <div class="cf-empty-mini text-center py-4 text-muted">
+                                <i class="fa fa-calendar-o me-1"></i> Nenhuma turma aberta ou em curso.
+                            </div>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- 4. Linha 3: Distribuição por Curso + Taxa de Ocupação das Salas + Estado dos Pagamentos --}}
+        <div class="row g-3 mb-4">
+            {{-- Distribuição por Curso (Doughnut + Legenda Lateral com Percentagens) --}}
+            <div class="col-xl-4 col-md-6">
+                <div class="card cf-dashboard-card cf-academia-card cf-animate-in h-100 mb-0">
                     <div class="card-header">
-                        <h5 class="card-title mb-0">Turmas por Turno</h5>
-                        <small class="text-muted">Distribuição de todas as turmas registadas</small>
+                        <h5 class="card-title mb-0">Distribuição por Curso</h5>
+                    </div>
+                    <div class="card-body d-flex align-items-center justify-content-between gap-3 flex-wrap flex-sm-nowrap">
+                        <div class="cf-course-doughnut-box cf-chart-skeleton" data-chart-wrap>
+                            <canvas id="courseDistributionChart"></canvas>
+                        </div>
+                        <ul class="cf-legend-list list-unstyled mb-0 flex-grow-1">
+                            @forelse ($courseDistribution as $index => $item)
+                                <li class="cf-legend-item">
+                                    <span class="cf-legend-name">
+                                        <span class="cf-legend-dot cf-dot-color-{{ $index % 4 }}"></span>
+                                        <span class="text-truncate">{{ $item['name'] }}</span>
+                                    </span>
+                                    <strong class="cf-legend-pct">{{ $item['percentage'] }}%</strong>
+                                </li>
+                            @empty
+                                <li class="text-muted small">Sem dados de cursos registados.</li>
+                            @endforelse
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Taxa de Ocupação das Salas (Anel Circular Verde SVG Animado) --}}
+            <div class="col-xl-4 col-md-6">
+                <div class="card cf-dashboard-card cf-academia-card cf-animate-in h-100 mb-0">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Taxa de Ocupação das Salas</h5>
+                    </div>
+                    <div class="card-body d-flex align-items-center justify-content-between gap-3">
+                        <div class="cf-occupancy-ring" data-occupancy-pct="{{ $occupancyRate }}" role="img" aria-label="Taxa de ocupação {{ $occupancyRate }}%">
+                            <svg viewBox="0 0 120 120" class="cf-ring-svg">
+                                <circle class="cf-ring-track" cx="60" cy="60" r="48"></circle>
+                                <circle class="cf-ring-progress" cx="60" cy="60" r="48"></circle>
+                            </svg>
+                            <span class="cf-ring-value">{{ $occupancyRate }}%</span>
+                        </div>
+                        <div class="cf-occupancy-stats flex-grow-1">
+                            <span class="cf-occupancy-label d-block">Salas Ocupadas</span>
+                            <div class="cf-occupancy-fraction">
+                                {{ $occupiedClassroomsCount }} / {{ $totalClassrooms }}
+                            </div>
+                            <span class="cf-occupancy-sub d-block mt-1">
+                                {{ $totalOccupiedSeats }} de {{ $totalRoomCapacity }} vagas preenchidas
+                            </span>
+                            <a href="{{ route('classroom.index') }}" class="cf-link-inline mt-2 d-inline-block">
+                                Gerir salas <i class="fa fa-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Estado dos Pagamentos (Indicadores + Barra Segmentada Animada) --}}
+            <div class="col-xl-4 col-md-12">
+                <div class="card cf-dashboard-card cf-academia-card cf-animate-in h-100 mb-0">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">Estado dos Pagamentos</h5>
+                        <a href="{{ route('payment.index') }}" class="cf-link-inline">
+                            Detalhes <i class="fa fa-arrow-right ms-1"></i>
+                        </a>
                     </div>
                     <div class="card-body d-flex flex-column justify-content-between">
-                        <div class="cf-doughnut-container my-2">
-                            <canvas id="shiftDistributionChart"></canvas>
-                        </div>
-                        <div class="row g-2 mt-3 pt-3 border-top text-center">
-                            <div class="col-4">
-                                <small class="text-muted d-block">Manhã</small>
-                                <strong>{{ $chartData['shiftSeries'][0] ?? 0 }}</strong>
-                            </div>
-                            <div class="col-4">
-                                <small class="text-muted d-block">Tarde</small>
-                                <strong>{{ $chartData['shiftSeries'][1] ?? 0 }}</strong>
-                            </div>
-                            <div class="col-4">
-                                <small class="text-muted d-block">Pós-Lab.</small>
-                                <strong>{{ $chartData['shiftSeries'][2] ?? 0 }}</strong>
-                            </div>
+                        <ul class="cf-legend-list list-unstyled mb-3">
+                            <li class="cf-legend-item">
+                                <span class="cf-legend-name">
+                                    <span class="cf-legend-dot cf-dot-emerald"></span>
+                                    <span>Confirmados ({{ $confirmedPaymentsCount }})</span>
+                                </span>
+                                <strong class="cf-legend-pct">{{ $confirmedPaymentsPercent }}%</strong>
+                            </li>
+                            <li class="cf-legend-item">
+                                <span class="cf-legend-name">
+                                    <span class="cf-legend-dot cf-dot-amber"></span>
+                                    <span>Pendentes ({{ $pendingPaymentsCount }})</span>
+                                </span>
+                                <strong class="cf-legend-pct">{{ $pendingPaymentsPercent }}%</strong>
+                            </li>
+                            <li class="cf-legend-item">
+                                <span class="cf-legend-name">
+                                    <span class="cf-legend-dot cf-dot-purple"></span>
+                                    <span>Por Confirmar</span>
+                                </span>
+                                <strong class="cf-legend-pct">{{ number_format($pendingPaymentsAmount, 0, ',', '.') }} Kz</strong>
+                            </li>
+                        </ul>
+
+                        <div class="cf-segmented-bar" aria-label="Proporção de pagamentos confirmados e pendentes">
+                            <div class="cf-seg-fill cf-seg-emerald progress-bar" role="progressbar" data-progress="{{ $confirmedPaymentsPercent }}"></div>
+                            <div class="cf-seg-fill cf-seg-amber progress-bar" role="progressbar" data-progress="{{ $pendingPaymentsPercent }}"></div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        {{-- 5. Tabelas Operacionais Recentes --}}
+        {{-- 5. Acesso Rápido Operacional: Pagamentos Recentes & Turmas Activas --}}
         <div class="row g-3">
-            {{-- Últimas Matrículas --}}
             <div class="col-xl-6">
-                <div class="card cf-dashboard-card mb-0">
+                <div class="card cf-dashboard-card cf-academia-card cf-animate-in mb-0">
                     <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                        <div>
-                            <h5 class="card-title mb-0">Últimas Matrículas</h5>
-                            <small class="text-muted">Registos mais recentes por ano lectivo</small>
-                        </div>
-                        <a href="{{ route('registration.index') }}" class="btn btn-outline-primary btn-xs">
-                            Ver Todas
+                        <h5 class="card-title mb-0">Pagamentos Recentes</h5>
+                        <a href="{{ route('payment.index') }}" class="cf-link-inline" aria-label="Ver todos os pagamentos">
+                            <span class="d-none d-sm-inline">Ver todos</span> <i class="fa fa-arrow-right ms-1"></i>
                         </a>
                     </div>
                     <div class="card-body p-0">
@@ -285,39 +372,39 @@
                             <table class="table table-hover cf-dashboard-table custom-table mb-0">
                                 <thead>
                                     <tr>
-                                        <th>Código</th>
+                                        <th>Factura</th>
                                         <th>Candidato</th>
-                                        <th>Turma</th>
-                                        <th>Ano</th>
+                                        <th>Montante</th>
                                         <th>Estado</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @forelse ($recentRegistrations as $registration)
+                                    @forelse ($recentPayments as $payment)
                                         <tr>
-                                            <td data-label="Código">
-                                                <a href="{{ route('registration.show', $registration->id) }}" class="badge light badge-primary font-w600 text-decoration-none">
-                                                    {{ $registration->formattedCode() }}
+                                            <td data-label="Factura">
+                                                <a href="{{ route('payment.show', $payment->id) }}" class="badge light badge-primary font-w600 text-decoration-none">
+                                                    {{ $payment->invoice_number }}
                                                 </a>
                                             </td>
                                             <td data-label="Candidato">
                                                 <div class="cf-table-cell-text text-truncate">
-                                                    <strong>{{ $registration->enrollment->name ?? 'N/A' }}</strong>
+                                                    <strong>{{ $payment->enrollment->name ?? 'N/A' }}</strong>
                                                 </div>
-                                                <small class="text-muted">{{ $registration->enrollment->course->name ?? 'N/A' }}</small>
+                                                <small class="text-muted">{{ $payment->enrollment->course->name ?? 'N/A' }}</small>
                                             </td>
-                                            <td data-label="Turma">{{ $registration->room->name ?? 'N/A' }}</td>
-                                            <td data-label="Ano"><strong>{{ $registration->academic_year }}</strong></td>
+                                            <td data-label="Montante">
+                                                <strong>{{ number_format((float) $payment->amount, 2, ',', '.') }} Kz</strong>
+                                            </td>
                                             <td data-label="Estado">
-                                                <span class="badge light {{ $registration->statusBadgeClass() }}">
-                                                    {{ $registration->status }}
+                                                <span class="badge light {{ $payment->statusBadgeClass() }}">
+                                                    {{ $payment->status }}
                                                 </span>
                                             </td>
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="5" class="text-center py-4 text-muted">
-                                                <i class="fa fa-info-circle me-1"></i> Nenhuma matrícula registada até ao momento.
+                                            <td colspan="4" class="text-center py-4 text-muted">
+                                                <i class="fa fa-info-circle me-1"></i> Nenhum pagamento registado até ao momento.
                                             </td>
                                         </tr>
                                     @endforelse
@@ -328,16 +415,12 @@
                 </div>
             </div>
 
-            {{-- Turmas Activas & Lotação --}}
             <div class="col-xl-6">
-                <div class="card cf-dashboard-card mb-0">
+                <div class="card cf-dashboard-card cf-academia-card cf-animate-in mb-0">
                     <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                        <div>
-                            <h5 class="card-title mb-0">Turmas Abertas e em Curso</h5>
-                            <small class="text-muted">Controlo rápido de vagas e lotação</small>
-                        </div>
-                        <a href="{{ route('room.index') }}" class="btn btn-outline-primary btn-xs">
-                            Ver Todas
+                        <h5 class="card-title mb-0">Turmas Activas</h5>
+                        <a href="{{ route('room.index') }}" class="cf-link-inline" aria-label="Ver todas as turmas">
+                            <span class="d-none d-sm-inline">Ver todas</span> <i class="fa fa-arrow-right ms-1"></i>
                         </a>
                     </div>
                     <div class="card-body p-0">
@@ -348,7 +431,7 @@
                                         <th>Turma</th>
                                         <th>Turno</th>
                                         <th>Vagas</th>
-                                        <th>Estado</th>
+                                        <th class="text-end">Pauta</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -368,19 +451,21 @@
                                             <td data-label="Turno">
                                                 <span class="badge light badge-info">{{ $room->shift }}</span>
                                             </td>
-                                            <td data-label="Vagas" style="min-width: 120px;">
-                                                <div class="d-flex justify-content-between small mb-1">
-                                                    <strong>{{ $occupied }}/{{ $capacity }}</strong>
-                                                    <span class="text-muted">{{ $pct }}%</span>
-                                                </div>
-                                                <div class="progress" style="height: 6px;">
-                                                    <div class="progress-bar bg-primary" role="progressbar" style="width: {{ $pct }}%;" aria-valuenow="{{ $pct }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                            <td data-label="Vagas" class="cf-col-min-w-140">
+                                                <div class="cf-progress-cell">
+                                                    <div class="d-flex justify-content-between small mb-1">
+                                                        <strong>{{ $occupied }}/{{ $capacity }}</strong>
+                                                        <span class="text-muted">{{ $pct }}%</span>
+                                                    </div>
+                                                    <div class="progress cf-progress-thin">
+                                                        <div class="progress-bar bg-primary" role="progressbar" data-progress="{{ $pct }}" aria-valuenow="{{ $pct }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                                    </div>
                                                 </div>
                                             </td>
-                                            <td data-label="Estado">
-                                                <span class="badge light {{ $room->status === 'Aberta' ? 'badge-success' : 'badge-warning' }}">
-                                                    {{ $room->status }}
-                                                </span>
+                                            <td data-label="Pauta" class="text-end">
+                                                <a href="{{ route('room.printStudents', $room->id) }}" target="_blank" class="btn btn-outline-primary btn-xs">
+                                                    <i class="fa fa-print me-1"></i> Pauta
+                                                </a>
                                             </td>
                                         </tr>
                                     @empty

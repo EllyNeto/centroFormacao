@@ -17,7 +17,7 @@
 										<path d="M5.188 13.412V8.512H0.428V5.348H5.188V0.531999H8.352V5.348H13.14V8.512H8.352V13.412H5.188Z" fill="white"/>
 									</svg>
 								</a>
-								<a href="javascript:void(0);" class="wallet-bar-close btn btn-danger btn-xs sharp rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; padding: 0;" title="Fechar">
+								<a href="javascript:void(0);" class="wallet-bar-close btn btn-danger btn-xs sharp rounded-circle d-flex align-items-center justify-content-center cf-icon-btn-xs" title="Fechar">
 									<i class="fa fa-times text-white"></i>
 								</a>
 							</div>	

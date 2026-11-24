@@ -51,7 +51,7 @@
 }
 
 .field-label {
-	color: #1E40AF;
+	color: #5B4CE6;
 	font-weight: 600;
 	font-size: 13.5px;
 	margin-bottom: 6px;
@@ -73,8 +73,8 @@
 }
 
 .form-control-akademi:focus {
-	border-color: #1E40AF;
-	box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.15);
+	border-color: #5B4CE6;
+	box-shadow: 0 0 0 3px rgba(91, 76, 230, 0.16);
 	outline: none;
 }
 
@@ -178,7 +178,7 @@
 }
 
 .btn-save-akademi {
-	background-color: #1E40AF;
+	background-color: #5B4CE6;
 	color: #ffffff !important;
 	font-weight: 600;
 	font-size: 14px;
@@ -188,10 +188,64 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
-	box-shadow: 0 4px 12px rgba(30, 64, 175, 0.2);
+	box-shadow: 0 4px 12px rgba(91, 76, 230, 0.24);
 	transition: background-color 0.2s ease;
 }
 
 .btn-save-akademi:hover {
-	background-color: #1E3A8A;
+	background-color: #4B3CD6;
+}
+
+/* ==========================================================================
+   MODO ESCURO E RESPONSIVIDADE PARA FORMULÁRIOS AKADEMI (FORMADORES)
+   ========================================================================== */
+[data-theme-version="dark"] .akademi-subtitle,
+[data-theme-version="dark"] .photo-helper-text,
+[data-theme-version="dark"] .file-input-name {
+	color: #94a3b8 !important;
+}
+
+[data-theme-version="dark"] .field-label {
+	color: #60a5fa !important;
+}
+
+[data-theme-version="dark"] .btn-orange-back,
+[data-theme-version="dark"] .btn-cancel-akademi {
+	background-color: #0f172a !important;
+	color: #e2e8f0 !important;
+	border-color: #334155 !important;
+}
+
+[data-theme-version="dark"] .btn-orange-back:hover,
+[data-theme-version="dark"] .btn-cancel-akademi:hover {
+	background-color: #334155 !important;
+	color: #ffffff !important;
+}
+
+[data-theme-version="dark"] .photo-preview-card,
+[data-theme-version="dark"] .file-input-wrapper {
+	background-color: #0f172a !important;
+	border-color: #334155 !important;
+}
+
+[data-theme-version="dark"] .file-input-btn {
+	background-color: #1e293b !important;
+	border-color: #475569 !important;
+	color: #e2e8f0 !important;
+}
+
+@media (max-width: 575.98px) {
+	.akademi-card-header,
+	.akademi-card-body,
+	.akademi-card-footer {
+		padding: 16px !important;
+	}
+
+	.akademi-card-header .btn-orange-back,
+	.akademi-card-footer .btn,
+	.akademi-card-footer .btn-save-akademi,
+	.akademi-card-footer .btn-cancel-akademi {
+		width: 100%;
+		justify-content: center;
+	}
 }

@@ -17,7 +17,7 @@ class enrollmentController extends Controller
      */
     public function index(): View
     {
-        $enrollments = Enrollment::with('course')
+        $enrollments = Enrollment::with(['course', 'payments'])
             ->latest()
             ->paginate(10);
 
@@ -71,7 +71,7 @@ class enrollmentController extends Controller
      */
     public function show(int $id): View
     {
-        $enrollment = Enrollment::with(['course', 'registrations.room'])
+        $enrollment = Enrollment::with(['course', 'registrations.room', 'payments'])
             ->findOrFail($id);
 
         return view('admin.enrollment.details.index', compact('enrollment'));
@@ -136,6 +136,11 @@ class enrollmentController extends Controller
         if ($enrollment->registrations()->exists()) {
             return redirect()->route('enrollment.index')
                 ->with('error', 'Não é possível eliminar esta inscrição pois existem matrículas associadas.');
+        }
+
+        if ($enrollment->payments()->exists()) {
+            return redirect()->route('enrollment.index')
+                ->with('error', 'Não é possível eliminar esta inscrição pois existem pagamentos associados.');
         }
 
         $enrollment->delete();

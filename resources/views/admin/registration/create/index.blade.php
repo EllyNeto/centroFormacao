@@ -11,18 +11,14 @@
         <div class="row">
             <div class="col-xl-12">
                 <div class="card">
-                    {{-- Cabeçalho do Cartão --}}
                     <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center border-bottom gap-2">
-                        <div>
-                            <h4 class="card-title mb-1">Registar Nova Matrícula</h4>
-                            <p class="m-0 subtitle text-muted">Associe a inscrição a uma turma e defina o ano lectivo.</p>
-                        </div>
-                        <a href="{{ route('registration.index') }}" class="btn btn-primary btn-sm">
-                            <i class="fa fa-arrow-left me-1"></i> Voltar à Listagem
+                        <h4 class="card-title mb-0">Nova Matrícula</h4>
+                        <a href="{{ route('registration.index') }}" class="btn btn-outline-secondary btn-sm">
+                            <i class="fa fa-arrow-left me-1"></i> Voltar
                         </a>
                     </div>
 
-                    <form action="{{ route('registration.store') }}" method="POST">
+                    <form action="{{ route('registration.store') }}" method="POST" data-registration-form="1" data-sync-payment-status="1">
                         @csrf
 
                         <div class="card-body p-4">
@@ -38,6 +34,18 @@
                                 </div>
                             @endif
 
+                            @if ($rooms->isEmpty())
+                                <div class="alert alert-warning mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                    <span>
+                                        <i class="fa fa-exclamation-triangle me-2"></i>
+                                        <strong>Cadastre uma turma primeiro.</strong>
+                                    </span>
+                                    <a href="{{ route('room.create') }}" class="btn btn-primary btn-xs">
+                                        <i class="fa fa-plus me-1"></i> Nova Turma
+                                    </a>
+                                </div>
+                            @endif
+
                             <div class="row g-3">
                                 {{-- Candidato --}}
                                 <div class="col-md-6">
@@ -45,10 +53,15 @@
                                     <select id="enrollment_id" name="enrollment_id" class="form-control select2 @error('enrollment_id') is-invalid @enderror" required>
                                         <option value="">Selecione a Inscrição...</option>
                                         @foreach ($enrollments as $enrollment)
+                                            @php
+                                                $isPaid = $enrollment->hasConfirmedPayment();
+                                                $paymentLabel = $enrollment->paymentStatusLabel();
+                                            @endphp
                                             <option value="{{ $enrollment->id }}"
                                                     data-course-id="{{ $enrollment->course_id }}"
+                                                    data-paid="{{ $isPaid ? '1' : '0' }}"
                                                     {{ old('enrollment_id', request('enrollment_id')) == $enrollment->id ? 'selected' : '' }}>
-                                                {{ $enrollment->formattedCode() }} — {{ $enrollment->name }} ({{ $enrollment->course->name ?? 'N/A' }} • {{ $enrollment->shift }})
+                                                {{ $enrollment->formattedCode() }} — {{ $enrollment->name }} ({{ $enrollment->course->name ?? 'N/A' }} • {{ $paymentLabel }})
                                             </option>
                                         @endforeach
                                     </select>
@@ -60,8 +73,8 @@
                                 {{-- Turma Atribuída --}}
                                 <div class="col-md-6">
                                     <label for="room_id" class="form-label text-primary font-w600">Turma <span class="text-danger">*</span></label>
-                                    <select id="room_id" name="room_id" class="form-control @error('room_id') is-invalid @enderror" required>
-                                        <option value="">Selecione a Turma...</option>
+                                    <select id="room_id" name="room_id" class="form-control select2-select @error('room_id') is-invalid @enderror" required>
+                                        <option value="">{{ $rooms->isEmpty() ? 'Cadastre uma turma primeiro' : 'Selecione a Turma...' }}</option>
                                         @foreach ($rooms as $room)
                                             <option value="{{ $room->id }}"
                                                     data-course-id="{{ $room->course_id }}"
@@ -71,6 +84,11 @@
                                             </option>
                                         @endforeach
                                     </select>
+                                    <div id="noRoomForCourseAlert" class="alert alert-warning mt-2 mb-0 py-2 px-3 small d-none">
+                                        <i class="fa fa-exclamation-triangle me-1"></i>
+                                        <strong>Cadastre uma turma primeiro.</strong>
+                                        <a href="{{ route('room.create') }}" class="alert-link ms-1">Criar turma agora</a>
+                                    </div>
                                     @error('room_id')
                                         <div class="invalid-feedback d-block">{{ $message }}</div>
                                     @enderror
@@ -97,10 +115,10 @@
                                 {{-- Estado da Matrícula --}}
                                 <div class="col-md-4">
                                     <label for="status" class="form-label text-primary font-w600">Estado <span class="text-danger">*</span></label>
-                                    <select id="status" name="status" class="form-control @error('status') is-invalid @enderror" required>
-                                        @foreach (['Activa', 'Concluída', 'Trancada', 'Cancelada'] as $statusOption)
-                                            <option value="{{ $statusOption }}" {{ old('status', 'Activa') == $statusOption ? 'selected' : '' }}>
-                                                {{ $statusOption }}
+                                    <select id="status" name="status" class="form-control select2-select @error('status') is-invalid @enderror" required>
+                                        @foreach (\App\Models\Registration::STATUSES as $statusOption)
+                                            <option value="{{ $statusOption }}" {{ old('status', \App\Models\Registration::STATUS_PENDING) == $statusOption ? 'selected' : '' }}>
+                                                {{ $statusOption === \App\Models\Registration::STATUS_PENDING ? 'Pendente (Aguardando Pagamento)' : $statusOption }}
                                             </option>
                                         @endforeach
                                     </select>
@@ -132,42 +150,3 @@
     </div>
 </div>
 @endsection
-
-@push('scripts')
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    var enrollmentSelect = document.getElementById('enrollment_id');
-    var roomSelect = document.getElementById('room_id');
-
-    function filterRoomsByEnrollment() {
-        if (!enrollmentSelect || !roomSelect) return;
-        var selectedOption = enrollmentSelect.options[enrollmentSelect.selectedIndex];
-        var courseId = selectedOption ? selectedOption.getAttribute('data-course-id') : '';
-
-        roomSelect.querySelectorAll('option').forEach(function (option) {
-            var optionCourseId = option.getAttribute('data-course-id');
-            if (!optionCourseId || !courseId || optionCourseId === courseId) {
-                option.style.display = '';
-                if (!option.textContent.includes('Lotada')) {
-                    option.disabled = false;
-                }
-            } else {
-                option.style.display = 'none';
-                option.disabled = true;
-                if (option.selected) {
-                    roomSelect.value = '';
-                }
-            }
-        });
-    }
-
-    if (enrollmentSelect && roomSelect) {
-        enrollmentSelect.addEventListener('change', filterRoomsByEnrollment);
-        if (window.jQuery) {
-            $(enrollmentSelect).on('change', filterRoomsByEnrollment);
-        }
-        filterRoomsByEnrollment();
-    }
-});
-</script>
-@endpush

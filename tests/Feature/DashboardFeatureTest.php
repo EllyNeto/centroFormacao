@@ -8,12 +8,19 @@ use App\Models\Enrollment;
 use App\Models\Registration;
 use App\Models\Room;
 use App\Models\Teacher;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class DashboardFeatureTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create());
+    }
 
     public function test_dashboard_renders_real_metrics_and_chart_data(): void
     {

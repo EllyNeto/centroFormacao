@@ -1,39 +1,66 @@
+{{--
+    Vista: Pauta / Lista Nominal de Formandos por Turma (admin/room/details/listOfStudents.blade.php)
+    Descrição: Folha A4 oficial para impressão/PDF de presenças da turma.
+               Por defeito (`filter=confirmados`) exibe apenas matrículas confirmadas com
+               pagamento validado; com `?filter=todos` inclui também matrículas pendentes.
+--}}
 <!DOCTYPE html>
 <html lang="pt">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Lista Nominal de Formandos - {{ $room->name }}</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-    {{-- Folha de Estilos Externa Dedicada para Impressão da Lista Nominal --}}
-    <link rel="stylesheet" href="{{ asset('css/print-students.css') }}?v={{ time() }}">
-    {{-- Script Externo Dedicado para Ações de Impressão --}}
-    <script src="{{ asset('js/print-students.js') }}?v={{ time() }}" defer></script>
+    <link rel="stylesheet" href="{{ asset('icons/fontawesome/css/all.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/print-students.css') }}?v={{ filemtime(public_path('css/print-students.css')) }}">
+    <script src="{{ asset('js/print-students.js') }}?v={{ filemtime(public_path('js/print-students.js')) }}" defer></script>
 </head>
 <body>
+    @php
+        $currentFilter = $filter ?? 'confirmados';
+        $listRegistrations = $filteredRegistrations ?? ($room->relationLoaded('registrations') ? $room->registrations : collect());
+        $totalConfirmed = $confirmedCount ?? $listRegistrations->count();
+        $totalPending = $pendingCount ?? 0;
+    @endphp
 
-    {{-- Barra de Ferramentas Superior (Apenas Visível no Navegador) --}}
+    {{-- Barra de Ferramentas Superior (Oculta na Impressão) --}}
     <div class="no-print-bar no-print">
-        <a href="{{ route('room.show', $room->id) }}" class="btn btn-secondary">
-            <i class="fa fa-arrow-left"></i> Voltar aos Detalhes
-        </a>
         <div class="action-buttons-group">
+            <a href="{{ route('room.show', $room->id) }}" class="btn btn-secondary">
+                <i class="fa fa-arrow-left"></i> Voltar aos Detalhes
+            </a>
+            <a href="{{ route('room.index') }}" class="btn btn-secondary">
+                <i class="fa fa-list"></i> Turmas
+            </a>
+        </div>
+        <div class="action-buttons-group">
+            <a href="{{ route('room.printStudents', ['id' => $room->id, 'filter' => 'confirmados']) }}"
+               class="btn {{ $currentFilter === 'confirmados' ? 'btn-primary' : 'btn-secondary' }}">
+                Confirmados ({{ $totalConfirmed }})
+            </a>
+            <a href="{{ route('room.printStudents', ['id' => $room->id, 'filter' => 'todos']) }}"
+               class="btn {{ $currentFilter === 'todos' ? 'btn-primary' : 'btn-secondary' }}">
+                Todos ({{ $totalConfirmed + $totalPending }})
+            </a>
+            <a href="{{ route('room.exportStudents', ['id' => $room->id, 'filter' => $currentFilter]) }}" class="btn btn-secondary">
+                <i class="fa fa-download"></i> CSV
+            </a>
             <button type="button" id="btnPrintDocument" class="btn btn-primary">
-                <i class="fa fa-print"></i> Imprimir Documento
+                <i class="fa fa-print"></i> Imprimir Pauta
             </button>
         </div>
     </div>
 
     {{-- Folha de Impressão Oficial --}}
     <div class="sheet">
-        {{-- Cabeçalho Institucional --}}
         <div class="doc-header">
             <h2>Centro de Formação Profissional</h2>
             <h1>Pauta / Lista Nominal de Formandos</h1>
-            <p>Ano Lectivo: {{ date('Y') }} &bull; Documento Oficial de Controlo de Presenças e Frequência</p>
+            <p>
+                Ano Lectivo: {{ date('Y') }} &bull;
+                {{ $currentFilter === 'confirmados' ? 'Lista Oficial de Matrículas Confirmadas (Pagamento Validado)' : 'Lista Completa de Matrículas (Confirmadas e Pendentes)' }}
+            </p>
         </div>
 
-        {{-- Resumo da Turma e Atribuições --}}
         <div class="info-grid">
             <div class="info-item">
                 <span class="info-label">Turma:</span>
@@ -68,77 +95,66 @@
             <div class="info-item">
                 <span class="info-label">Período:</span>
                 <span class="info-value">
-                    {{ $room->start_date ? $room->start_date->format('d/m/Y') : 'Data de início N/D' }} 
-                    a 
+                    {{ $room->start_date ? $room->start_date->format('d/m/Y') : 'Data de início N/D' }}
+                    a
                     {{ $room->end_date ? $room->end_date->format('d/m/Y') : 'Data de fim N/D' }}
                 </span>
             </div>
             <div class="info-item">
-                <span class="info-label">Lotação:</span>
-                <span class="info-value">{{ $room->occupiedSeats() }} inscritos / {{ $room->max_capacity }} vagas</span>
+                <span class="info-label">Lotação Oficial:</span>
+                <span class="info-value">{{ $totalConfirmed }} confirmado(s) / {{ $room->max_capacity }} vagas</span>
             </div>
         </div>
 
-        {{-- Lista Nominal dos Formandos Matriculados --}}
-        @php
-            $students = $room->relationLoaded('students') ? $room->students : collect();
-            $registrations = $room->relationLoaded('registrations') ? $room->registrations : collect();
+        <div class="doc-table-wrap">
+            <table class="students-table">
+                <thead>
+                    <tr>
+                        <th class="col-num text-center">Nº</th>
+                        <th class="col-code">Nº Estudante</th>
+                        <th>Nome Completo do Formando</th>
+                        <th class="col-bi">Bilhete de Identidade</th>
+                        <th class="col-phone">Telefone</th>
+                        @if ($currentFilter === 'todos')
+                            <th>Estado</th>
+                        @endif
+                        <th class="col-signature">Assinatura / Presença</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if($listRegistrations->count() > 0)
+                        @foreach($listRegistrations as $index => $registration)
+                            <tr>
+                                <td class="text-center">{{ $index + 1 }}</td>
+                                <td>{{ $registration->student_number ?? 'Pendente' }}</td>
+                                <td><strong>{{ $registration->enrollment->name ?? 'N/A' }}</strong></td>
+                                <td>{{ $registration->enrollment->number_of_identify ?? '-' }}</td>
+                                <td>{{ $registration->enrollment->phone ?? '-' }}</td>
+                                @if ($currentFilter === 'todos')
+                                    <td>{{ $registration->status }}</td>
+                                @endif
+                                <td></td>
+                            </tr>
+                        @endforeach
+                    @else
+                        @for($i = 1; $i <= max(10, (int) $room->max_capacity); $i++)
+                            <tr>
+                                <td class="text-center">{{ $i }}</td>
+                                <td class="blank-placeholder">&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                <td>&nbsp;</td>
+                                @if ($currentFilter === 'todos')
+                                    <td>&nbsp;</td>
+                                @endif
+                                <td>&nbsp;</td>
+                            </tr>
+                        @endfor
+                    @endif
+                </tbody>
+            </table>
+        </div>
 
-            $hasStudents = $students->count() > 0;
-            $hasRegistrations = $registrations->count() > 0;
-        @endphp
-
-        <table class="students-table">
-            <thead>
-                <tr>
-                    <th class="col-num text-center">Nº</th>
-                    <th class="col-code">Código</th>
-                    <th>Nome Completo do Formando</th>
-                    <th class="col-bi">Número do Bilhete de Identidade</th>
-                    <th class="col-phone">Telefone</th>
-                    <th class="col-signature">Assinatura / Rubrica</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if($hasStudents)
-                    @foreach($students as $index => $student)
-                        <tr>
-                            <td class="text-center">{{ $index + 1 }}</td>
-                            <td>{{ $student->code ?? 'N/A' }}</td>
-                            <td><strong>{{ $student->name }}</strong></td>
-                            <td>{{ $student->number_of_identify ?? '-' }}</td>
-                            <td>{{ $student->phone ?? '-' }}</td>
-                            <td></td>
-                        </tr>
-                    @endforeach
-                @elseif($hasRegistrations)
-                    @foreach($registrations as $index => $registration)
-                        <tr>
-                            <td class="text-center">{{ $index + 1 }}</td>
-                            <td>{{ $registration->formattedCode() }}</td>
-                            <td><strong>{{ $registration->enrollment->name ?? 'N/A' }}</strong></td>
-                            <td>{{ $registration->enrollment->number_of_identify ?? '-' }}</td>
-                            <td>{{ $registration->enrollment->phone ?? '-' }}</td>
-                            <td></td>
-                        </tr>
-                    @endforeach
-                @else
-                    {{-- Caso ainda não existam formandos ou inscritos, imprime linhas pautadas para preenchimento manual --}}
-                    @for($i = 1; $i <= max(10, (int)$room->max_capacity); $i++)
-                        <tr>
-                            <td class="text-center">{{ $i }}</td>
-                            <td class="blank-placeholder">&nbsp;</td>
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
-                            <td>&nbsp;</td>
-                        </tr>
-                    @endfor
-                @endif
-            </tbody>
-        </table>
-
-        {{-- Assinaturas Formais --}}
         <div class="signature-section">
             <div class="signature-box">
                 <div class="signature-line"></div>
@@ -152,12 +168,10 @@
             </div>
         </div>
 
-        {{-- Rodapé Informativo --}}
         <div class="doc-footer">
             <span>Emitido em: {{ date('d/m/Y \à\s H:i') }}</span>
             <span>Sistema Integrado de Gestão do Centro de Formação</span>
         </div>
     </div>
-
 </body>
 </html>

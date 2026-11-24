@@ -11,14 +11,10 @@
         <div class="row">
             <div class="col-xl-12">
                 <div class="card">
-                    {{-- Cabeçalho do Cartão --}}
-                    <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center border-bottom">
-                        <div>
-                            <h4 class="card-title mb-1">Editar Candidatura: {{ $enrollment->name }}</h4>
-                            <p class="m-0 subtitle text-muted">Actualize os dados pessoais, Cursoe estado da inscrição.</p>
-                        </div>
-                        <a href="{{ route('enrollment.index') }}" class="btn btn-primary btn-sm">
-                            <i class="fa fa-arrow-left me-1"></i> Voltar à Listagem
+                    <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center border-bottom gap-2">
+                        <h4 class="card-title mb-0">Editar: {{ $enrollment->name }}</h4>
+                        <a href="{{ route('enrollment.index') }}" class="btn btn-outline-secondary btn-sm">
+                            <i class="fa fa-arrow-left me-1"></i> Voltar
                         </a>
                     </div>
 
@@ -99,7 +95,7 @@
                                         {{--Turno --}}
                                         <div class="col-md-6">
                                             <label for="shift" class="form-label text-primary font-w600">Turno <span class="text-danger">*</span></label>
-                                            <select id="shift" name="shift" class="form-control @error('shift') is-invalid @enderror" required>
+                                            <select id="shift" name="shift" class="form-control select2-select @error('shift') is-invalid @enderror" required>
                                                 <option value="Manhã" {{ old('shift', $enrollment->shift) == 'Manhã' ? 'selected' : '' }}>Manhã</option>
                                                 <option value="Tarde" {{ old('shift', $enrollment->shift) == 'Tarde' ? 'selected' : '' }}>Tarde</option>
                                                 <option value="Pós-Laboral" {{ old('shift', $enrollment->shift) == 'Pós-Laboral' ? 'selected' : '' }}>Pós-Laboral</option>
@@ -112,7 +108,7 @@
                                         {{-- Estado da Candidatura --}}
                                         <div class="col-md-6">
                                             <label for="status" class="form-label text-primary font-w600">Estado <span class="text-danger">*</span></label>
-                                            <select id="status" name="status" class="form-control @error('status') is-invalid @enderror" required>
+                                            <select id="status" name="status" class="form-control select2-select @error('status') is-invalid @enderror" required>
                                                 @foreach (['Pendente', 'Pago', 'Matriculado', 'Lista de Espera', 'Cancelado'] as $statusOption)
                                                     <option value="{{ $statusOption }}" {{ old('status', $enrollment->status) == $statusOption ? 'selected' : '' }}>
                                                         {{ $statusOption }}

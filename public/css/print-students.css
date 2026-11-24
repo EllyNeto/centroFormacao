@@ -231,6 +231,82 @@ body {
     color: #94a3b8;
 }
 
+/* Contentor com deslocamento horizontal suave em ecrãs pequenos (inalterado na impressão) */
+.doc-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Responsividade em Ecrã para Mobile e Tablet (não afecta a saída A4 em @media print) */
+@media screen and (max-width: 768px) {
+    body {
+        padding: 12px;
+    }
+
+    .no-print-bar {
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 12px 14px;
+    }
+
+    .action-buttons-group {
+        flex-wrap: wrap;
+        width: 100%;
+    }
+
+    .action-buttons-group .btn,
+    .no-print-bar > .btn {
+        flex: 1 1 auto;
+        justify-content: center;
+        font-size: 13px;
+        padding: 8px 12px;
+    }
+
+    .sheet {
+        padding: 20px 16px;
+    }
+
+    .doc-header h2 {
+        font-size: 15px;
+    }
+
+    .doc-header h1 {
+        font-size: 17px;
+    }
+
+    .info-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+        padding: 12px;
+    }
+
+    .info-item {
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    .students-table {
+        min-width: 560px;
+    }
+
+    .signature-section {
+        flex-direction: column;
+        gap: 28px;
+        margin-top: 32px;
+    }
+
+    .signature-box {
+        width: 100%;
+    }
+
+    .doc-footer {
+        flex-direction: column;
+        gap: 6px;
+        text-align: center;
+    }
+}
+
 /* Configurações Estritas para Impressão em Papel */
 @media print {
     body {
