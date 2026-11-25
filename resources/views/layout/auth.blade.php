@@ -31,7 +31,7 @@
             {{-- Painel Institucional Academia (fiel à referência visual) --}}
             <aside class="cf-auth-brand">
                 <div class="cf-auth-brand-top">
-                    <a href="{{ route('login') }}" class="cf-auth-logo" aria-label="Academia">
+                    {{-- <a href="{{ route('login') }}" class="cf-auth-logo" aria-label="Academia">
                         <span class="cf-auth-logo-mark">
                             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
@@ -39,9 +39,9 @@
                             </svg>
                         </span>
                         <span class="cf-auth-logo-text">Academia</span>
-                    </a>
+                    </a> --}}
 
-                    <h1 class="cf-auth-headline">Gestão Académica mais simples, eficiente e moderna.</h1>
+                    <h1 class="cf-auth-headline">Gestão mais simples, eficiente e moderna.</h1>
                     <p class="cf-auth-lead">Centralize cursos, turmas, matrículas e finanças num único painel intuitivo.</p>
 
                     <ul class="cf-auth-features">

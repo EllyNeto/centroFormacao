@@ -1,0 +1,27 @@
+    2  │ Desenvolvimento │ PHP 8.4, Laravel 13,  │ Implementação dos CRUDs
+       │ de              │ Blade, Bootstrap 5,   │ completos de Cursos, Salas
+       │ funcionalidades │ Select2, Chart.js,    │ de Aula, Formadores, Turmas
+       │                 │ JavaScript (PJAX),    │ (com pauta A4 e exportação
+       │                 │ CSS3, VS Code         │ CSV), Inscrições, Matrículas
+       │                 │                       │ e Pagamentos (com factura
+       │                 │                       │ oficial A4 e serviço
+       │                 │                       │ transaccional
+       │                 │                       │ PaymentEnrollmentSyncService
+       │                 │                       │ ); criação do Dashboard
+       │                 │                       │ analítico e do Relatório de
+       │                 │                       │ Adesão aos Cursos com
+       │                 │                       │ gráficos e impressão A4;
+       │                 │                       │ implementação da
+       │                 │                       │ autenticação por sessão com
+       │                 │                       │ rate limiting, fluxo de
+       │                 │                       │ pedidos de acesso, gestão
+       │                 │                       │ interna de utilizadores e
+       │                 │                       │ middleware RBAC
+       │                 │                       │ (EnsureUserRole);
+       │                 │                       │ desenvolvimento das páginas
+       │                 │                       │ de erro personalizadas (401,
+       │                 │                       │ 403, 404, 419, 429, 500,
+       │                 │                       │ 503) e redesign visual
+       │                 │                       │ Academia (modo claro/escuro,
+       │                 │                       │ navegação PJAX com skeleton
+       │                 │                       │ loaders e versão mobile).
