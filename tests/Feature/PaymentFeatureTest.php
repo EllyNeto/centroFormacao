@@ -372,4 +372,107 @@ class PaymentFeatureTest extends TestCase
         $this->assertSame(Payment::STATUS_CONFIRMED, $payment->fresh()->status);
         $this->assertSame(Registration::STATUS_ACTIVE, $registration->fresh()->status);
     }
+
+    public function test_confirmed_payment_is_immutable_on_edit_and_update(): void
+    {
+        [, , $enrollment, $registration] = $this->createAcademicFlow();
+
+        $payment = Payment::create([
+            'invoice_number' => 'FT-2026-0077',
+            'reference' => 'REC-20261123-7777',
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'amount' => 45000.00,
+            'payment_method' => 'Transferência Bancária',
+            'payment_date' => '2026-11-23',
+            'paid_at' => now(),
+            'status' => Payment::STATUS_CONFIRMED,
+            'notes' => 'Original',
+        ]);
+
+        $this->get(route('payment.show', $payment->id))
+            ->assertStatus(200)
+            ->assertDontSee(route('payment.edit', $payment->id));
+
+        $this->get(route('payment.edit', $payment->id))
+            ->assertRedirect(route('payment.show', $payment->id))
+            ->assertSessionHas('error');
+
+        $this->put(route('payment.update', $payment->id), [
+            'amount' => 1000.00,
+            'payment_method' => 'Dinheiro',
+            'payment_date' => '2026-11-24',
+            'reference' => 'REC-20261124-9999',
+            'status' => Payment::STATUS_PENDING,
+            'notes' => 'Alteração forjada',
+        ])
+            ->assertRedirect(route('payment.show', $payment->id))
+            ->assertSessionHas('error')
+            ->assertSessionHasErrors('status');
+
+        $payment->refresh();
+        $this->assertSame('45000.00', (string) $payment->amount);
+        $this->assertSame('Transferência Bancária', $payment->payment_method);
+        $this->assertSame('2026-11-23', $payment->payment_date->format('Y-m-d'));
+        $this->assertSame('REC-20261123-7777', $payment->reference);
+        $this->assertSame(Payment::STATUS_CONFIRMED, $payment->status);
+        $this->assertSame('Original', $payment->notes);
+    }
+
+    public function test_partial_payments_with_cents_precision_settle_course_without_float_drift(): void
+    {
+        [$course, , $enrollment, $registration] = $this->createAcademicFlow();
+        $course->update(['value' => 100.30]);
+
+        foreach ([33.10, 33.10, 34.10] as $index => $installment) {
+            $this->post(route('payment.store'), [
+                'enrollment_id' => $enrollment->id,
+                'registration_id' => $registration->id,
+                'amount' => $installment,
+                'payment_method' => 'Multicaixa Express',
+                'payment_date' => '2026-11-23',
+                'status' => Payment::STATUS_CONFIRMED,
+                'reference' => 'REC-20261123-300'.($index + 1),
+            ])->assertRedirect();
+        }
+
+        $enrollment->refresh()->load(['course', 'payments']);
+        $this->assertSame(10030, $enrollment->confirmedPaymentsCents());
+        $this->assertSame(0, $enrollment->remainingBalanceCents());
+        $this->assertSame(0.0, $enrollment->remainingBalance());
+        $this->assertTrue($enrollment->hasConfirmedPayment());
+        $this->assertSame(Registration::STATUS_ACTIVE, $registration->fresh()->status);
+    }
+
+    public function test_invoice_numbering_remains_unique_after_soft_deleting_pending_payment(): void
+    {
+        [, , $enrollment, $registration] = $this->createAcademicFlow();
+
+        $this->post(route('payment.store'), [
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'amount' => 15000.00,
+            'payment_method' => 'Dinheiro',
+            'payment_date' => '2026-11-23',
+            'status' => Payment::STATUS_PENDING,
+        ])->assertRedirect();
+
+        $firstPayment = Payment::firstOrFail();
+        $firstInvoice = $firstPayment->invoice_number;
+
+        $this->delete(route('payment.destroy', $firstPayment->id))->assertRedirect();
+
+        $this->post(route('payment.store'), [
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'amount' => 15000.00,
+            'payment_method' => 'Dinheiro',
+            'payment_date' => '2026-11-23',
+            'status' => Payment::STATUS_PENDING,
+        ])->assertRedirect();
+
+        $secondPayment = Payment::latest('id')->firstOrFail();
+        $this->assertNotSame($firstInvoice, $secondPayment->invoice_number);
+        $this->assertSame('FT-2026-0002', $secondPayment->invoice_number);
+    }
 }

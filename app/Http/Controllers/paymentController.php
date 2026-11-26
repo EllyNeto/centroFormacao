@@ -177,15 +177,16 @@ class paymentController extends Controller
                 ->withErrors(['enrollment_id' => 'Esta inscrição já possui o pagamento totalmente liquidado.']);
         }
 
-        // Valida que o montante informado não ultrapassa o saldo em dívida do candidato.
-        $remainingBalance = $enrollment->remainingBalance();
-        $amount = round((float) $validated['amount'], 2);
+        // Valida em cêntimos inteiros que o montante informado não ultrapassa o saldo em dívida do candidato.
+        $remainingBalanceCents = $enrollment->remainingBalanceCents();
+        $amountCents = Enrollment::toCents($validated['amount']);
+        $amount = Enrollment::fromCents($amountCents);
 
-        if ($remainingBalance > 0 && $amount > $remainingBalance) {
+        if ($remainingBalanceCents > 0 && $amountCents > $remainingBalanceCents) {
             return back()
                 ->withInput()
                 ->withErrors([
-                    'amount' => 'O valor informado excede o saldo em dívida ('.number_format($remainingBalance, 2, ',', '.').' Kz).',
+                    'amount' => 'O valor informado excede o saldo em dívida ('.number_format(Enrollment::fromCents($remainingBalanceCents), 2, ',', '.').' Kz).',
                 ]);
         }
 
@@ -263,12 +264,19 @@ class paymentController extends Controller
     }
 
     /**
-     * Exibe o formulário de edição de um pagamento existente.
+     * Exibe o formulário de edição de um pagamento pendente.
+     *
+     * Por integridade contabilística, pagamentos confirmados ou anulados são imutáveis.
      */
-    public function edit(int $id): View
+    public function edit(int $id): View|RedirectResponse
     {
         $payment = Payment::with(['enrollment.course', 'enrollment.payments', 'registration.room'])
             ->findOrFail($id);
+
+        if ($payment->isConfirmed() || $payment->isCanceled()) {
+            return redirect()->route('payment.show', $payment->id)
+                ->with('error', 'Um pagamento confirmado ou anulado é imutável e não pode ser editado.');
+        }
 
         $methods = Payment::METHODS;
         $statuses = Payment::STATUSES;
@@ -277,15 +285,21 @@ class paymentController extends Controller
     }
 
     /**
-     * Actualiza os dados do pagamento e reavalia o estado de confirmação da matrícula.
+     * Actualiza os dados de um pagamento pendente e reavalia o estado de confirmação da matrícula.
      *
-     * Nota: a anulação manual está desactivada; os estados editáveis são apenas `Pendente`
-     * e `Confirmado` (a anulação por expiração ficará reservada à integração com API bancária).
+     * Por integridade contabilística, pagamentos já `Confirmados` ou `Anulados` são imutáveis
+     * e rejeitam qualquer tentativa de alteração (mesmo via pedido HTTP directo).
      */
     public function update(Request $request, int $id): RedirectResponse
     {
         $payment = Payment::with(['enrollment.course', 'enrollment.payments', 'registration'])
             ->findOrFail($id);
+
+        if ($payment->isConfirmed() || $payment->isCanceled()) {
+            return redirect()->route('payment.show', $payment->id)
+                ->with('error', 'Um pagamento confirmado ou anulado é imutável e não pode ser editado.')
+                ->withErrors(['status' => 'Um pagamento confirmado ou anulado é imutável e não pode ser editado.']);
+        }
 
         $validated = $request->validate([
             'amount' => ['required', 'numeric', 'gt:0'],
@@ -296,22 +310,23 @@ class paymentController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        // Calcula o saldo disponível descontando os restantes pagamentos confirmados desta inscrição.
+        // Calcula em cêntimos inteiros o saldo disponível descontando os restantes pagamentos confirmados desta inscrição.
         $enrollment = $payment->enrollment;
-        $otherConfirmedTotal = (float) $enrollment->payments
-            ->where('id', '!=', $payment->id)
-            ->where('status', Payment::STATUS_CONFIRMED)
-            ->sum('amount');
+        $otherConfirmedCents = 0;
+        foreach ($enrollment->payments->where('id', '!=', $payment->id)->where('status', Payment::STATUS_CONFIRMED) as $otherPayment) {
+            $otherConfirmedCents += Enrollment::toCents($otherPayment->amount);
+        }
 
-        $courseValue = (float) ($enrollment->course?->value ?? 0);
-        $maxAllowedAmount = max(0.0, round($courseValue - $otherConfirmedTotal, 2));
-        $newAmount = round((float) $validated['amount'], 2);
+        $courseValueCents = $enrollment->courseValueCents();
+        $maxAllowedCents = max(0, $courseValueCents - $otherConfirmedCents);
+        $newAmountCents = Enrollment::toCents($validated['amount']);
+        $newAmount = Enrollment::fromCents($newAmountCents);
 
-        if ($courseValue > 0 && $newAmount > $maxAllowedAmount) {
+        if ($courseValueCents > 0 && $newAmountCents > $maxAllowedCents) {
             return back()
                 ->withInput()
                 ->withErrors([
-                    'amount' => 'O valor informado excede o saldo disponível do curso ('.number_format($maxAllowedAmount, 2, ',', '.').' Kz).',
+                    'amount' => 'O valor informado excede o saldo disponível do curso ('.number_format(Enrollment::fromCents($maxAllowedCents), 2, ',', '.').' Kz).',
                 ]);
         }
 

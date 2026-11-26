@@ -23,9 +23,11 @@
                     <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                         <h4 class="card-title mb-0">{{ $course->name }}</h4>
                         <div class="d-flex gap-2">
-                            <a href="{{ route('course.edit', $course->id) }}" class="btn btn-warning btn-sm text-white" aria-label="Editar curso">
-                                <i class="fa fa-edit me-1"></i><span class="d-none d-sm-inline"> Editar</span>
-                            </a>
+                            @if (Auth::user()?->canEdit())
+                                <a href="{{ route('course.edit', $course->id) }}" class="btn btn-warning btn-sm text-white" aria-label="Editar curso">
+                                    <i class="fa fa-edit me-1"></i><span class="d-none d-sm-inline"> Editar</span>
+                                </a>
+                            @endif
                             <a href="{{ route('course.index') }}" class="btn btn-outline-secondary btn-sm" aria-label="Voltar">
                                 <i class="fa fa-arrow-left me-1"></i><span class="d-none d-sm-inline"> Voltar</span>
                             </a>

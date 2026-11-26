@@ -225,10 +225,10 @@
                                                                     </button>
                                                                 </form>
                                                             @endif
-                                                            <a class="dropdown-item" href="{{ route('payment.edit', $payment->id) }}">
-                                                                <i class="fa fa-edit me-2 text-warning"></i> Editar
-                                                            </a>
                                                             @if (! $payment->isConfirmed())
+                                                                <a class="dropdown-item" href="{{ route('payment.edit', $payment->id) }}">
+                                                                    <i class="fa fa-edit me-2 text-warning"></i> Editar
+                                                                </a>
                                                                 <form action="{{ route('payment.destroy', $payment->id) }}" method="POST" class="d-inline" data-confirm="Tem a certeza que deseja eliminar o registo {{ $payment->invoice_number }}?">
                                                                     @csrf
                                                                     @method('DELETE')

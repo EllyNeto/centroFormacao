@@ -187,10 +187,11 @@ class Payment extends Model
         $targetYear = $year ?? (int) now()->format('Y');
         $prefix = 'FT-'.$targetYear.'-';
 
-        // Obtém a última factura emitida no ano alvo para incrementar o contador.
+        // Obtém a última factura emitida no ano alvo com bloqueio pessimista para evitar condição de corrida.
         $latestInvoice = static::withTrashed()
             ->where('invoice_number', 'like', $prefix.'%')
             ->orderByDesc('invoice_number')
+            ->lockForUpdate()
             ->value('invoice_number');
 
         $nextSequence = 1;
@@ -201,11 +202,11 @@ class Payment extends Model
             }
         }
 
-        // Garante unicidade caso ocorram inserções concorrentes.
+        // Garante unicidade mesmo sob inserções concorrentes dentro da transacção.
         do {
             $candidate = $prefix.str_pad((string) $nextSequence, 4, '0', STR_PAD_LEFT);
             $nextSequence++;
-        } while (static::withTrashed()->where('invoice_number', $candidate)->exists());
+        } while (static::withTrashed()->where('invoice_number', $candidate)->lockForUpdate()->exists());
 
         return $candidate;
     }
@@ -219,7 +220,7 @@ class Payment extends Model
 
         do {
             $candidate = $datePrefix.random_int(1000, 9999);
-        } while (static::withTrashed()->where('reference', $candidate)->exists());
+        } while (static::withTrashed()->where('reference', $candidate)->lockForUpdate()->exists());
 
         return $candidate;
     }

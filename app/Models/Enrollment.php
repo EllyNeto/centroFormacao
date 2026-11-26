@@ -70,6 +70,77 @@ class Enrollment extends Model
     }
 
     /**
+     * Converte um montante monetário em Kwanzas para cêntimos inteiros,
+     * evitando erros de precisão de ponto flutuante em somas e comparações.
+     */
+    public static function toCents(float|int|string|null $amount): int
+    {
+        if ($amount === null || $amount === '') {
+            return 0;
+        }
+
+        return (int) round(((float) $amount) * 100);
+    }
+
+    /**
+     * Converte cêntimos inteiros de volta para representação decimal em Kwanzas.
+     */
+    public static function fromCents(int $cents): float
+    {
+        return round($cents / 100, 2);
+    }
+
+    /**
+     * Valor do curso em cêntimos inteiros.
+     */
+    public function courseValueCents(): int
+    {
+        return self::toCents($this->course?->value ?? 0);
+    }
+
+    /**
+     * Soma em cêntimos inteiros dos pagamentos confirmados desta inscrição.
+     */
+    public function confirmedPaymentsCents(): int
+    {
+        $amounts = $this->relationLoaded('payments')
+            ? $this->payments->where('status', Payment::STATUS_CONFIRMED)->pluck('amount')
+            : $this->payments()->where('status', Payment::STATUS_CONFIRMED)->pluck('amount');
+
+        $totalCents = 0;
+        foreach ($amounts as $amount) {
+            $totalCents += self::toCents($amount);
+        }
+
+        return $totalCents;
+    }
+
+    /**
+     * Soma em cêntimos inteiros dos pagamentos pendentes desta inscrição.
+     */
+    public function pendingPaymentsCents(): int
+    {
+        $amounts = $this->relationLoaded('payments')
+            ? $this->payments->where('status', Payment::STATUS_PENDING)->pluck('amount')
+            : $this->payments()->where('status', Payment::STATUS_PENDING)->pluck('amount');
+
+        $totalCents = 0;
+        foreach ($amounts as $amount) {
+            $totalCents += self::toCents($amount);
+        }
+
+        return $totalCents;
+    }
+
+    /**
+     * Saldo ainda em dívida em cêntimos inteiros (nunca negativo).
+     */
+    public function remainingBalanceCents(): int
+    {
+        return max(0, $this->courseValueCents() - $this->confirmedPaymentsCents());
+    }
+
+    /**
      * Calcula o total efectivamente pago (apenas pagamentos com estado `Confirmado`).
      *
      * Reaproveita a relação já carregada em memória (`relationLoaded`) para evitar
@@ -77,15 +148,7 @@ class Enrollment extends Model
      */
     public function confirmedPaymentsTotal(): float
     {
-        if ($this->relationLoaded('payments')) {
-            return (float) $this->payments
-                ->where('status', Payment::STATUS_CONFIRMED)
-                ->sum('amount');
-        }
-
-        return (float) $this->payments()
-            ->where('status', Payment::STATUS_CONFIRMED)
-            ->sum('amount');
+        return self::fromCents($this->confirmedPaymentsCents());
     }
 
     /**
@@ -93,15 +156,7 @@ class Enrollment extends Model
      */
     public function pendingPaymentsTotal(): float
     {
-        if ($this->relationLoaded('payments')) {
-            return (float) $this->payments
-                ->where('status', Payment::STATUS_PENDING)
-                ->sum('amount');
-        }
-
-        return (float) $this->payments()
-            ->where('status', Payment::STATUS_PENDING)
-            ->sum('amount');
+        return self::fromCents($this->pendingPaymentsCents());
     }
 
     /**
@@ -109,9 +164,7 @@ class Enrollment extends Model
      */
     public function remainingBalance(): float
     {
-        $courseValue = (float) ($this->course?->value ?? 0);
-
-        return max(0.0, round($courseValue - $this->confirmedPaymentsTotal(), 2));
+        return self::fromCents($this->remainingBalanceCents());
     }
 
     /**
@@ -119,17 +172,17 @@ class Enrollment extends Model
      *
      * Esta é a regra central que autoriza a confirmação de uma matrícula:
      * - Se o curso for gratuito (`value <= 0`), considera-se automaticamente liquidado;
-     * - Caso contrário, exige que o somatório dos pagamentos confirmados atinja o valor do curso.
+     * - Caso contrário, exige que o somatório em cêntimos dos pagamentos confirmados atinja o valor do curso.
      */
     public function hasConfirmedPayment(): bool
     {
-        $courseValue = (float) ($this->course?->value ?? 0);
+        $courseValueCents = $this->courseValueCents();
 
-        if ($courseValue <= 0) {
+        if ($courseValueCents <= 0) {
             return true;
         }
 
-        return $this->confirmedPaymentsTotal() >= $courseValue;
+        return $this->confirmedPaymentsCents() >= $courseValueCents;
     }
 
     /**

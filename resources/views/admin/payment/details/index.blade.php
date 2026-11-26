@@ -50,17 +50,17 @@
                     <a href="{{ route('payment.invoice', $payment->id) }}" target="_blank" class="btn btn-primary btn-sm" aria-label="Imprimir factura">
                         <i class="fa fa-print me-1"></i> Imprimir
                     </a>
-                    @if ($payment->isPending())
+                    @if (Auth::user()?->canEdit() && $payment->isPending())
                         <form action="{{ route('payment.confirm', $payment->id) }}" method="POST" class="d-inline">
                             @csrf
                             <button type="submit" class="btn btn-success btn-sm" aria-label="Confirmar pagamento">
                                 <i class="fa fa-check me-1"></i> Confirmar
                             </button>
                         </form>
+                        <a href="{{ route('payment.edit', $payment->id) }}" class="btn btn-warning btn-sm text-white" aria-label="Editar">
+                            <i class="fa fa-edit me-1"></i><span class="d-none d-sm-inline"> Editar</span>
+                        </a>
                     @endif
-                    <a href="{{ route('payment.edit', $payment->id) }}" class="btn btn-warning btn-sm text-white" aria-label="Editar">
-                        <i class="fa fa-edit me-1"></i><span class="d-none d-sm-inline"> Editar</span>
-                    </a>
                     <a href="{{ route('payment.index') }}" class="btn btn-outline-secondary btn-sm" aria-label="Voltar">
                         <i class="fa fa-arrow-left me-1"></i><span class="d-none d-sm-inline"> Voltar</span>
                     </a>
@@ -167,7 +167,7 @@
                             </p>
                         @else
                             <p class="text-muted mb-2">Nenhuma matrícula vinculada a este pagamento.</p>
-                            @if ($payment->enrollment)
+                            @if (Auth::user()?->canEdit() && $payment->enrollment)
                                 <a href="{{ route('registration.create', ['enrollment_id' => $payment->enrollment->id]) }}" class="btn btn-outline-primary btn-xs">
                                     <i class="fa fa-plus me-1"></i> Criar Matrícula Agora
                                 </a>

@@ -126,6 +126,7 @@ class Registration extends Model
                 ->whereHas('enrollment', function ($query) use ($enrollment): void {
                     $query->where('number_of_identify', $enrollment->number_of_identify);
                 })
+                ->lockForUpdate()
                 ->value('student_number');
 
             if (is_string($existingNumber) && $existingNumber !== '') {
@@ -139,6 +140,7 @@ class Registration extends Model
         $latestNumber = static::withTrashed()
             ->where('student_number', 'like', $prefix.'%')
             ->orderByDesc('student_number')
+            ->lockForUpdate()
             ->value('student_number');
 
         $nextSequence = 1;
@@ -152,7 +154,7 @@ class Registration extends Model
         do {
             $candidate = $prefix.str_pad((string) $nextSequence, 4, '0', STR_PAD_LEFT);
             $nextSequence++;
-        } while (static::withTrashed()->where('student_number', $candidate)->exists());
+        } while (static::withTrashed()->where('student_number', $candidate)->lockForUpdate()->exists());
 
         return $candidate;
     }

@@ -3,7 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\AccessRequest;
+use App\Models\Classroom;
 use App\Models\Course;
+use App\Models\Enrollment;
+use App\Models\Payment;
+use App\Models\Registration;
+use App\Models\Room;
+use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -212,5 +218,117 @@ class UserFeatureTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertSame(AccessRequest::STATUS_REJECTED, $accessRequest->fresh()->status);
+    }
+
+    public function test_viewer_does_not_see_write_actions_on_any_detail_page_and_gets_403_on_write_routes(): void
+    {
+        $viewer = User::factory()->viewer()->create(['email' => 'leitor-detalhes@academia.ao']);
+
+        $course = Course::create([
+            'name' => 'Curso Auditoria',
+            'description' => 'Descrição',
+            'duration' => 40,
+            'status' => true,
+            'value' => 30000.00,
+        ]);
+
+        $classroom = Classroom::create([
+            'number_of_classroom' => 301,
+            'capacity' => 20,
+            'description' => 'Sala Auditoria',
+        ]);
+
+        $teacher = Teacher::create([
+            'name' => 'Formador Auditoria',
+            'number_of_identify' => '001122334LA099',
+            'email' => 'formador.auditoria@academia.ao',
+            'gender' => 'Masculino',
+            'specialization' => 'TI',
+            'phone' => '923100200',
+        ]);
+
+        $room = Room::create([
+            'name' => 'Turma Auditoria',
+            'course_id' => $course->id,
+            'teacher_id' => $teacher->id,
+            'classroom_id' => $classroom->id,
+            'max_capacity' => 20,
+            'status' => 'Aberta',
+            'shift' => 'Manhã',
+            'start_time' => '08:00',
+            'end_time' => '10:00',
+            'days_of_week' => ['Segunda-feira'],
+        ]);
+
+        $enrollment = Enrollment::create([
+            'name' => 'Formando Auditoria',
+            'email' => 'formando.auditoria@academia.ao',
+            'phone' => '924100200',
+            'number_of_identify' => '009988776LA045',
+            'shift' => 'Manhã',
+            'status' => 'Pendente',
+            'date' => now(),
+            'course_id' => $course->id,
+        ]);
+
+        $registration = Registration::create([
+            'enrollment_id' => $enrollment->id,
+            'room_id' => $room->id,
+            'academic_year' => '2026',
+            'registration_date' => '2026-11-23',
+            'status' => Registration::STATUS_PENDING,
+        ]);
+
+        $payment = Payment::create([
+            'invoice_number' => 'FT-2026-0888',
+            'reference' => 'REC-20261123-8888',
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'amount' => 15000.00,
+            'payment_method' => 'Dinheiro',
+            'payment_date' => '2026-11-23',
+            'status' => Payment::STATUS_PENDING,
+        ]);
+
+        // Nenhuma vista de detalhe pode expor links/formulários de escrita ao viewer
+        $this->actingAs($viewer)->get(route('course.show', $course->id))
+            ->assertStatus(200)
+            ->assertDontSee(route('course.edit', $course->id));
+
+        $this->actingAs($viewer)->get(route('classroom.show', $classroom->id))
+            ->assertStatus(200)
+            ->assertDontSee(route('classroom.edit', $classroom->id));
+
+        $this->actingAs($viewer)->get(route('teacher.show', $teacher->id))
+            ->assertStatus(200)
+            ->assertDontSee(route('teacher.edit', $teacher->id));
+
+        $this->actingAs($viewer)->get(route('room.show', $room->id))
+            ->assertStatus(200)
+            ->assertDontSee(route('room.edit', $room->id))
+            ->assertDontSee(route('registration.create'));
+
+        $this->actingAs($viewer)->get(route('enrollment.show', $enrollment->id))
+            ->assertStatus(200)
+            ->assertDontSee(route('enrollment.edit', $enrollment->id))
+            ->assertDontSee(route('payment.create'));
+
+        $this->actingAs($viewer)->get(route('registration.show', $registration->id))
+            ->assertStatus(200)
+            ->assertDontSee(route('registration.edit', $registration->id))
+            ->assertDontSee(route('registration.confirm', $registration->id))
+            ->assertDontSee(route('payment.confirm', $payment->id));
+
+        $this->actingAs($viewer)->get(route('payment.show', $payment->id))
+            ->assertStatus(200)
+            ->assertDontSee(route('payment.edit', $payment->id))
+            ->assertDontSee(route('payment.confirm', $payment->id));
+
+        // Endpoints de escrita devolvem 403
+        $this->actingAs($viewer)->post(route('payment.confirm', $payment->id))->assertStatus(403);
+        $this->actingAs($viewer)->get(route('payment.edit', $payment->id))->assertStatus(403);
+        $this->actingAs($viewer)->put(route('payment.update', $payment->id), [])->assertStatus(403);
+        $this->actingAs($viewer)->delete(route('payment.destroy', $payment->id))->assertStatus(403);
+        $this->actingAs($viewer)->post(route('registration.confirm', $registration->id))->assertStatus(403);
     }
 }

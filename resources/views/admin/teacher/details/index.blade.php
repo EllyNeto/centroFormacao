@@ -16,9 +16,11 @@
 					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
 						<h4 class="card-title mb-0">Perfil do Formador</h4>
 						<div class="d-flex gap-2">
-							<a href="{{ route('teacher.edit', $teacher->id) }}" class="btn btn-primary btn-sm" aria-label="Editar formador">
-								<i class="fa fa-pencil me-1"></i><span class="d-none d-sm-inline"> Editar</span>
-							</a>
+							@if (Auth::user()?->canEdit())
+								<a href="{{ route('teacher.edit', $teacher->id) }}" class="btn btn-primary btn-sm" aria-label="Editar formador">
+									<i class="fa fa-pencil me-1"></i><span class="d-none d-sm-inline"> Editar</span>
+								</a>
+							@endif
 							<a href="{{ route('teacher.index') }}" class="btn btn-outline-secondary btn-sm" aria-label="Voltar">
 								<i class="fa fa-arrow-left me-1"></i><span class="d-none d-sm-inline"> Voltar</span>
 							</a>

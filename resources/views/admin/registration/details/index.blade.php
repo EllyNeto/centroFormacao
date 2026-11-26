@@ -45,21 +45,23 @@
                             </div>
                         </div>
                         <div class="d-flex flex-wrap align-items-center gap-2">
-                            @if (! $registration->hasConfirmedPayment())
-                                <a href="{{ route('payment.create', ['enrollment_id' => $registration->enrollment_id, 'registration_id' => $registration->id]) }}" class="btn btn-success btn-sm" aria-label="Registar pagamento">
-                                    <i class="fa fa-money me-1"></i> Pagar
+                            @if (Auth::user()?->canEdit())
+                                @if (! $registration->hasConfirmedPayment())
+                                    <a href="{{ route('payment.create', ['enrollment_id' => $registration->enrollment_id, 'registration_id' => $registration->id]) }}" class="btn btn-success btn-sm" aria-label="Registar pagamento">
+                                        <i class="fa fa-money me-1"></i> Pagar
+                                    </a>
+                                @elseif ($registration->isPending())
+                                    <form action="{{ route('registration.confirm', $registration->id) }}" method="POST" class="d-inline">
+                                        @csrf
+                                        <button type="submit" class="btn btn-success btn-sm" aria-label="Confirmar matrícula">
+                                            <i class="fa fa-check-circle me-1"></i> Confirmar
+                                        </button>
+                                    </form>
+                                @endif
+                                <a href="{{ route('registration.edit', $registration->id) }}" class="btn btn-warning btn-sm text-white" aria-label="Editar">
+                                    <i class="fa fa-edit me-1"></i><span class="d-none d-sm-inline"> Editar</span>
                                 </a>
-                            @elseif ($registration->isPending())
-                                <form action="{{ route('registration.confirm', $registration->id) }}" method="POST" class="d-inline">
-                                    @csrf
-                                    <button type="submit" class="btn btn-success btn-sm" aria-label="Confirmar matrícula">
-                                        <i class="fa fa-check-circle me-1"></i> Confirmar
-                                    </button>
-                                </form>
                             @endif
-                            <a href="{{ route('registration.edit', $registration->id) }}" class="btn btn-warning btn-sm text-white" aria-label="Editar">
-                                <i class="fa fa-edit me-1"></i><span class="d-none d-sm-inline"> Editar</span>
-                            </a>
                             <a href="{{ route('registration.index') }}" class="btn btn-outline-secondary btn-sm" aria-label="Voltar">
                                 <i class="fa fa-arrow-left me-1"></i><span class="d-none d-sm-inline"> Voltar</span>
                             </a>
@@ -82,9 +84,11 @@
                                     <i class="fa fa-clock-o me-2"></i>
                                     Saldo pendente: <strong>{{ number_format($registration->enrollment?->remainingBalance() ?? 0, 2, ',', '.') }} Kz</strong>
                                 </span>
-                                <a href="{{ route('payment.create', ['enrollment_id' => $registration->enrollment_id, 'registration_id' => $registration->id]) }}" class="btn btn-success btn-xs">
-                                    <i class="fa fa-plus me-1"></i> Pagar
-                                </a>
+                                @if (Auth::user()?->canEdit())
+                                    <a href="{{ route('payment.create', ['enrollment_id' => $registration->enrollment_id, 'registration_id' => $registration->id]) }}" class="btn btn-success btn-xs">
+                                        <i class="fa fa-plus me-1"></i> Pagar
+                                    </a>
+                                @endif
                             </div>
                         @else
                             <div class="alert alert-info mb-4 py-2 px-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -92,12 +96,14 @@
                                     <i class="fa fa-check me-2"></i>
                                     <strong>Pagamento liquidado.</strong> Pronta para confirmar.
                                 </span>
-                                <form action="{{ route('registration.confirm', $registration->id) }}" method="POST" class="d-inline">
-                                    @csrf
-                                    <button type="submit" class="btn btn-success btn-xs">
-                                        <i class="fa fa-check-circle me-1"></i> Confirmar
-                                    </button>
-                                </form>
+                                @if (Auth::user()?->canEdit())
+                                    <form action="{{ route('registration.confirm', $registration->id) }}" method="POST" class="d-inline">
+                                        @csrf
+                                        <button type="submit" class="btn btn-success btn-xs">
+                                            <i class="fa fa-check-circle me-1"></i> Confirmar
+                                        </button>
+                                    </form>
+                                @endif
                             </div>
                         @endif
 
@@ -228,7 +234,7 @@
                                         <h5 class="font-w600 mb-0">
                                             <i class="fa fa-file-text-o text-muted me-2"></i>Pagamentos e Facturas ({{ $allPayments->count() }})
                                         </h5>
-                                        @if (! $registration->hasConfirmedPayment())
+                                        @if (Auth::user()?->canEdit() && ! $registration->hasConfirmedPayment())
                                             <a href="{{ route('payment.create', ['enrollment_id' => $registration->enrollment_id, 'registration_id' => $registration->id]) }}" class="btn btn-success btn-xs">
                                                 <i class="fa fa-plus me-1"></i> Novo Pagamento
                                             </a>
@@ -268,7 +274,7 @@
                                                                 <a href="{{ route('payment.invoice', $payment->id) }}" target="_blank" class="btn btn-outline-primary btn-xs">
                                                                     <i class="fa fa-print me-1"></i> Factura
                                                                 </a>
-                                                                @if ($payment->isPending())
+                                                                @if (Auth::user()?->canEdit() && $payment->isPending())
                                                                     <form action="{{ route('payment.confirm', $payment->id) }}" method="POST" class="d-inline">
                                                                         @csrf
                                                                         <button type="submit" class="btn btn-success btn-xs">

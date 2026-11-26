@@ -212,21 +212,25 @@ class UserJourneyFeatureTest extends TestCase
             ->assertViewHas('activeRegistrations', 1)
             ->assertViewHas('pendingRegistrations', 1);
 
-        // 10. Se a 2.ª prestação for editada de volta para Pendente -> matrícula regressa a Pendente e sai da pauta oficial.
+        // 10. Por imutabilidade contabilística, um pagamento Confirmado não pode ser revertido via update() -> matrícula mantém-se Activa.
         $this->put(route('payment.update', $secondPayment->id), [
             'amount' => 20000.00,
             'payment_method' => 'Transferência Bancária',
             'payment_date' => '2026-11-23',
             'reference' => $secondPayment->reference,
             'status' => Payment::STATUS_PENDING,
-        ])->assertRedirect(route('payment.show', $secondPayment->id));
+        ])
+            ->assertRedirect(route('payment.show', $secondPayment->id))
+            ->assertSessionHas('error')
+            ->assertSessionHasErrors('status');
 
-        $this->assertSame(Registration::STATUS_PENDING, $carlaReg->fresh()->status);
-        $this->assertNull($carlaReg->fresh()->confirmed_at);
+        $this->assertSame(Payment::STATUS_CONFIRMED, $secondPayment->fresh()->status);
+        $this->assertSame(Registration::STATUS_ACTIVE, $carlaReg->fresh()->status);
+        $this->assertNotNull($carlaReg->fresh()->confirmed_at);
 
         $this->get(route('room.printStudents', $room->id))
             ->assertStatus(200)
-            ->assertDontSee('Carla Mendes');
+            ->assertSee('Carla Mendes');
     }
 
     public function test_user_error_protections_prevent_duplicates_and_unsafe_deletions(): void

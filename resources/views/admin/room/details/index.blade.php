@@ -11,15 +11,17 @@
                     <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center border-bottom gap-2">
                         <h4 class="card-title mb-0 text-dark">{{ $room->name }}</h4>
                         <div class="d-flex align-items-center flex-wrap gap-2">
-                            <a href="{{ route('room.printStudents', $room->id) }}" target="_blank" class="btn btn-outline-primary btn-sm" aria-label="Imprimir pauta">
-                                <i class="fa fa-print me-1"></i> Pauta
+                            <a href="{{ route('room.printStudents', $room->id) }}" target="_blank" class="btn btn-outline-primary btn-sm" aria-label="Imprimir lista da turma">
+                                <i class="fa fa-print me-1"></i> Lista da turma
                             </a>
                             <a href="{{ route('room.exportStudents', $room->id) }}" class="btn btn-outline-success btn-sm" aria-label="Exportar CSV">
                                 <i class="fa fa-download me-1"></i> CSV
                             </a>
-                            <a href="{{ route('room.edit', $room->id) }}" class="btn btn-primary btn-sm" aria-label="Editar">
-                                <i class="fa fa-pencil me-1"></i><span class="d-none d-sm-inline"> Editar</span>
-                            </a>
+                            @if (Auth::user()?->canEdit())
+                                <a href="{{ route('room.edit', $room->id) }}" class="btn btn-primary btn-sm" aria-label="Editar">
+                                    <i class="fa fa-pencil me-1"></i><span class="d-none d-sm-inline"> Editar</span>
+                                </a>
+                            @endif
                             <a href="{{ route('room.index') }}" class="btn btn-outline-secondary btn-sm" aria-label="Voltar">
                                 <i class="fa fa-arrow-left me-1"></i><span class="d-none d-sm-inline"> Voltar</span>
                             </a>
@@ -203,9 +205,11 @@
                                             <a href="{{ route('room.printStudents', ['id' => $room->id, 'filter' => 'todos']) }}" target="_blank" class="btn btn-outline-secondary btn-xs">
                                                 <i class="fa fa-print me-1"></i> Imprimir Todos
                                             </a>
-                                            <a href="{{ route('registration.create') }}" class="btn btn-primary btn-xs">
-                                                <i class="fa fa-plus me-1"></i> Nova Matrícula
-                                            </a>
+                                            @if (Auth::user()?->canEdit())
+                                                <a href="{{ route('registration.create') }}" class="btn btn-primary btn-xs">
+                                                    <i class="fa fa-plus me-1"></i> Nova Matrícula
+                                                </a>
+                                            @endif
                                         </div>
                                     </div>
                                     @if($registrations->count() > 0)

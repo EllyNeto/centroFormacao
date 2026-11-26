@@ -19,14 +19,16 @@
                             </span>
                         </div>
                         <div class="d-flex flex-wrap align-items-center gap-2">
-                            @if (! $enrollment->hasConfirmedPayment())
-                                <a href="{{ route('payment.create', ['enrollment_id' => $enrollment->id]) }}" class="btn btn-success btn-sm" aria-label="Registar pagamento">
-                                    <i class="fa fa-money me-1"></i> Pagar
+                            @if (Auth::user()?->canEdit())
+                                @if (! $enrollment->hasConfirmedPayment())
+                                    <a href="{{ route('payment.create', ['enrollment_id' => $enrollment->id]) }}" class="btn btn-success btn-sm" aria-label="Registar pagamento">
+                                        <i class="fa fa-money me-1"></i> Pagar
+                                    </a>
+                                @endif
+                                <a href="{{ route('enrollment.edit', $enrollment->id) }}" class="btn btn-warning btn-sm text-white" aria-label="Editar">
+                                    <i class="fa fa-edit me-1"></i><span class="d-none d-sm-inline"> Editar</span>
                                 </a>
                             @endif
-                            <a href="{{ route('enrollment.edit', $enrollment->id) }}" class="btn btn-warning btn-sm text-white" aria-label="Editar">
-                                <i class="fa fa-edit me-1"></i><span class="d-none d-sm-inline"> Editar</span>
-                            </a>
                             <a href="{{ route('enrollment.index') }}" class="btn btn-outline-secondary btn-sm" aria-label="Voltar">
                                 <i class="fa fa-arrow-left me-1"></i><span class="d-none d-sm-inline"> Voltar</span>
                             </a>
@@ -139,9 +141,11 @@
                                         <h5 class="font-w600 mb-0">
                                             <i class="fa fa-id-card-o text-muted me-2"></i>Matrículas Associadas
                                         </h5>
-                                        <a href="{{ route('registration.create', ['enrollment_id' => $enrollment->id]) }}" class="btn btn-primary btn-xs">
-                                            <i class="fa fa-plus me-1"></i> Nova Matrícula
-                                        </a>
+                                        @if (Auth::user()?->canEdit())
+                                            <a href="{{ route('registration.create', ['enrollment_id' => $enrollment->id]) }}" class="btn btn-primary btn-xs">
+                                                <i class="fa fa-plus me-1"></i> Nova Matrícula
+                                            </a>
+                                        @endif
                                     </div>
                                     @php
                                         $registrations = $enrollment->relationLoaded('registrations') ? $enrollment->registrations : collect();
@@ -216,7 +220,7 @@
                                                 Saldo: <strong class="{{ $enrollment->remainingBalance() > 0 ? 'text-danger' : 'text-success' }}">{{ number_format($enrollment->remainingBalance(), 2, ',', '.') }} Kz</strong>
                                             </small>
                                         </div>
-                                        @if (! $enrollment->hasConfirmedPayment())
+                                        @if (Auth::user()?->canEdit() && ! $enrollment->hasConfirmedPayment())
                                             <a href="{{ route('payment.create', ['enrollment_id' => $enrollment->id]) }}" class="btn btn-success btn-xs">
                                                 <i class="fa fa-plus me-1"></i> Registar Pagamento
                                             </a>
