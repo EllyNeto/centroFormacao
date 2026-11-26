@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -12,6 +13,19 @@ use Tests\TestCase;
 class EnrollmentFeatureTest extends TestCase
 {
     use RefreshDatabase;
+
+    private const TINY_PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create());
+    }
+
+    private function fakePng(string $name): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent($name, (string) base64_decode(self::TINY_PNG_BASE64));
+    }
 
     private function createCourse(): Course
     {
@@ -74,7 +88,7 @@ class EnrollmentFeatureTest extends TestCase
             'phone' => '924000111',
             'course_id' => $course->id,
             'shift' => 'Manhã',
-            'image' => UploadedFile::fake()->image('candidate.jpg'),
+            'image' => $this->fakePng('candidate.png'),
         ]);
 
         $response->assertRedirect(route('enrollment.index'));

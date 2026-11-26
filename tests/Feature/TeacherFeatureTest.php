@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Teacher;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -11,6 +12,19 @@ use Tests\TestCase;
 class TeacherFeatureTest extends TestCase
 {
     use RefreshDatabase;
+
+    private const TINY_PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create());
+    }
+
+    private function fakePng(string $name): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent($name, (string) base64_decode(self::TINY_PNG_BASE64));
+    }
 
     private function createTeacher(array $overrides = []): Teacher
     {
@@ -56,7 +70,7 @@ class TeacherFeatureTest extends TestCase
             'gender' => 'Masculino',
             'specialization' => 'Redes de Computadores',
             'phone' => '924111222',
-            'image' => UploadedFile::fake()->image('teacher.jpg'),
+            'image' => $this->fakePng('teacher.png'),
         ];
 
         $response = $this->post(route('teacher.store'), $data);
@@ -134,7 +148,7 @@ class TeacherFeatureTest extends TestCase
             'gender' => 'Feminino',
             'specialization' => 'Ciência de Dados',
             'phone' => '925333444',
-            'image' => UploadedFile::fake()->image('updated.png'),
+            'image' => $this->fakePng('updated.png'),
         ];
 
         $response = $this->put(route('teacher.update', $teacher->id), $data);
