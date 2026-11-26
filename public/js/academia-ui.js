@@ -509,8 +509,8 @@
             return false;
         }
 
-        // Exclui descargas CSV e páginas autónomas de impressão A4
-        if (/\/(exportar|imprimir|factura|pauta)/i.test(url.pathname)) {
+        // Exclui descargas CSV e páginas autónomas de impressão A4 (nunca /listar)
+        if (/\/(exportar|imprimir|factura|recibo)/i.test(url.pathname)) {
             return false;
         }
 
