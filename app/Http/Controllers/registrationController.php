@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Registration\StoreRegistrationRequest;
+use App\Http\Requests\Registration\UpdateRegistrationRequest;
 use App\Models\Enrollment;
 use App\Models\Payment;
 use App\Models\Registration;
@@ -9,7 +11,6 @@ use App\Models\Room;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -104,19 +105,9 @@ class registrationController extends Controller
      * 3. Estados confirmados (`Activa`, `Concluída`) exigem pagamento confirmado;
      *    caso contrário, o candidato deve ser guardado como `Pendente` até pagar.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(StoreRegistrationRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'enrollment_id' => ['required', 'integer', 'exists:enrollments,id'],
-            'room_id' => ['required', 'integer', 'exists:rooms,id'],
-            'academic_year' => ['required', 'string', 'max:20'],
-            'registration_date' => ['required', 'date'],
-            'status' => ['required', Rule::in(Registration::STATUSES)],
-            'notes' => ['nullable', 'string'],
-        ], [
-            'room_id.required' => 'Cadastre uma turma primeiro.',
-            'room_id.exists' => 'Cadastre uma turma primeiro.',
-        ]);
+        $validated = $request->validated();
 
         $enrollment = Enrollment::with(['course', 'payments'])->findOrFail($validated['enrollment_id']);
         $room = Room::withCount([
@@ -244,21 +235,10 @@ class registrationController extends Controller
     /**
      * Actualiza os dados da matrícula mantendo a validação de curso, lotação e pagamento confirmado.
      */
-    public function update(Request $request, int $id): RedirectResponse
+    public function update(UpdateRegistrationRequest $request, int $id): RedirectResponse
     {
         $registration = Registration::findOrFail($id);
-
-        $validated = $request->validate([
-            'enrollment_id' => ['required', 'integer', 'exists:enrollments,id'],
-            'room_id' => ['required', 'integer', 'exists:rooms,id'],
-            'academic_year' => ['required', 'string', 'max:20'],
-            'registration_date' => ['required', 'date'],
-            'status' => ['required', Rule::in(Registration::STATUSES)],
-            'notes' => ['nullable', 'string'],
-        ], [
-            'room_id.required' => 'Cadastre uma turma primeiro.',
-            'room_id.exists' => 'Cadastre uma turma primeiro.',
-        ]);
+        $validated = $request->validated();
 
         $enrollment = Enrollment::with(['course', 'payments'])->findOrFail($validated['enrollment_id']);
         $room = Room::withCount([

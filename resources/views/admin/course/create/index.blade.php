@@ -4,7 +4,7 @@
 --}}
 @extends('layout.main')
 
-@section('title', 'Adicionar Curso')
+@section('title', 'Cadastrar Curso')
 
 @section('content')
 <div class="content-body">

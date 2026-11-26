@@ -66,8 +66,8 @@
 
 .candidate-preview-box.is-active {
     background-color: #ffffff;
-    border-color: #5B4CE6;
-    box-shadow: 0 6px 18px rgba(91, 76, 230, 0.12);
+    border-color: #1D4ED8;
+    box-shadow: 0 6px 18px rgba(29, 78, 216, 0.12);
 }
 
 .candidate-avatar-preview {
@@ -111,7 +111,7 @@
 }
 
 .receipt-header {
-    background: linear-gradient(135deg, #4334C7 0%, #5B4CE6 100%);
+    background: linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 100%);
     color: #ffffff;
     padding: 2.25rem 2.5rem;
     position: relative;

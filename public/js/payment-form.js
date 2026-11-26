@@ -1,25 +1,14 @@
 /**
- * Script Externo de Suporte: Módulo de Pagamentos (public/js/payment-form.js)
+ * Script Externo de Suporte: Módulo de Pagamentos, Saldos e Recibos (public/js/payment-form.js)
  * Centro de Formação Profissional
- *
- * Responsabilidades:
- * 1. Actualizar em tempo real o cartão lateral de resumo financeiro ao escolher um candidato;
- * 2. Preencher automaticamente o campo de montante com o saldo em dívida (suportando também valores parciais);
- * 3. Sincronizar o campo oculto `registration_id` com a matrícula activa/pendente do candidato;
- * 4. Gerar referências de pagamento (`REC-AAAAMMDD-XXXX`) com um clique;
- * 5. Prevenir submissão dupla acidental (anti double-submit);
- * 6. Mostrar/ocultar o campo de motivo de anulação ao mudar o estado para `Anulado` na edição.
  */
 
 (function () {
     'use strict';
 
-    /**
-     * Formata um número para apresentação monetária angolana (ex: 45.000,00 Kz).
-     *
-     * @param {number|string} value
-     * @returns {string}
-     */
+    var TYPE_TUITION = 'Propina do Curso';
+    var TYPE_OTHER = 'Outro / Valor Adicional';
+
     function formatKz(value) {
         var num = parseFloat(value) || 0;
         return num.toLocaleString('pt-PT', {
@@ -28,11 +17,27 @@
         }) + ' Kz';
     }
 
-    /**
-     * Inicializa toda a interactividade do formulário de criação de pagamentos.
-     */
+    function toCents(value) {
+        var num = parseFloat(value);
+        if (isNaN(num)) {
+            return 0;
+        }
+        return Math.round(num * 100);
+    }
+
+    function normalizeSearchText(str) {
+        return String(str || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .trim();
+    }
+
     function initPaymentForm() {
         var enrollmentSelect = document.getElementById('enrollment_id');
+        var paymentTypeSelect = document.getElementById('payment_type');
+        var descriptionInput = document.getElementById('description');
+        var descriptionRequiredMark = document.getElementById('descriptionRequiredMark');
         var amountInput = document.getElementById('amount');
         var registrationIdInput = document.getElementById('registration_id');
         var btnFillBalance = document.getElementById('btnFillBalance');
@@ -40,64 +45,151 @@
         var previewPlaceholder = document.getElementById('candidatePreviewPlaceholder');
         var previewContent = document.getElementById('candidatePreviewContent');
 
-        // Elementos do painel lateral de pré-visualização financeira
+        var overpaymentBox = document.getElementById('overpaymentConfirmBox');
+        var overpaymentCheckbox = document.getElementById('confirm_overpayment');
+        var overpaymentExcessLabel = document.getElementById('overpaymentExcessLabel');
+
+        // Painel lateral de conta corrente
         var previewName = document.getElementById('previewCandidateName');
         var previewBi = document.getElementById('previewCandidateBi');
         var previewPhone = document.getElementById('previewCandidatePhone');
         var previewCourse = document.getElementById('previewCourseName');
         var previewRegistrationLabel = document.getElementById('previewRegistrationLabel');
         var previewCoursePrice = document.getElementById('previewCoursePrice');
+        var previewDiscountRow = document.getElementById('previewDiscountRow');
+        var previewDiscount = document.getElementById('previewDiscount');
+        var previewNetFee = document.getElementById('previewNetFee');
         var previewTotalPaid = document.getElementById('previewTotalPaid');
+        var previewExtrasRow = document.getElementById('previewExtrasRow');
+        var previewExtrasPaid = document.getElementById('previewExtrasPaid');
         var previewBalance = document.getElementById('previewBalance');
+        var previewCreditRow = document.getElementById('previewCreditRow');
+        var previewCredit = document.getElementById('previewCredit');
         var previewAvatar = document.getElementById('previewCandidateAvatar');
         var previewAvatarIcon = document.getElementById('previewCandidateAvatarIcon');
 
-        // Controlos de geração automática da referência
+        // Simulação pós-lançamento
+        var previewAfterBalance = document.getElementById('previewAfterBalance');
+        var previewAfterCreditRow = document.getElementById('previewAfterCreditRow');
+        var previewAfterCredit = document.getElementById('previewAfterCredit');
+        var previewExtraNote = document.getElementById('previewExtraNote');
+
         var btnGenerateRef = document.getElementById('btnGenerateReference');
         var referenceInput = document.getElementById('reference');
 
-        // Executa apenas no formulário de criação de pagamentos (evita conflito com #enrollment_id das matrículas).
         if (!enrollmentSelect || !previewBox || enrollmentSelect.dataset.cfPaymentBound === '1') {
             return;
         }
         enrollmentSelect.dataset.cfPaymentBound = '1';
 
-        /**
-         * Lê o saldo em dívida (`data-balance`) da opção de candidato actualmente seleccionada.
-         */
-        function getSelectedBalance() {
-            var selectedOption = enrollmentSelect.options[enrollmentSelect.selectedIndex];
-            if (!selectedOption || !selectedOption.value) {
-                return 0;
-            }
-            return parseFloat(selectedOption.getAttribute('data-balance')) || 0;
+        function getSelectedOption() {
+            return enrollmentSelect.options[enrollmentSelect.selectedIndex] || null;
         }
 
-        /**
-         * Actualiza o cartão de resumo financeiro e, quando indicado, pré-preenche o montante.
-         *
-         * @param {boolean} shouldAutofillAmount Define se substitui o valor actual do input de montante.
-         */
-        function updateCandidatePreview(shouldAutofillAmount) {
-            var selectedOption = enrollmentSelect.options[enrollmentSelect.selectedIndex];
+        function getSelectedBalance() {
+            var opt = getSelectedOption();
+            if (!opt || !opt.value) {
+                return 0;
+            }
+            return parseFloat(opt.getAttribute('data-balance')) || 0;
+        }
 
-            // Quando nenhum candidato está seleccionado, repõe o estado inicial do cartão.
+        function isTuitionSelected() {
+            return !paymentTypeSelect || paymentTypeSelect.value === TYPE_TUITION;
+        }
+
+        function syncDescriptionRequirement() {
+            if (!paymentTypeSelect || !descriptionInput) {
+                return;
+            }
+            var isOther = paymentTypeSelect.value === TYPE_OTHER;
+            descriptionInput.required = isOther;
+            if (descriptionRequiredMark) {
+                descriptionRequiredMark.classList.toggle('d-none', !isOther);
+            }
+        }
+
+        function updateSimulation() {
+            var opt = getSelectedOption();
+            if (!opt || !opt.value) {
+                if (overpaymentBox) {
+                    overpaymentBox.classList.add('d-none');
+                }
+                if (overpaymentCheckbox) {
+                    overpaymentCheckbox.required = false;
+                }
+                return;
+            }
+
+            var balanceCents = toCents(opt.getAttribute('data-balance'));
+            var existingCreditCents = toCents(opt.getAttribute('data-credit'));
+            var enteredCents = toCents(amountInput ? amountInput.value : 0);
+            var tuition = isTuitionSelected();
+
+            var newBalanceCents = balanceCents;
+            var newCreditCents = existingCreditCents;
+            var excessCents = 0;
+
+            if (tuition && enteredCents > 0) {
+                if (enteredCents > balanceCents) {
+                    excessCents = enteredCents - balanceCents;
+                    newBalanceCents = 0;
+                    newCreditCents = existingCreditCents + excessCents;
+                } else {
+                    newBalanceCents = balanceCents - enteredCents;
+                }
+            }
+
+            if (previewAfterBalance) {
+                previewAfterBalance.textContent = formatKz(newBalanceCents / 100);
+                previewAfterBalance.className = newBalanceCents > 0 ? 'text-danger' : 'text-success';
+            }
+
+            if (previewAfterCreditRow && previewAfterCredit) {
+                previewAfterCreditRow.classList.toggle('d-none', newCreditCents <= 0);
+                previewAfterCredit.textContent = formatKz(newCreditCents / 100);
+            }
+
+            if (previewExtraNote) {
+                previewExtraNote.classList.toggle('d-none', tuition);
+            }
+
+            if (overpaymentBox && overpaymentCheckbox) {
+                var needsConfirm = tuition && excessCents > 0;
+                overpaymentBox.classList.toggle('d-none', !needsConfirm);
+                overpaymentCheckbox.required = needsConfirm;
+                if (!needsConfirm) {
+                    overpaymentCheckbox.checked = false;
+                }
+                if (overpaymentExcessLabel) {
+                    overpaymentExcessLabel.textContent = formatKz(excessCents / 100);
+                }
+            }
+        }
+
+        function updateCandidatePreview(shouldAutofillAmount) {
+            var selectedOption = getSelectedOption();
+
             if (!selectedOption || !selectedOption.value) {
                 if (previewPlaceholder) previewPlaceholder.classList.remove('d-none');
                 if (previewContent) previewContent.classList.add('d-none');
                 if (previewBox) previewBox.classList.remove('is-active');
                 if (registrationIdInput) registrationIdInput.value = '';
+                updateSimulation();
                 return;
             }
 
-            // Lê todos os metadados injectados pelo Blade nos atributos data-* da <option>.
             var name = selectedOption.getAttribute('data-name') || '';
             var bi = selectedOption.getAttribute('data-bi') || '';
             var phone = selectedOption.getAttribute('data-phone') || '';
             var course = selectedOption.getAttribute('data-course') || 'Não atribuído';
             var courseValue = parseFloat(selectedOption.getAttribute('data-course-value')) || 0;
+            var discount = parseFloat(selectedOption.getAttribute('data-discount')) || 0;
+            var netFee = parseFloat(selectedOption.getAttribute('data-net-fee')) || courseValue;
             var paid = parseFloat(selectedOption.getAttribute('data-paid')) || 0;
+            var extras = parseFloat(selectedOption.getAttribute('data-extras')) || 0;
             var balance = parseFloat(selectedOption.getAttribute('data-balance')) || 0;
+            var credit = parseFloat(selectedOption.getAttribute('data-credit')) || 0;
             var regId = selectedOption.getAttribute('data-registration-id') || '';
             var regLabel = selectedOption.getAttribute('data-registration-label') || 'Sem matrícula associada';
             var image = selectedOption.getAttribute('data-image') || '';
@@ -108,8 +200,24 @@
             if (previewCourse) previewCourse.textContent = course;
             if (previewRegistrationLabel) previewRegistrationLabel.textContent = regLabel;
             if (previewCoursePrice) previewCoursePrice.textContent = formatKz(courseValue);
+            if (previewDiscountRow && previewDiscount) {
+                previewDiscountRow.classList.toggle('d-none', discount <= 0);
+                previewDiscount.textContent = '- ' + formatKz(discount);
+            }
+            if (previewNetFee) previewNetFee.textContent = formatKz(netFee);
             if (previewTotalPaid) previewTotalPaid.textContent = formatKz(paid);
-            if (previewBalance) previewBalance.textContent = formatKz(balance);
+            if (previewExtrasRow && previewExtrasPaid) {
+                previewExtrasRow.classList.toggle('d-none', extras <= 0);
+                previewExtrasPaid.textContent = formatKz(extras);
+            }
+            if (previewBalance) {
+                previewBalance.textContent = formatKz(balance);
+                previewBalance.className = balance > 0 ? 'text-danger fs-5' : 'text-success fs-5';
+            }
+            if (previewCreditRow && previewCredit) {
+                previewCreditRow.classList.toggle('d-none', credit <= 0);
+                previewCredit.textContent = formatKz(credit);
+            }
             if (registrationIdInput) registrationIdInput.value = regId;
 
             if (previewAvatar && previewAvatarIcon) {
@@ -127,35 +235,33 @@
             if (previewContent) previewContent.classList.remove('d-none');
             if (previewBox) previewBox.classList.add('is-active');
 
-            // Preenche o montante sugerido com o saldo restante e define o atributo max no campo.
-            if (amountInput && (shouldAutofillAmount || !amountInput.value)) {
+            if (amountInput && isTuitionSelected() && (shouldAutofillAmount || !amountInput.value)) {
                 amountInput.value = balance > 0 ? balance.toFixed(2) : '';
             }
             if (amountInput) {
-                if (balance > 0) {
-                    amountInput.max = balance.toFixed(2);
-                } else {
-                    amountInput.removeAttribute('max');
-                }
+                amountInput.removeAttribute('max');
             }
+
+            updateSimulation();
         }
 
         enrollmentSelect.addEventListener('change', function () {
             updateCandidatePreview(true);
         });
 
-        /**
-         * Normaliza texto removendo acentos para pesquisa insensível a diacríticos.
-         */
-        function normalizeSearchText(str) {
-            return String(str || '')
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .toLowerCase()
-                .trim();
+        if (paymentTypeSelect) {
+            paymentTypeSelect.addEventListener('change', function () {
+                syncDescriptionRequirement();
+                updateSimulation();
+            });
         }
 
-        // Suporte completo ao plugin Select2 (pesquisa acento-insensível por Nome, BI, Telefone, Código e Curso).
+        if (amountInput) {
+            amountInput.addEventListener('input', updateSimulation);
+            amountInput.addEventListener('change', updateSimulation);
+        }
+
+        // Suporte completo ao Select2 (pesquisa acento-insensível por Nome, BI, Telefone, Código e Curso).
         if (window.jQuery) {
             var $enrollmentSelect = window.jQuery(enrollmentSelect);
             if (window.jQuery.fn.select2) {
@@ -163,7 +269,7 @@
                     $enrollmentSelect.select2('destroy');
                 }
                 $enrollmentSelect.select2({
-                    placeholder: 'Pesquisar aluno por nome, BI, telefone ou curso...',
+                    placeholder: 'Pesquisar formando por nome, BI, telefone ou curso...',
                     allowClear: true,
                     width: '100%',
                     minimumResultsForSearch: 0,
@@ -200,7 +306,6 @@
                     }
                 });
 
-                // Corrige o foco automático no campo de pesquisa (bug conhecido Select2 4.0.x + jQuery 3.6+).
                 $enrollmentSelect.off('select2:open.cfFocus').on('select2:open.cfFocus', function () {
                     setTimeout(function () {
                         var searchField = document.querySelector('.select2-container--open .select2-search__field');
@@ -215,17 +320,16 @@
             });
         }
 
-        // Botão de atalho "Preencher Saldo" para repor rapidamente o valor total em dívida.
         if (btnFillBalance && amountInput) {
             btnFillBalance.addEventListener('click', function () {
                 var balance = getSelectedBalance();
                 if (balance > 0) {
                     amountInput.value = balance.toFixed(2);
+                    updateSimulation();
                 }
             });
         }
 
-        // Gera uma referência aleatória formatada (ex: REC-20261123-4821).
         if (btnGenerateRef && referenceInput) {
             btnGenerateRef.addEventListener('click', function () {
                 var dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
@@ -234,16 +338,17 @@
             });
         }
 
-        // Executa na carga inicial caso o candidato já venha pré-seleccionado via query string.
+        syncDescriptionRequirement();
         updateCandidatePreview(false);
     }
 
-    /**
-     * Desactiva o botão de submissão após o primeiro clique para evitar lançamentos duplicados.
-     */
     function initAntiDoubleSubmit() {
         var forms = document.querySelectorAll('form');
         forms.forEach(function (form) {
+            if (form.dataset.cfDoubleSubmitBound === '1') {
+                return;
+            }
+            form.dataset.cfDoubleSubmitBound = '1';
             form.addEventListener('submit', function () {
                 if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
                     return;
@@ -257,23 +362,9 @@
         });
     }
 
-    /**
-     * Associa o botão de impressão directa nos detalhes do recibo (quando presente).
-     */
-    function initReceiptActions() {
-        var btnPrint = document.getElementById('btnPrintReceipt');
-        if (btnPrint) {
-            btnPrint.addEventListener('click', function (e) {
-                e.preventDefault();
-                window.print();
-            });
-        }
-    }
-
     function bootstrapPaymentModule() {
         initPaymentForm();
         initAntiDoubleSubmit();
-        initReceiptActions();
     }
 
     if (!window.__cfPaymentModuleBound) {

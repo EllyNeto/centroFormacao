@@ -37,6 +37,7 @@
             <p>
                 Ano Lectivo: {{ $filters['academic_year'] ?: 'Todos' }} &bull;
                 Turno: {{ $filters['shift'] ?: 'Todos' }} &bull;
+                Género: {{ $filters['gender'] ?: 'Todos' }} &bull;
                 Período: {{ $filters['start_date'] ?: 'Início' }} a {{ $filters['end_date'] ?: 'Actual' }}
             </p>
         </div>
@@ -67,6 +68,7 @@
                         <th>Curso</th>
                         <th class="text-center">Turmas</th>
                         <th class="text-center">Inscrições</th>
+                        <th class="text-center">Homens / Mulheres</th>
                         <th class="text-center">Confirmadas</th>
                         <th class="text-center">Pendentes</th>
                         <th class="text-center">Conversão</th>
@@ -80,6 +82,7 @@
                             <td><strong>{{ $row['course_name'] }}</strong></td>
                             <td class="text-center">{{ $row['rooms_count'] }}</td>
                             <td class="text-center">{{ $row['enrollments_count'] }}</td>
+                            <td class="text-center">H: {{ $row['male_count'] }} ({{ number_format($row['male_percentage'], 1, ',', '.') }}%) / M: {{ $row['female_count'] }} ({{ number_format($row['female_percentage'], 1, ',', '.') }}%)</td>
                             <td class="text-center"><strong>{{ $row['confirmed_registrations'] }}</strong></td>
                             <td class="text-center">{{ $row['pending_registrations'] }}</td>
                             <td class="text-center">{{ number_format($row['conversion_rate'], 1, ',', '.') }}%</td>
@@ -88,7 +91,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center">Sem registos para o período seleccionado.</td>
+                            <td colspan="9" class="text-center">Sem registos para o período seleccionado.</td>
                         </tr>
                     @endforelse
                     @if ($courseMetrics->isNotEmpty())
@@ -96,6 +99,7 @@
                             <td>TOTAL GERAL</td>
                             <td class="text-center">{{ $totals['rooms_count'] }}</td>
                             <td class="text-center">{{ $totals['enrollments_count'] }}</td>
+                            <td class="text-center">H: {{ $totals['male_count'] }} ({{ number_format($totals['male_percentage'], 1, ',', '.') }}%) / M: {{ $totals['female_count'] }} ({{ number_format($totals['female_percentage'], 1, ',', '.') }}%)</td>
                             <td class="text-center">{{ $totals['confirmed_registrations'] }}</td>
                             <td class="text-center">{{ $totals['pending_registrations'] }}</td>
                             <td class="text-center">{{ number_format($totals['conversion_rate'], 1, ',', '.') }}%</td>

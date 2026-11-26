@@ -24,6 +24,11 @@
             <i class="fa fa-arrow-left"></i> Voltar ao Pagamento
         </a>
         <div class="action-buttons-group">
+            @if ($payment->hasReceipt())
+                <a href="{{ route('payment.receipt', $payment->id) }}" class="btn btn-secondary">
+                    <i class="fa fa-file-text-o"></i> Abrir Recibo ({{ $payment->receipt_number }})
+                </a>
+            @endif
             <button type="button" id="btnPrintDocument" class="btn btn-primary">
                 <i class="fa fa-print"></i> Imprimir / Guardar PDF
             </button>
@@ -112,10 +117,13 @@
                     <tr>
                         <td class="text-center">1</td>
                         <td>
-                            <strong>Propina / Matrícula — {{ $payment->enrollment->course->name ?? 'Curso de Formação' }}</strong>
-                            @if ($payment->enrollment?->course?->duration)
-                                <div class="doc-item-subtext">Carga horária: {{ $payment->enrollment->course->duration }} horas</div>
-                            @endif
+                            <strong>{{ $payment->itemLabel() }}</strong>
+                            <div class="doc-item-subtext">
+                                Categoria: {{ $payment->payment_type ?: \App\Models\Payment::TYPE_TUITION }}
+                                @if ($payment->enrollment?->course?->duration)
+                                    &bull; Carga horária: {{ $payment->enrollment->course->duration }} horas
+                                @endif
+                            </div>
                         </td>
                         <td>
                             {{ $payment->enrollment->shift ?? '-' }}
@@ -123,38 +131,55 @@
                                 / {{ $payment->registration->academic_year }}
                             @endif
                         </td>
-                        <td class="text-right">{{ number_format((float) ($payment->enrollment->course?->value ?? 0), 2, ',', '.') }} Kz</td>
+                        <td class="text-right">{{ number_format($payment->enrollment ? $payment->enrollment->netCourseFee() : 0, 2, ',', '.') }} Kz</td>
                         <td class="text-right"><strong>{{ number_format((float) $payment->amount, 2, ',', '.') }} Kz</strong></td>
                     </tr>
                 </tbody>
             </table>
         </div>
 
-        {{-- Quadro de Totais --}}
+        {{-- Quadro de Totais e Conta Corrente --}}
         @php
-            $courseTotal = (float) ($payment->enrollment->course?->value ?? 0);
-            $confirmedTotal = $payment->enrollment ? $payment->enrollment->confirmedPaymentsTotal() : 0.0;
+            $courseTotal = $payment->enrollment ? $payment->enrollment->effectiveCourseFee() : 0.0;
+            $discountAmount = $payment->enrollment ? $payment->enrollment->effectiveDiscountAmount() : 0.0;
+            $tuitionConfirmedTotal = $payment->enrollment ? $payment->enrollment->confirmedTuitionPaymentsTotal() : 0.0;
+            $extrasConfirmedTotal = $payment->enrollment ? $payment->enrollment->confirmedExtraPaymentsTotal() : 0.0;
             $remainingBalance = $payment->enrollment ? $payment->enrollment->remainingBalance() : 0.0;
+            $creditBalance = $payment->enrollment ? $payment->enrollment->creditBalance() : 0.0;
         @endphp
         <div class="totals-box">
             <div class="totals-row">
-                <span>Subtotal</span>
-                <span>{{ number_format((float) $payment->amount, 2, ',', '.') }} Kz</span>
+                <span>Valor Contratado do Curso</span>
+                <span>{{ number_format($courseTotal, 2, ',', '.') }} Kz</span>
             </div>
+            @if ($discountAmount > 0)
+                <div class="totals-row">
+                    <span>Desconto Aplicado</span>
+                    <span>- {{ number_format($discountAmount, 2, ',', '.') }} Kz</span>
+                </div>
+            @endif
             <div class="totals-row">
-                <span>IVA (Isento — Ensino Profissional)</span>
-                <span>0,00 Kz</span>
+                <span>Propina Paga Acumulada</span>
+                <span>{{ number_format($tuitionConfirmedTotal, 2, ',', '.') }} Kz</span>
             </div>
+            @if ($extrasConfirmedTotal > 0)
+                <div class="totals-row">
+                    <span>Taxas / Valores Adicionais Pagos</span>
+                    <span>{{ number_format($extrasConfirmedTotal, 2, ',', '.') }} Kz</span>
+                </div>
+            @endif
             <div class="totals-row">
-                <span>Total Pago Acumulado</span>
-                <span>{{ number_format($confirmedTotal, 2, ',', '.') }} Kz</span>
-            </div>
-            <div class="totals-row">
-                <span>Saldo Remanescente</span>
+                <span>Saldo em Dívida (Propina)</span>
                 <span>{{ number_format($remainingBalance, 2, ',', '.') }} Kz</span>
             </div>
+            @if ($creditBalance > 0)
+                <div class="totals-row">
+                    <span>Saldo a Favor / Crédito (Informativo)</span>
+                    <span>{{ number_format($creditBalance, 2, ',', '.') }} Kz</span>
+                </div>
+            @endif
             <div class="totals-row">
-                <span>TOTAL DESTE DOCUMENTO</span>
+                <span>TOTAL DESTA FACTURA</span>
                 <span>{{ number_format((float) $payment->amount, 2, ',', '.') }} Kz</span>
             </div>
         </div>
@@ -200,8 +225,8 @@
         </div>
 
         <div class="doc-footer">
-            <span>Emitido em: {{ now()->format('d/m/Y \à\s H:i') }}</span>
-            <span>{{ $payment->invoice_number }} &bull; Sistema Integrado do Centro de Formação</span>
+            <span>{{ \App\Models\Payment::INTERNAL_DOCUMENT_DISCLAIMER }}</span>
+            <span>{{ $payment->invoice_number }} &bull; Emitido em {{ now()->format('d/m/Y H:i') }}</span>
         </div>
     </div>
 </body>

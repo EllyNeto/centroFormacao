@@ -77,7 +77,7 @@
                                         <span><strong>Inscrições / Formandos</strong><small>Lista de candidatos</small></span>
                                     </a>
                                     @if (Auth::user()?->canEdit())
-                                        <a href="{{ route('enrollment.create') }}" class="cf-search-result-item" data-keywords="nova inscricao adicionar candidato registar formando">
+                                        <a href="{{ route('enrollment.create') }}" class="cf-search-result-item" data-keywords="nova inscricao registar candidato registar formando">
                                             <span class="cf-search-item-icon"><i class="fa fa-plus"></i></span>
                                             <span><strong>Nova Inscrição</strong><small>Registar novo candidato</small></span>
                                         </a>
@@ -86,9 +86,9 @@
                                         <span class="cf-search-item-icon"><i class="fa fa-id-card"></i></span>
                                         <span><strong>Matrículas</strong><small>Confirmação e números de estudante</small></span>
                                     </a>
-                                    <a href="{{ route('room.index') }}" class="cf-search-result-item" data-keywords="turmas pautas listas nominais horarios vagas">
+                                    <a href="{{ route('room.index') }}" class="cf-search-result-item" data-keywords="turmas listas nominais horarios vagas">
                                         <span class="cf-search-item-icon"><i class="fa fa-users"></i></span>
-                                        <span><strong>Turmas &amp; Pautas</strong><small>Listas nominais, CSV e lotação</small></span>
+                                        <span><strong>Turmas &amp; Listas Nominais</strong><small>Listas nominais, CSV e lotação</small></span>
                                     </a>
                                     <a href="{{ route('classroom.index') }}" class="cf-search-result-item" data-keywords="salas aula espacos capacidade">
                                         <span class="cf-search-item-icon"><i class="fa fa-building"></i></span>
@@ -117,9 +117,9 @@
                                             <span class="cf-search-item-icon"><i class="fa fa-shield"></i></span>
                                             <span><strong>Utilizadores</strong><small>Contas e pedidos de acesso</small></span>
                                         </a>
-                                        <a href="{{ route('user.create') }}" class="cf-search-result-item" data-keywords="novo utilizador adicionar usuario criar conta">
+                                        <a href="{{ route('user.create') }}" class="cf-search-result-item" data-keywords="novo utilizador cadastrar usuario criar conta">
                                             <span class="cf-search-item-icon"><i class="fa fa-user-plus"></i></span>
-                                            <span><strong>Novo Utilizador</strong><small>Adicionar acesso ao sistema</small></span>
+                                            <span><strong>Cadastrar Utilizador</strong><small>Cadastrar acesso ao sistema</small></span>
                                         </a>
                                     @endif
                                 </div>

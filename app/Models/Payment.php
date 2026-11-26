@@ -2,18 +2,20 @@
 
 namespace App\Models;
 
+use App\Support\AmountInWords;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Modelo de Pagamento e Facturação (`Payment`).
+ * Modelo de Pagamento, Facturação e Recibos (`Payment`).
  *
- * Representa cada movimento financeiro registado para uma inscrição/matrícula.
- * Cada pagamento gera automaticamente um número de factura (`FT-AAAA-NNNN`) e uma referência única.
- * O seu estado (`Pendente`, `Confirmado`, `Anulado`) controla directamente o tipo de documento
- * emitido e a confirmação automática da matrícula do formando.
+ * Representa cada movimento financeiro registado para uma inscrição/matrícula:
+ * - Emite número sequencial único de factura (`FT-AAAA-NNNN`);
+ * - Na confirmação, emite número sequencial único de recibo (`RC-AAAA-NNNN`) e grava `confirmed_by`;
+ * - Suporta Propina do Curso e valores adicionais (Taxa de Inscrição, Certificado, Material, Outro);
+ * - Pagamentos confirmados são imutáveis; só podem ser anulados com motivo obrigatório (`annulled_by`).
  */
 class Payment extends Model
 {
@@ -22,23 +24,55 @@ class Payment extends Model
     /** Pagamento registado mas ainda por validar (gera Factura Pró-Forma). */
     public const STATUS_PENDING = 'Pendente';
 
-    /** Pagamento validado/liquidado (gera Factura-Recibo e habilita confirmação da matrícula). */
+    /** Pagamento validado/liquidado (habilita emissão de Recibo e confirmação de matrícula para propina). */
     public const STATUS_CONFIRMED = 'Confirmado';
 
-    /**
-     * Reservado para expiração automática via futura integração com gateway/API bancária.
-     * Não é exposto como opção de anulação manual na interface.
-     */
+    /** Pagamento anulado com motivo obrigatório (preserva numeração fiscal e histórico). */
     public const STATUS_CANCELED = 'Anulado';
 
+    /** Categorias oficiais de lançamento financeiro. */
+    public const TYPE_TUITION = 'Propina do Curso';
+
+    public const TYPE_ENROLLMENT_FEE = 'Taxa de Inscrição';
+
+    public const TYPE_CERTIFICATE = 'Certificado';
+
+    public const TYPE_MATERIAL = 'Material Didáctico';
+
+    public const TYPE_OTHER = 'Outro / Valor Adicional';
+
     /**
-     * Lista oficial de estados seleccionáveis pelo utilizador (Pendente ou Confirmado).
+     * Lista de categorias seleccionáveis pelo utilizador.
+     *
+     * @var list<string>
+     */
+    public const TYPES = [
+        self::TYPE_TUITION,
+        self::TYPE_ENROLLMENT_FEE,
+        self::TYPE_CERTIFICATE,
+        self::TYPE_MATERIAL,
+        self::TYPE_OTHER,
+    ];
+
+    /**
+     * Lista oficial de estados seleccionáveis na criação/edição de pagamento pendente.
      *
      * @var list<string>
      */
     public const STATUSES = [
         self::STATUS_PENDING,
         self::STATUS_CONFIRMED,
+    ];
+
+    /**
+     * Todos os estados para filtros na listagem.
+     *
+     * @var list<string>
+     */
+    public const ALL_STATUSES = [
+        self::STATUS_PENDING,
+        self::STATUS_CONFIRMED,
+        self::STATUS_CANCELED,
     ];
 
     /**
@@ -54,26 +88,43 @@ class Payment extends Model
         'Depósito Bancário',
     ];
 
+    /** Aviso institucional obrigatório até certificação fiscal AGT. */
+    public const INTERNAL_DOCUMENT_DISCLAIMER = 'Documento interno de gestão. Não substitui documento fiscal certificado.';
+
     protected $table = 'payments';
+
+    protected $attributes = [
+        'payment_type' => self::TYPE_TUITION,
+        'receipt_print_count' => 0,
+    ];
 
     protected $fillable = [
         'invoice_number',
+        'receipt_number',
         'reference',
         'enrollment_id',
         'registration_id',
+        'payment_type',
+        'description',
         'amount',
         'payment_method',
         'payment_date',
         'paid_at',
+        'confirmed_by',
         'status',
         'notes',
         'cancellation_reason',
+        'annulled_by',
+        'annulled_at',
+        'receipt_print_count',
     ];
 
     protected $casts = [
         'amount' => 'decimal:2',
         'payment_date' => 'date',
         'paid_at' => 'datetime',
+        'annulled_at' => 'datetime',
+        'receipt_print_count' => 'integer',
         'deleted_at' => 'datetime',
     ];
 
@@ -94,7 +145,23 @@ class Payment extends Model
     }
 
     /**
-     * Filtra apenas pagamentos confirmados (usado no cálculo de receita real e saldo pago).
+     * Utilizador que confirmou o pagamento.
+     */
+    public function confirmedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'confirmed_by');
+    }
+
+    /**
+     * Utilizador que anulou o pagamento.
+     */
+    public function annulledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'annulled_by');
+    }
+
+    /**
+     * Filtra apenas pagamentos confirmados.
      */
     public function scopeConfirmed(Builder $query): Builder
     {
@@ -118,6 +185,14 @@ class Payment extends Model
     }
 
     /**
+     * Filtra apenas pagamentos de propina do curso.
+     */
+    public function scopeTuition(Builder $query): Builder
+    {
+        return $query->where('payment_type', self::TYPE_TUITION);
+    }
+
+    /**
      * Devolve o código interno legível do pagamento (ex: PAG-0001).
      */
     public function formattedCode(): string
@@ -126,18 +201,61 @@ class Payment extends Model
     }
 
     /**
-     * Determina o título fiscal apresentado na factura impressa conforme o estado:
-     * - Confirmado => Factura-Recibo
+     * Determina o título apresentado na factura impressa conforme o estado:
+     * - Confirmado => Factura
      * - Pendente   => Factura Pró-Forma
      * - Anulado    => Factura Anulada
      */
     public function invoiceTitle(): string
     {
         return match ($this->status) {
-            self::STATUS_CONFIRMED => 'Factura-Recibo',
+            self::STATUS_CONFIRMED => 'Factura',
             self::STATUS_CANCELED => 'Factura Anulada',
             default => 'Factura Pró-Forma',
         };
+    }
+
+    /**
+     * Indica se o pagamento corresponde à propina principal do curso.
+     */
+    public function isTuition(): bool
+    {
+        return ($this->payment_type ?: self::TYPE_TUITION) === self::TYPE_TUITION;
+    }
+
+    /**
+     * Indica se o pagamento já possui recibo emitido (confirmado ou anulado após confirmação).
+     */
+    public function hasReceipt(): bool
+    {
+        return is_string($this->receipt_number) && $this->receipt_number !== '';
+    }
+
+    /**
+     * Descrição completa do item facturado/recebido.
+     */
+    public function itemLabel(): string
+    {
+        $type = $this->payment_type ?: self::TYPE_TUITION;
+        $courseName = $this->enrollment?->course?->name ?? 'Curso de Formação';
+
+        if ($type === self::TYPE_TUITION) {
+            return 'Propina do Curso — '.$courseName;
+        }
+
+        if (! empty($this->description)) {
+            return $type.' — '.$this->description;
+        }
+
+        return $type.' — '.$courseName;
+    }
+
+    /**
+     * Devolve o montante do pagamento escrito por extenso em português (pt-AO).
+     */
+    public function amountInWords(): string
+    {
+        return AmountInWords::toKwanza($this->amount);
     }
 
     /**
@@ -178,35 +296,47 @@ class Payment extends Model
 
     /**
      * Gera o próximo número sequencial único de factura para o ano indicado (ex: FT-2026-0001).
-     *
-     * Considera registos eliminados via SoftDeletes (`withTrashed`) para evitar colisão
-     * na restrição `UNIQUE` da base de dados e preservar a numeração sequencial fiscal.
      */
     public static function generateInvoiceNumber(?int $year = null): string
     {
-        $targetYear = $year ?? (int) now()->format('Y');
-        $prefix = 'FT-'.$targetYear.'-';
+        return self::generateSequentialNumber('invoice_number', 'FT', $year);
+    }
 
-        // Obtém a última factura emitida no ano alvo com bloqueio pessimista para evitar condição de corrida.
-        $latestInvoice = static::withTrashed()
-            ->where('invoice_number', 'like', $prefix.'%')
-            ->orderByDesc('invoice_number')
+    /**
+     * Gera o próximo número sequencial único de recibo para o ano indicado (ex: RC-2026-0001).
+     */
+    public static function generateReceiptNumber(?int $year = null): string
+    {
+        return self::generateSequentialNumber('receipt_number', 'RC', $year);
+    }
+
+    /**
+     * Ponto único de geração sequencial anual com bloqueio pessimista (`lockForUpdate`)
+     * e respeito integral por registos eliminados (`withTrashed`) ou anulados.
+     */
+    private static function generateSequentialNumber(string $column, string $code, ?int $year = null): string
+    {
+        $targetYear = $year ?? (int) now()->format('Y');
+        $prefix = $code.'-'.$targetYear.'-';
+
+        $latest = static::withTrashed()
+            ->where($column, 'like', $prefix.'%')
+            ->orderByDesc($column)
             ->lockForUpdate()
-            ->value('invoice_number');
+            ->value($column);
 
         $nextSequence = 1;
-        if (is_string($latestInvoice)) {
-            $suffix = substr($latestInvoice, strlen($prefix));
+        if (is_string($latest)) {
+            $suffix = substr($latest, strlen($prefix));
             if (ctype_digit($suffix)) {
                 $nextSequence = ((int) $suffix) + 1;
             }
         }
 
-        // Garante unicidade mesmo sob inserções concorrentes dentro da transacção.
         do {
             $candidate = $prefix.str_pad((string) $nextSequence, 4, '0', STR_PAD_LEFT);
             $nextSequence++;
-        } while (static::withTrashed()->where('invoice_number', $candidate)->lockForUpdate()->exists());
+        } while (static::withTrashed()->where($column, $candidate)->lockForUpdate()->exists());
 
         return $candidate;
     }

@@ -19,7 +19,7 @@
 					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
 						<h4 class="card-title mb-0">Salas de Aula</h4>
 						@if (Auth::user()?->canEdit())
-							<a href="{{ route('classroom.create') }}" class="btn btn-primary btn-sm" aria-label="Adicionar nova sala">
+							<a href="{{ route('classroom.create') }}" class="btn btn-primary btn-sm" aria-label="Cadastrar nova sala">
 								<i class="fa fa-plus me-1"></i> Nova<span class="d-none d-sm-inline"> Sala</span>
 							</a>
 						@endif

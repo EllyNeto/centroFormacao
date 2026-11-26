@@ -15,12 +15,24 @@
 
     var courseAdoptionChartInstance = null;
 
+    function readCssVar(name, fallback) {
+        try {
+            var val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+            return val || fallback;
+        } catch (e) {
+            return fallback;
+        }
+    }
+
     function getThemeColors() {
         var isDark = document.body.getAttribute('data-theme-version') === 'dark';
         return {
-            textColor: isDark ? '#cbd5e1' : '#64748b',
+            primary: isDark ? '#3B82F6' : readCssVar('--primary', '#1D4ED8'),
+            emerald: readCssVar('--ac-emerald', '#16A34A'),
+            amber: readCssVar('--ac-amber', '#F59E0B'),
+            textColor: isDark ? '#cbd5e1' : '#475569',
             gridColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)',
-            tooltipBg: isDark ? '#1e293b' : '#0f172a'
+            tooltipBg: isDark ? '#0B1120' : '#0F172A'
         };
     }
 
@@ -61,24 +73,24 @@
                 datasets: [
                     {
                         label: 'Inscrições',
-                        backgroundColor: 'rgba(91, 76, 230, 0.85)',
-                        borderColor: '#5B4CE6',
+                        backgroundColor: colors.primary,
+                        borderColor: colors.primary,
                         borderWidth: 1,
                         borderRadius: 6,
                         data: chartData.courseEnrollments || []
                     },
                     {
                         label: 'Matrículas Confirmadas',
-                        backgroundColor: 'rgba(34, 197, 94, 0.85)',
-                        borderColor: '#22C55E',
+                        backgroundColor: colors.emerald,
+                        borderColor: colors.emerald,
                         borderWidth: 1,
                         borderRadius: 6,
                         data: chartData.courseConfirmed || []
                     },
                     {
                         label: 'Pendentes de Pagamento',
-                        backgroundColor: 'rgba(245, 158, 11, 0.85)',
-                        borderColor: '#F59E0B',
+                        backgroundColor: colors.amber,
+                        borderColor: colors.amber,
                         borderWidth: 1,
                         borderRadius: 6,
                         data: chartData.coursePending || []

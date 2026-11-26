@@ -91,6 +91,7 @@ class ReportFeatureTest extends TestCase
             'email' => 'web1@example.com',
             'phone' => '924000001',
             'number_of_identify' => '001111111LA045',
+            'gender' => 'Masculino',
             'shift' => 'Manhã',
             'status' => 'Matriculado',
             'date' => now(),
@@ -102,6 +103,7 @@ class ReportFeatureTest extends TestCase
             'email' => 'web2@example.com',
             'phone' => '924000002',
             'number_of_identify' => '002222222LA045',
+            'gender' => 'Feminino',
             'shift' => 'Manhã',
             'status' => 'Pendente',
             'date' => now(),
@@ -143,6 +145,7 @@ class ReportFeatureTest extends TestCase
             'email' => 'excel1@example.com',
             'phone' => '924000003',
             'number_of_identify' => '003333333LA045',
+            'gender' => 'Feminino',
             'shift' => 'Tarde',
             'status' => 'Matriculado',
             'date' => now(),
@@ -225,5 +228,27 @@ class ReportFeatureTest extends TestCase
         $this->assertStringContainsString('Desenvolvimento Web', $csvContent);
         $this->assertStringContainsString('Excel Avançado', $csvContent);
         $this->assertStringContainsString('TOTAL GERAL', $csvContent);
+        $this->assertStringContainsString('Homens (%)', $csvContent);
+        $this->assertStringContainsString('Mulheres (%)', $csvContent);
+    }
+
+    public function test_course_adoption_report_computes_and_filters_gender_rates(): void
+    {
+        $this->seedReportData();
+
+        // 1 Homem (33.3%) e 2 Mulheres (66.7%)
+        $this->get(route('report.courseAdoption'))
+            ->assertStatus(200)
+            ->assertViewHas('genderStats', function (array $stats): bool {
+                return $stats['male_count'] === 1
+                    && $stats['female_count'] === 2
+                    && $stats['male_percentage'] === 33.3
+                    && $stats['female_percentage'] === 66.7;
+            });
+
+        // Filtro por Feminino retorna apenas 2 inscrições
+        $this->get(route('report.courseAdoption', ['gender' => 'Feminino']))
+            ->assertStatus(200)
+            ->assertViewHas('totals', fn (array $totals): bool => $totals['enrollments_count'] === 2 && $totals['female_count'] === 2 && $totals['male_count'] === 0);
     }
 }

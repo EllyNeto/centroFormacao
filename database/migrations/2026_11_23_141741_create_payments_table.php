@@ -24,6 +24,9 @@ return new class extends Migration
             // Número sequencial oficial da factura (ex: FT-2026-0001), único no sistema.
             $table->string('invoice_number', 40)->unique();
 
+            // Número sequencial oficial do recibo (ex: RC-2026-0001), gerado na confirmação.
+            $table->string('receipt_number', 40)->nullable()->unique();
+
             // Referência única do comprovativo/recibo (gerada automaticamente ou inserida da guia bancária).
             $table->string('reference', 60)->unique();
 
@@ -40,6 +43,12 @@ return new class extends Migration
                 ->cascadeOnUpdate()
                 ->nullOnDelete();
 
+            // Categoria do lançamento financeiro (Propina do Curso ou taxa adicional).
+            $table->string('payment_type', 40)->default('Propina do Curso');
+
+            // Descrição livre do item facturado (obrigatória para "Outro / Valor Adicional").
+            $table->string('description')->nullable();
+
             // Montante do pagamento em Kwanzas (AOA / Kz) com precisão de duas casas decimais.
             $table->decimal('amount', 12, 2);
 
@@ -52,21 +61,29 @@ return new class extends Migration
             // Data e hora exacta em que o pagamento foi validado/confirmado pela secretaria.
             $table->timestamp('paid_at')->nullable();
 
-            // Estado do pagamento: 'Pendente' (Pró-Forma), 'Confirmado' (Factura-Recibo) ou 'Anulado'.
+            // Utilizador que confirmou o pagamento.
+            $table->foreignId('confirmed_by')->nullable()->constrained('users')->nullOnDelete();
+
+            // Estado do pagamento: 'Pendente' (Pró-Forma), 'Confirmado' ou 'Anulado'.
             $table->string('status', 30)->default('Pendente');
 
             // Observações livres sobre o lançamento financeiro.
             $table->text('notes')->nullable();
 
-            // Justificação obrigatória quando um pagamento/factura é anulado.
+            // Auditoria de anulação (motivo obrigatório, utilizador e data/hora).
             $table->text('cancellation_reason')->nullable();
+            $table->foreignId('annulled_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('annulled_at')->nullable();
+
+            // Contador de emissões/impressões do recibo (para indicar "2.ª via" em reimpressões).
+            $table->unsignedInteger('receipt_print_count')->default(0);
 
             $table->timestamps();
             $table->softDeletes();
 
             // Índices compostos para acelerar relatórios financeiros, filtros por estado e cálculo de saldo por inscrição.
             $table->index(['status', 'payment_date']);
-            $table->index(['enrollment_id', 'status']);
+            $table->index(['enrollment_id', 'status', 'payment_type']);
         });
     }
 

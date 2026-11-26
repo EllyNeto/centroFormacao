@@ -41,6 +41,28 @@
                             @endif
 
                             <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="payment_type" class="form-label text-primary font-w600">Tipo de Pagamento <span class="text-danger">*</span></label>
+                                    <select name="payment_type" id="payment_type" class="form-control select2-select @error('payment_type') is-invalid @enderror" required>
+                                        @foreach ($types as $typeOption)
+                                            <option value="{{ $typeOption }}" {{ old('payment_type', $payment->payment_type ?: \App\Models\Payment::TYPE_TUITION) === $typeOption ? 'selected' : '' }}>
+                                                {{ $typeOption }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @error('payment_type')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="description" class="form-label text-primary font-w600">Descrição do Item</label>
+                                    <input type="text" name="description" id="description" class="form-control @error('description') is-invalid @enderror" value="{{ old('description', $payment->description) }}" maxlength="255">
+                                    @error('description')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+
                                 <div class="col-md-4">
                                     <label for="amount" class="form-label text-primary font-w600">Montante (Kz) <span class="text-danger">*</span></label>
                                     <input type="number" step="0.01" min="0.01" name="amount" id="amount" class="form-control @error('amount') is-invalid @enderror" value="{{ old('amount', $payment->amount) }}" required>

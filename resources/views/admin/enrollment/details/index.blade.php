@@ -20,11 +20,9 @@
                         </div>
                         <div class="d-flex flex-wrap align-items-center gap-2">
                             @if (Auth::user()?->canEdit())
-                                @if (! $enrollment->hasConfirmedPayment())
-                                    <a href="{{ route('payment.create', ['enrollment_id' => $enrollment->id]) }}" class="btn btn-success btn-sm" aria-label="Registar pagamento">
-                                        <i class="fa fa-money me-1"></i> Pagar
-                                    </a>
-                                @endif
+                                <a href="{{ route('payment.create', ['enrollment_id' => $enrollment->id]) }}" class="btn btn-success btn-sm" aria-label="Registar pagamento">
+                                    <i class="fa fa-money me-1"></i> Registar Pagamento
+                                </a>
                                 <a href="{{ route('enrollment.edit', $enrollment->id) }}" class="btn btn-warning btn-sm text-white" aria-label="Editar">
                                     <i class="fa fa-edit me-1"></i><span class="d-none d-sm-inline"> Editar</span>
                                 </a>
@@ -91,7 +89,11 @@
                                             <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Telefone</small>
                                             <span class="fs-6 font-w500">{{ $enrollment->phone }}</span>
                                         </div>
-                                        <div class="col-12">
+                                        <div class="col-sm-6">
+                                            <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Género</small>
+                                            <span class="fs-6 font-w500">{{ $enrollment->gender ?: 'Não especificado' }}</span>
+                                        </div>
+                                        <div class="col-sm-6">
                                             <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Data de Registo</small>
                                             <span class="fs-6">
                                                 {{ $enrollment->date ? $enrollment->date->format('d/m/Y \à\s H:i') : ($enrollment->created_at ? $enrollment->created_at->format('d/m/Y \à\s H:i') : '-') }}
@@ -118,10 +120,15 @@
                                                 <span class="fs-6 font-w600">{{ $enrollment->course->duration }} horas</span>
                                             </div>
                                             <div class="col-sm-6">
-                                                <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Valor do Curso</small>
+                                                <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Valor Contratado (Líquido)</small>
                                                 <span class="fs-6 font-w600">
-                                                    {{ number_format($enrollment->course->value, 2, ',', '.') }} Kz
+                                                    {{ number_format($enrollment->netCourseFee(), 2, ',', '.') }} Kz
                                                 </span>
+                                                @if ($enrollment->effectiveDiscountAmount() > 0)
+                                                    <small class="d-block text-info">
+                                                        Base: {{ number_format($enrollment->effectiveCourseFee(), 2, ',', '.') }} Kz (Desc.: -{{ number_format($enrollment->effectiveDiscountAmount(), 2, ',', '.') }} Kz)
+                                                    </small>
+                                                @endif
                                             </div>
                                             <div class="col-12">
                                                 <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Turno Selecionado</small>
@@ -213,14 +220,20 @@
                                     <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2 flex-wrap gap-2">
                                         <div>
                                             <h5 class="font-w600 mb-0">
-                                                <i class="fa fa-money text-muted me-2"></i>Situação Financeira e Facturas
+                                                <i class="fa fa-money text-muted me-2"></i>Conta Corrente, Facturas e Recibos
                                             </h5>
                                             <small class="text-muted">
-                                                Pago: <strong>{{ number_format($enrollment->confirmedPaymentsTotal(), 2, ',', '.') }} Kz</strong> &bull;
-                                                Saldo: <strong class="{{ $enrollment->remainingBalance() > 0 ? 'text-danger' : 'text-success' }}">{{ number_format($enrollment->remainingBalance(), 2, ',', '.') }} Kz</strong>
+                                                Propina Paga: <strong class="text-success">{{ number_format($enrollment->confirmedTuitionPaymentsTotal(), 2, ',', '.') }} Kz</strong>
+                                                @if ($enrollment->confirmedExtraPaymentsTotal() > 0)
+                                                    &bull; Taxas Extras: <strong>{{ number_format($enrollment->confirmedExtraPaymentsTotal(), 2, ',', '.') }} Kz</strong>
+                                                @endif
+                                                &bull; Saldo em Dívida: <strong class="{{ $enrollment->remainingBalance() > 0 ? 'text-danger' : 'text-success' }}">{{ number_format($enrollment->remainingBalance(), 2, ',', '.') }} Kz</strong>
+                                                @if ($enrollment->creditBalance() > 0)
+                                                    &bull; Saldo a Favor (Crédito): <strong class="text-success">{{ number_format($enrollment->creditBalance(), 2, ',', '.') }} Kz</strong>
+                                                @endif
                                             </small>
                                         </div>
-                                        @if (Auth::user()?->canEdit() && ! $enrollment->hasConfirmedPayment())
+                                        @if (Auth::user()?->canEdit())
                                             <a href="{{ route('payment.create', ['enrollment_id' => $enrollment->id]) }}" class="btn btn-success btn-xs">
                                                 <i class="fa fa-plus me-1"></i> Registar Pagamento
                                             </a>
@@ -231,7 +244,8 @@
                                             <table class="table table-hover style-1 custom-table cf-mobile-cards mb-0">
                                                 <thead>
                                                     <tr>
-                                                        <th>Factura</th>
+                                                        <th>Factura / Recibo</th>
+                                                        <th>Categoria</th>
                                                         <th>Data</th>
                                                         <th>Método</th>
                                                         <th>Montante</th>
@@ -242,11 +256,15 @@
                                                 <tbody>
                                                     @foreach ($payments as $payment)
                                                         <tr>
-                                                            <td data-label="Factura">
+                                                            <td data-label="Factura / Recibo">
                                                                 <a href="{{ route('payment.show', $payment->id) }}" class="badge light badge-primary font-w600 text-decoration-none">
                                                                     {{ $payment->invoice_number }}
                                                                 </a>
+                                                                @if ($payment->hasReceipt())
+                                                                    <small class="d-block text-success font-w600">{{ $payment->receipt_number }}</small>
+                                                                @endif
                                                             </td>
+                                                            <td data-label="Categoria">{{ $payment->payment_type ?: \App\Models\Payment::TYPE_TUITION }}</td>
                                                             <td data-label="Data">{{ $payment->payment_date ? $payment->payment_date->format('d/m/Y') : '-' }}</td>
                                                             <td data-label="Método">{{ $payment->payment_method }}</td>
                                                             <td data-label="Montante"><strong>{{ number_format((float) $payment->amount, 2, ',', '.') }} Kz</strong></td>
@@ -254,9 +272,14 @@
                                                                 <span class="badge light {{ $payment->statusBadgeClass() }}">{{ $payment->status }}</span>
                                                             </td>
                                                             <td data-label="Acções" class="text-end">
-                                                                <a href="{{ route('payment.invoice', $payment->id) }}" target="_blank" class="btn btn-outline-primary btn-xs">
-                                                                    <i class="fa fa-print me-1"></i> Factura
+                                                                <a href="{{ route('payment.invoice', $payment->id) }}" target="_blank" data-no-pjax="true" class="btn btn-outline-primary btn-xs">
+                                                                    <i class="fa fa-file-text-o me-1"></i> Factura
                                                                 </a>
+                                                                @if ($payment->isConfirmed() || $payment->hasReceipt())
+                                                                    <a href="{{ route('payment.receipt', $payment->id) }}" target="_blank" data-no-pjax="true" class="btn btn-outline-success btn-xs">
+                                                                        <i class="fa fa-print me-1"></i> Recibo
+                                                                    </a>
+                                                                @endif
                                                             </td>
                                                         </tr>
                                                     @endforeach

@@ -1,6 +1,6 @@
 @extends('layout.main')
 
-@section('title', 'Adicionar Formador')
+@section('title', 'Cadastrar Formador')
 
 @section('content')
 {{-- Estrutura principal da página de formulário --}}

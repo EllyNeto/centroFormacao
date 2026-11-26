@@ -1,7 +1,7 @@
 /**
  * Folha de Estilos de Autenticação — Design System Academia SaaS (public/css/auth.css)
  *
- * Alinhada com a identidade visual Academia (#5B4CE6, #F6F7FB, #FFFFFF),
+ * Alinhada com a identidade visual Academia (#1D4ED8, #F6F7FB, #FFFFFF),
  * com suporte completo a Desktop (split-card), Mobile compacto, Modo Escuro
  * e animações leves respeitando `prefers-reduced-motion`.
  */
@@ -13,14 +13,14 @@
 }
 
 :root {
-    --auth-purple: #5B4CE6;
-    --auth-purple-hover: #4B3CD6;
-    --auth-purple-soft: #EEECFD;
+    --auth-purple: #1D4ED8;
+    --auth-purple-hover: #1E40AF;
+    --auth-purple-soft: #EFF6FF;
     --auth-canvas: #F6F7FB;
     --auth-surface: #FFFFFF;
     --auth-input-bg: #F3F4F9;
     --auth-border: #E6E9F4;
-    --auth-ink: #1E1B4B;
+    --auth-ink: #0F172A;
     --auth-ink-soft: #475569;
     --auth-muted: #64748B;
     --auth-danger: #DC2626;
@@ -50,7 +50,7 @@ body {
     justify-content: center;
     padding: 1.5rem 1rem;
     overflow: hidden;
-    background: radial-gradient(circle at 8% 12%, rgba(91, 76, 230, 0.14) 0%, transparent 40%),
+    background: radial-gradient(circle at 8% 12%, rgba(29, 78, 216, 0.14) 0%, transparent 40%),
                 radial-gradient(circle at 92% 88%, rgba(124, 111, 247, 0.16) 0%, transparent 42%),
                 var(--auth-canvas);
 }
@@ -65,7 +65,7 @@ body {
     background: var(--auth-surface);
     border: 1px solid var(--auth-border);
     border-radius: 24px;
-    box-shadow: 0 24px 60px -16px rgba(30, 27, 75, 0.14), 0 4px 16px rgba(30, 27, 75, 0.04);
+    box-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.14), 0 4px 16px rgba(15, 23, 42, 0.04);
     overflow: hidden;
     animation: cfAuthEnter 0.45s var(--auth-ease) both;
 }
@@ -75,7 +75,7 @@ body {
    ========================================================================== */
 .cf-auth-brand {
     position: relative;
-    background: linear-gradient(145deg, #4F40DC 0%, #5B4CE6 52%, #7466F5 100%);
+    background: linear-gradient(145deg, #1E40AF 0%, #1D4ED8 52%, #3B82F6 100%);
     color: #FFFFFF;
     padding: 2.75rem 2.35rem;
     display: flex;
@@ -131,7 +131,7 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 8px 20px rgba(30, 27, 75, 0.18);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
     flex-shrink: 0;
 }
 
@@ -362,7 +362,7 @@ body {
 .cf-auth-input:focus {
     background-color: var(--auth-surface);
     border-color: var(--auth-purple);
-    box-shadow: 0 0 0 4px rgba(91, 76, 230, 0.12);
+    box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.12);
 }
 
 .cf-auth-input:focus ~ .cf-input-icon,
@@ -471,7 +471,7 @@ body {
     height: 48px;
     border-radius: 12px;
     border: none;
-    background: linear-gradient(135deg, #5B4CE6 0%, #6D5DF6 100%);
+    background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%);
     color: #FFFFFF;
     font-family: inherit;
     font-size: 0.92rem;
@@ -481,13 +481,13 @@ body {
     justify-content: center;
     gap: 0.5rem;
     cursor: pointer;
-    box-shadow: 0 10px 22px -6px rgba(91, 76, 230, 0.45);
+    box-shadow: 0 10px 22px -6px rgba(29, 78, 216, 0.45);
     transition: transform 0.18s var(--auth-ease), box-shadow 0.2s ease, opacity 0.2s ease;
 }
 
 .cf-auth-submit:hover:not(:disabled) {
     transform: translateY(-1px);
-    box-shadow: 0 14px 28px -6px rgba(91, 76, 230, 0.55);
+    box-shadow: 0 14px 28px -6px rgba(29, 78, 216, 0.55);
 }
 
 .cf-auth-submit:active:not(:disabled) {
@@ -678,7 +678,7 @@ html[data-theme-version="dark"] body,
 }
 
 [data-theme-version="dark"] .cf-auth-page {
-    background: radial-gradient(circle at 8% 12%, rgba(91, 76, 230, 0.22) 0%, transparent 42%),
+    background: radial-gradient(circle at 8% 12%, rgba(29, 78, 216, 0.22) 0%, transparent 42%),
                 radial-gradient(circle at 92% 88%, rgba(124, 111, 247, 0.18) 0%, transparent 42%),
                 #0D101D;
 }
@@ -701,7 +701,7 @@ html[data-theme-version="dark"] body,
 }
 
 [data-theme-version="dark"] .cf-auth-restricted-pill {
-    background: rgba(91, 76, 230, 0.22);
+    background: rgba(29, 78, 216, 0.22);
     color: #A5B4FC;
 }
 
@@ -736,7 +736,7 @@ html[data-theme-version="dark"] body,
 
 [data-theme-version="dark"] .cf-auth-input:focus {
     background-color: #0F1324;
-    border-color: #818CF8;
+    border-color: #60A5FA;
     box-shadow: 0 0 0 4px rgba(129, 140, 248, 0.18);
 }
 

@@ -1,7 +1,7 @@
 /**
  * Folha de Estilos das Páginas de Erro — Design System Academia SaaS (public/css/errors.css)
  *
- * Alinhada com a identidade visual Academia (#5B4CE6, #F6F7FB, #FFFFFF),
+ * Alinhada com a identidade visual Academia (#1D4ED8, #F6F7FB, #FFFFFF),
  * com suporte completo a Desktop, Mobile compacto, Modo Escuro e animações suaves
  * respeitando `prefers-reduced-motion`.
  */
@@ -13,27 +13,27 @@
 }
 
 :root {
-    --err-purple: #5B4CE6;
-    --err-purple-hover: #4B3CD6;
-    --err-purple-soft: #EEECFD;
+    --err-purple: #1D4ED8;
+    --err-purple-hover: #1E40AF;
+    --err-purple-soft: #EFF6FF;
     --err-canvas: #F6F7FB;
     --err-surface: #FFFFFF;
     --err-surface-soft: #F8FAFC;
     --err-border: #E6E9F4;
-    --err-ink: #1E1B4B;
+    --err-ink: #0F172A;
     --err-ink-soft: #475569;
     --err-muted: #64748B;
-    --err-accent: #5B4CE6;
-    --err-accent-soft: #EEECFD;
-    --err-accent-glow: rgba(91, 76, 230, 0.18);
+    --err-accent: #1D4ED8;
+    --err-accent-soft: #EFF6FF;
+    --err-accent-glow: rgba(29, 78, 216, 0.18);
     --err-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Variantes cromáticas por tipo de erro */
 .cf-error-tone-primary {
-    --err-accent: #5B4CE6;
-    --err-accent-soft: #EEECFD;
-    --err-accent-glow: rgba(91, 76, 230, 0.2);
+    --err-accent: #1D4ED8;
+    --err-accent-soft: #EFF6FF;
+    --err-accent-glow: rgba(29, 78, 216, 0.2);
 }
 
 .cf-error-tone-warning {
@@ -74,7 +74,7 @@ body {
     padding: 1.25rem;
     overflow: hidden;
     background:
-        radial-gradient(circle at 12% 14%, rgba(91, 76, 230, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 12% 14%, rgba(29, 78, 216, 0.14) 0%, transparent 42%),
         radial-gradient(circle at 88% 84%, var(--err-accent-glow) 0%, transparent 44%),
         var(--err-canvas);
 }
@@ -113,12 +113,12 @@ body {
     width: 40px;
     height: 40px;
     border-radius: 12px;
-    background: linear-gradient(135deg, #4F40DC 0%, #6D5DF6 100%);
+    background: linear-gradient(135deg, #1E40AF 0%, #2563EB 100%);
     color: #FFFFFF;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 8px 18px rgba(91, 76, 230, 0.28);
+    box-shadow: 0 8px 18px rgba(29, 78, 216, 0.28);
     flex-shrink: 0;
 }
 
@@ -133,13 +133,13 @@ body {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    box-shadow: 0 4px 12px rgba(30, 27, 75, 0.05);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
     transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s var(--err-ease);
 }
 
 .cf-error-theme-btn:hover {
     color: var(--err-purple);
-    border-color: rgba(91, 76, 230, 0.35);
+    border-color: rgba(29, 78, 216, 0.35);
     transform: translateY(-1px);
 }
 
@@ -167,7 +167,7 @@ body {
     border-radius: 24px;
     padding: 2.75rem 2.25rem 2.25rem;
     text-align: center;
-    box-shadow: 0 24px 60px -18px rgba(30, 27, 75, 0.14), 0 4px 16px rgba(30, 27, 75, 0.04);
+    box-shadow: 0 24px 60px -18px rgba(15, 23, 42, 0.14), 0 4px 16px rgba(15, 23, 42, 0.04);
     overflow: hidden;
     animation: cfErrEnter 0.45s var(--err-ease) both;
 }
@@ -313,14 +313,14 @@ body {
 .cf-error-btn-primary {
     background: var(--err-purple);
     color: #FFFFFF;
-    box-shadow: 0 10px 22px -6px rgba(91, 76, 230, 0.45);
+    box-shadow: 0 10px 22px -6px rgba(29, 78, 216, 0.45);
 }
 
 .cf-error-btn-primary:hover {
     background: var(--err-purple-hover);
     color: #FFFFFF;
     transform: translateY(-1px);
-    box-shadow: 0 14px 26px -6px rgba(91, 76, 230, 0.52);
+    box-shadow: 0 14px 26px -6px rgba(29, 78, 216, 0.52);
 }
 
 .cf-error-btn-secondary {
@@ -361,7 +361,7 @@ body[data-theme-version="dark"] {
 
 body[data-theme-version="dark"] .cf-error-tone-primary {
     --err-accent: #8B7FF7;
-    --err-accent-soft: rgba(91, 76, 230, 0.22);
+    --err-accent-soft: rgba(29, 78, 216, 0.22);
     --err-accent-glow: rgba(139, 127, 247, 0.28);
 }
 

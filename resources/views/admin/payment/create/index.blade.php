@@ -1,8 +1,5 @@
 {{--
-    Vista: Registo de Pagamento e Emissão de Factura (admin/payment/create/index.blade.php)
-    Descrição: Formulário em duas colunas: à esquerda o lançamento do pagamento (com suporte a valor
-               total ou parcial e geração de referência); à direita o resumo financeiro em tempo real
-               actualizado por `public/js/payment-form.js` a partir dos atributos `data-*` do candidato.
+    Vista: Registo de Pagamento, Gestão de Saldos e Emissão de Factura (admin/payment/create/index.blade.php)
 --}}
 @extends('layout.main')
 
@@ -15,7 +12,7 @@
             <div class="col-xl-12">
                 <div class="card">
                     <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center border-bottom gap-2">
-                        <h4 class="card-title mb-0">Novo Pagamento</h4>
+                        <h4 class="card-title mb-0">Registar Pagamento</h4>
                         <a href="{{ route('payment.index') }}" class="btn btn-outline-secondary btn-sm">
                             <i class="fa fa-arrow-left me-1"></i> Voltar
                         </a>
@@ -45,39 +42,64 @@
                                         <div class="col-12">
                                             <label for="enrollment_id" class="form-label text-primary font-w600">Candidato / Inscrição <span class="text-danger">*</span></label>
                                             <select id="enrollment_id" name="enrollment_id" class="form-control select2 @error('enrollment_id') is-invalid @enderror" required>
-                                                <option value="">Selecione a inscrição do candidato...</option>
+                                                <option value="">Pesquisar formando por nome, BI, telefone ou curso...</option>
                                                 @foreach ($enrollments as $enrollment)
                                                     @php
-                                                        $courseValue = (float) ($enrollment->course?->value ?? 0);
-                                                        $paidTotal = $enrollment->confirmedPaymentsTotal();
+                                                        $courseFee = $enrollment->effectiveCourseFee();
+                                                        $discount = $enrollment->effectiveDiscountAmount();
+                                                        $netFee = $enrollment->netCourseFee();
+                                                        $tuitionPaid = $enrollment->confirmedTuitionPaymentsTotal();
+                                                        $extrasPaid = $enrollment->confirmedExtraPaymentsTotal();
                                                         $balance = $enrollment->remainingBalance();
+                                                        $credit = $enrollment->creditBalance();
                                                         $linkedReg = $enrollment->registrations
                                                             ->whereIn('status', [\App\Models\Registration::STATUS_PENDING, \App\Models\Registration::STATUS_ACTIVE])
                                                             ->sortByDesc('id')
                                                             ->first();
                                                         $imageUrl = $enrollment->image ? asset('storage/' . $enrollment->image) : '';
                                                         $isSelected = (string) old('enrollment_id', $selectedEnrollmentId) === (string) $enrollment->id;
+                                                        $statusTag = $enrollment->hasConfirmedPayment()
+                                                            ? ($credit > 0 ? 'Liquidado • Crédito: ' . number_format($credit, 2, ',', '.') . ' Kz' : 'Propina Liquidada')
+                                                            : 'Saldo: ' . number_format($balance, 2, ',', '.') . ' Kz';
                                                     @endphp
                                                     <option value="{{ $enrollment->id }}"
                                                             data-name="{{ $enrollment->name }}"
                                                             data-bi="{{ $enrollment->number_of_identify }}"
                                                             data-phone="{{ $enrollment->phone }}"
                                                             data-course="{{ $enrollment->course->name ?? 'Não atribuído' }}"
-                                                            data-course-value="{{ number_format($courseValue, 2, '.', '') }}"
-                                                            data-paid="{{ number_format($paidTotal, 2, '.', '') }}"
+                                                            data-course-value="{{ number_format($courseFee, 2, '.', '') }}"
+                                                            data-discount="{{ number_format($discount, 2, '.', '') }}"
+                                                            data-net-fee="{{ number_format($netFee, 2, '.', '') }}"
+                                                            data-paid="{{ number_format($tuitionPaid, 2, '.', '') }}"
+                                                            data-extras="{{ number_format($extrasPaid, 2, '.', '') }}"
                                                             data-balance="{{ number_format($balance, 2, '.', '') }}"
+                                                            data-credit="{{ number_format($credit, 2, '.', '') }}"
                                                             data-registration-id="{{ $linkedReg?->id ?? '' }}"
                                                             data-registration-label="{{ $linkedReg ? $linkedReg->formattedCode() . ' (' . $linkedReg->status . ' • ' . ($linkedReg->room->name ?? 'N/A') . ')' : 'Sem matrícula associada' }}"
                                                             data-image="{{ $imageUrl }}"
-                                                            {{ $isSelected ? 'selected' : '' }}
-                                                            {{ $enrollment->hasConfirmedPayment() ? 'disabled' : '' }}>
-                                                        {{ $enrollment->formattedCode() }} — {{ $enrollment->name }} ({{ $enrollment->course->name ?? 'N/A' }} • {{ $enrollment->hasConfirmedPayment() ? 'Liquidado' : 'Saldo: ' . number_format($balance, 2, ',', '.') . ' Kz' }})
+                                                            {{ $isSelected ? 'selected' : '' }}>
+                                                        {{ $enrollment->formattedCode() }} — {{ $enrollment->name }} ({{ $enrollment->course->name ?? 'N/A' }} • {{ $statusTag }})
                                                     </option>
                                                 @endforeach
                                             </select>
                                             <input type="hidden" name="registration_id" id="registration_id" value="{{ old('registration_id', $selectedRegistrationId) }}">
                                             @error('enrollment_id')
                                                 <div class="invalid-feedback d-block">{{ $message }}</div>
+                                            @enderror
+                                        </div>
+
+                                        {{-- Categoria / Tipo de Pagamento --}}
+                                        <div class="col-md-6">
+                                            <label for="payment_type" class="form-label text-primary font-w600">Tipo de Pagamento <span class="text-danger">*</span></label>
+                                            <select name="payment_type" id="payment_type" class="form-control select2-select @error('payment_type') is-invalid @enderror" required>
+                                                @foreach ($types as $typeOption)
+                                                    <option value="{{ $typeOption }}" {{ old('payment_type', \App\Models\Payment::TYPE_TUITION) === $typeOption ? 'selected' : '' }}>
+                                                        {{ $typeOption }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                            @error('payment_type')
+                                                <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
                                         </div>
 
@@ -93,6 +115,29 @@
                                             @error('amount')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
+                                        </div>
+
+                                        {{-- Descrição do Valor Adicional --}}
+                                        <div class="col-12" id="paymentDescriptionGroup">
+                                            <label for="description" class="form-label text-primary font-w600">
+                                                Descrição do Item <span id="descriptionRequiredMark" class="text-danger d-none">*</span>
+                                            </label>
+                                            <input type="text" name="description" id="description" class="form-control @error('description') is-invalid @enderror" value="{{ old('description') }}" placeholder="Ex.: Emissão de certificado, apostila impressa, 2.ª chamada..." maxlength="255">
+                                            @error('description')
+                                                <div class="invalid-feedback">{{ $message }}</div>
+                                            @enderror
+                                        </div>
+
+                                        {{-- Confirmação Explícita de Excedente (Saldo a Favor / Crédito) --}}
+                                        <div class="col-12 d-none" id="overpaymentConfirmBox">
+                                            <div class="alert alert-warning mb-0 py-2 px-3">
+                                                <div class="form-check mb-0">
+                                                    <input class="form-check-input" type="checkbox" value="1" id="confirm_overpayment" name="confirm_overpayment" {{ old('confirm_overpayment') ? 'checked' : '' }}>
+                                                    <label class="form-check-label small" for="confirm_overpayment">
+                                                        <strong>Confirmar excedente de propina:</strong> o valor ultrapassa o saldo em dívida em <span id="overpaymentExcessLabel">0,00 Kz</span> e ficará registado como <strong>Saldo a Favor (crédito informativo)</strong>.
+                                                    </label>
+                                                </div>
+                                            </div>
                                         </div>
 
                                         {{-- Método de Pagamento --}}
@@ -125,7 +170,7 @@
                                             <select name="status" id="status" class="form-control select2-select @error('status') is-invalid @enderror" required>
                                                 @foreach ($statuses as $statusOption)
                                                     <option value="{{ $statusOption }}" {{ old('status', \App\Models\Payment::STATUS_CONFIRMED) === $statusOption ? 'selected' : '' }}>
-                                                        {{ $statusOption === \App\Models\Payment::STATUS_CONFIRMED ? 'Confirmado (Factura-Recibo)' : 'Pendente (Pró-Forma)' }}
+                                                        {{ $statusOption === \App\Models\Payment::STATUS_CONFIRMED ? 'Confirmado (Factura + Recibo)' : 'Pendente (Factura Pró-Forma)' }}
                                                     </option>
                                                 @endforeach
                                             </select>
@@ -135,10 +180,10 @@
                                         </div>
 
                                         {{-- Referência / Comprovativo --}}
-                                        <div class="col-12">
+                                        <div class="col-md-6">
                                             <label for="reference" class="form-label text-primary font-w600">Referência / Comprovativo</label>
                                             <div class="input-group payment-reference-input-group">
-                                                <input type="text" name="reference" id="reference" class="form-control @error('reference') is-invalid @enderror" value="{{ old('reference') }}" placeholder="Deixe vazio para gerar automaticamente ou insira a referência bancária" maxlength="60">
+                                                <input type="text" name="reference" id="reference" class="form-control @error('reference') is-invalid @enderror" value="{{ old('reference') }}" placeholder="Automática ou referência bancária" maxlength="60">
                                                 <button type="button" id="btnGenerateReference" class="input-group-text">
                                                     <i class="fa fa-magic me-1"></i> Gerar
                                                 </button>
@@ -159,16 +204,16 @@
                                     </div>
                                 </div>
 
-                                {{-- Coluna Direita: Resumo Financeiro do Candidato --}}
+                                {{-- Coluna Direita: Conta Corrente & Simulação de Saldos --}}
                                 <div class="col-lg-5">
                                     <div id="candidatePreviewBox" class="candidate-preview-box h-100">
                                         <h6 class="text-primary font-w700 text-uppercase mb-3">
-                                            <i class="fa fa-user-circle me-1"></i> Resumo Financeiro do Candidato
+                                            <i class="fa fa-user-circle me-1"></i> Conta Corrente e Saldos
                                         </h6>
 
                                         <div id="candidatePreviewPlaceholder" class="text-center py-4 text-muted">
                                             <i class="fa fa-credit-card fa-3x mb-2 opacity-50"></i>
-                                            <p class="mb-0 small">Selecione um candidato para ver o resumo financeiro.</p>
+                                            <p class="mb-0 small">Seleccione um formando para consultar os saldos e simular o lançamento.</p>
                                         </div>
 
                                         <div id="candidatePreviewContent" class="d-none">
@@ -184,7 +229,7 @@
                                                 </div>
                                             </div>
 
-                                            <div class="mb-3">
+                                            <div class="mb-2">
                                                 <small class="text-muted text-uppercase font-w600 d-block">Curso</small>
                                                 <strong id="previewCourseName" class="fs-6">-</strong>
                                             </div>
@@ -194,19 +239,51 @@
                                                 <span id="previewRegistrationLabel" class="badge light badge-info mt-1">-</span>
                                             </div>
 
-                                            <div class="p-3 rounded bg-light border">
-                                                <div class="d-flex justify-content-between mb-2">
-                                                    <span class="text-muted">Valor do Curso:</span>
+                                            <div class="p-3 rounded bg-light border mb-3">
+                                                <div class="d-flex justify-content-between mb-1 small">
+                                                    <span class="text-muted">Valor Contratado:</span>
                                                     <strong id="previewCoursePrice">0,00 Kz</strong>
                                                 </div>
-                                                <div class="d-flex justify-content-between mb-2">
-                                                    <span class="text-muted">Já Pago (Confirmado):</span>
+                                                <div class="d-flex justify-content-between mb-1 small d-none" id="previewDiscountRow">
+                                                    <span class="text-muted">Desconto:</span>
+                                                    <strong id="previewDiscount" class="text-info">- 0,00 Kz</strong>
+                                                </div>
+                                                <div class="d-flex justify-content-between mb-1 small">
+                                                    <span class="text-muted">Valor Líquido (Propina):</span>
+                                                    <strong id="previewNetFee">0,00 Kz</strong>
+                                                </div>
+                                                <div class="d-flex justify-content-between mb-1 small">
+                                                    <span class="text-muted">Propina Paga:</span>
                                                     <strong id="previewTotalPaid" class="text-success">0,00 Kz</strong>
                                                 </div>
-                                                <div class="d-flex justify-content-between pt-2 border-top">
+                                                <div class="d-flex justify-content-between mb-1 small d-none" id="previewExtrasRow">
+                                                    <span class="text-muted">Taxas Adicionais Pagas:</span>
+                                                    <strong id="previewExtrasPaid">0,00 Kz</strong>
+                                                </div>
+                                                <div class="d-flex justify-content-between pt-2 mt-2 border-top">
                                                     <span class="font-w700">Saldo em Dívida:</span>
                                                     <strong id="previewBalance" class="text-danger fs-5">0,00 Kz</strong>
                                                 </div>
+                                                <div class="d-flex justify-content-between pt-1 d-none" id="previewCreditRow">
+                                                    <span class="font-w600 text-success">Saldo a Favor (Crédito):</span>
+                                                    <strong id="previewCredit" class="text-success">0,00 Kz</strong>
+                                                </div>
+                                            </div>
+
+                                            {{-- Simulação após o lançamento actual --}}
+                                            <div class="p-3 rounded border" id="previewSimulationBox">
+                                                <small class="text-muted text-uppercase font-w700 d-block mb-2">Previsão Após Este Pagamento</small>
+                                                <div class="d-flex justify-content-between small mb-1">
+                                                    <span class="text-muted">Novo Saldo em Dívida:</span>
+                                                    <strong id="previewAfterBalance">0,00 Kz</strong>
+                                                </div>
+                                                <div class="d-flex justify-content-between small d-none" id="previewAfterCreditRow">
+                                                    <span class="text-success font-w600">Saldo a Favor Resultante:</span>
+                                                    <strong id="previewAfterCredit" class="text-success">0,00 Kz</strong>
+                                                </div>
+                                                <small class="text-muted d-block mt-1 d-none" id="previewExtraNote">
+                                                    <i class="fa fa-info-circle me-1"></i>Taxas adicionais não abatem o saldo da propina.
+                                                </small>
                                             </div>
                                         </div>
                                     </div>
@@ -217,7 +294,7 @@
                         <div class="card-footer d-flex justify-content-end gap-2 border-top">
                             <a href="{{ route('payment.index') }}" class="btn btn-outline-secondary">Cancelar</a>
                             <button type="submit" id="btnSubmitPayment" class="btn btn-primary">
-                                <i class="fa fa-check-circle me-1"></i> Guardar Pagamento
+                                <i class="fa fa-check-circle me-1"></i> Registar Pagamento
                             </button>
                         </div>
                     </form>

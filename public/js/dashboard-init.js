@@ -1,32 +1,44 @@
 /**
  * Script Externo de Inicialização Analítica do Dashboard (public/js/dashboard-init.js)
- * Design System Academia SaaS — Compatível com Chart.js v3.8.0
- *
- * Responsabilidades:
- * 1. Renderizar o gráfico de linha/área roxo "Receita dos Últimos 6 Meses" com gradiente suave.
- * 2. Renderizar o gráfico circular "Distribuição por Curso" com paleta multicolorida Academia.
- * 3. Animar o anel SVG "Taxa de Ocupação das Salas" com transição fluida.
- * 4. Remover os esqueletos shimmer (.cf-chart-skeleton) após o desenho e reagir ao Modo Escuro.
+ * Design System Academia Institucional — Lê tokens CSS dinamicamente (sem cores duplicadas).
  */
 (function () {
     'use strict';
 
-    var revenueChartInstance = null;
+    var mainChartInstance = null;
     var courseChartInstance = null;
+    var currentChartMode = 'academic';
 
     function prefersReducedMotion() {
         return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
 
+    function readCssVar(name, fallback) {
+        try {
+            var val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+            return val || fallback;
+        } catch (e) {
+            return fallback;
+        }
+    }
+
     function getThemeColors() {
         var isDark = document.body.getAttribute('data-theme-version') === 'dark';
+        var primary = readCssVar('--primary', '#1D4ED8');
+        var sky = readCssVar('--ac-sky', '#0EA5E9');
+        var emerald = readCssVar('--ac-emerald', '#16A34A');
+        var amber = readCssVar('--ac-amber', '#F59E0B');
+
         return {
-            textColor: isDark ? '#94A3B8' : '#64748B',
-            gridColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(30, 27, 75, 0.06)',
-            tooltipBg: isDark ? '#0F172A' : '#1E1B4B',
-            borderBg: isDark ? '#15192B' : '#FFFFFF',
-            lineColor: isDark ? '#818CF8' : '#5B4CE6',
-            pointBg: isDark ? '#15192B' : '#FFFFFF'
+            primary: isDark ? '#3B82F6' : primary,
+            sky: sky,
+            emerald: emerald,
+            amber: amber,
+            textColor: isDark ? '#94A3B8' : '#475569',
+            gridColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)',
+            tooltipBg: isDark ? '#0B1120' : '#0F172A',
+            borderBg: isDark ? '#111827' : '#FFFFFF',
+            pointBg: isDark ? '#111827' : '#FFFFFF'
         };
     }
 
@@ -53,7 +65,7 @@
 
     function animateOccupancyRings() {
         var rings = document.querySelectorAll('.cf-occupancy-ring[data-occupancy-pct]');
-        var circumference = 2 * Math.PI * 48; // r = 48
+        var circumference = 2 * Math.PI * 48;
 
         rings.forEach(function (ring) {
             var pct = parseFloat(ring.getAttribute('data-occupancy-pct')) || 0;
@@ -71,45 +83,38 @@
         });
     }
 
-    function initDashboardCharts() {
-        var dataEl = document.getElementById('dashboardAnalyticsData');
-        if (!dataEl || typeof Chart === 'undefined') {
+    function renderMainChart(chartData, mode) {
+        var ctxMain = document.getElementById('enrollmentRevenueChart');
+        if (!ctxMain || typeof Chart === 'undefined') {
             return;
         }
 
-        var rawData = dataEl.getAttribute('data-chart');
-        if (!rawData) {
-            return;
-        }
-
-        var chartData;
-        try {
-            chartData = JSON.parse(rawData);
-        } catch (e) {
-            return;
+        if (mainChartInstance) {
+            mainChartInstance.destroy();
         }
 
         var colors = getThemeColors();
         var isMobile = window.innerWidth < 576;
-        var animDuration = prefersReducedMotion() ? 0 : 850;
+        var animDuration = prefersReducedMotion() ? 0 : 750;
+        var ctx2d = ctxMain.getContext('2d');
 
-        // 1. Gráfico de Área Roxo: Receita dos Últimos 6 Meses
-        var ctxMain = document.getElementById('enrollmentRevenueChart');
-        if (ctxMain) {
-            if (revenueChartInstance) {
-                revenueChartInstance.destroy();
-            }
+        var titleEl = document.getElementById('mainDashboardChartTitle');
+        if (titleEl) {
+            titleEl.textContent = mode === 'finance'
+                ? 'Receita Confirmada (6 Meses)'
+                : 'Evolução Académica (6 Meses)';
+        }
 
-            var ctx2d = ctxMain.getContext('2d');
+        if (mode === 'finance') {
             var areaGradient = ctx2d.createLinearGradient(0, 0, 0, 260);
-            areaGradient.addColorStop(0, 'rgba(91, 76, 230, 0.26)');
-            areaGradient.addColorStop(0.75, 'rgba(91, 76, 230, 0.05)');
-            areaGradient.addColorStop(1, 'rgba(91, 76, 230, 0.0)');
+            areaGradient.addColorStop(0, 'rgba(29, 78, 216, 0.24)');
+            areaGradient.addColorStop(0.75, 'rgba(29, 78, 216, 0.05)');
+            areaGradient.addColorStop(1, 'rgba(29, 78, 216, 0.0)');
 
             var revenueSeries = chartData.monthlyRevenue || [];
             var hasRevenueData = revenueSeries.some(function (val) { return Number(val) > 0; });
 
-            revenueChartInstance = new Chart(ctx2d, {
+            mainChartInstance = new Chart(ctx2d, {
                 type: 'line',
                 data: {
                     labels: chartData.monthsLabels || [],
@@ -117,100 +122,140 @@
                         {
                             label: 'Receita Confirmada (Kz)',
                             data: revenueSeries,
-                            borderColor: colors.lineColor,
+                            borderColor: colors.primary,
                             backgroundColor: areaGradient,
                             fill: true,
-                            tension: 0.42,
+                            tension: 0.38,
                             borderWidth: 3,
                             pointRadius: isMobile ? 3.5 : 4.5,
-                            pointHoverRadius: 6.5,
                             pointBackgroundColor: colors.pointBg,
-                            pointBorderColor: colors.lineColor,
-                            pointBorderWidth: 2.5,
-                            pointHoverBackgroundColor: colors.lineColor,
-                            pointHoverBorderColor: '#FFFFFF'
+                            pointBorderColor: colors.primary,
+                            pointBorderWidth: 2.5
                         }
                     ]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    animation: {
-                        duration: animDuration,
-                        easing: 'easeOutQuart'
-                    },
-                    interaction: {
-                        mode: 'index',
-                        intersect: false
-                    },
+                    animation: { duration: animDuration, easing: 'easeOutQuart' },
+                    interaction: { mode: 'index', intersect: false },
                     plugins: {
-                        legend: {
-                            display: false
-                        },
+                        legend: { display: false },
                         tooltip: {
                             backgroundColor: colors.tooltipBg,
-                            titleFont: { family: "'Poppins', sans-serif", size: 12, weight: '600' },
-                            bodyFont: { family: "'Poppins', sans-serif", size: 12 },
                             cornerRadius: 10,
                             padding: 12,
-                            displayColors: false,
                             callbacks: {
                                 label: function (context) {
                                     var val = Number(context.parsed.y || 0);
-                                    var formatted = val.toLocaleString('pt-PT', {
-                                        minimumFractionDigits: 2,
-                                        maximumFractionDigits: 2
-                                    });
-                                    return 'Receita: ' + formatted + ' Kz';
-                                },
-                                afterLabel: function (context) {
-                                    var idx = context.dataIndex;
-                                    var enr = (chartData.monthlyEnrollments && chartData.monthlyEnrollments[idx]) || 0;
-                                    var reg = (chartData.monthlyStudents && chartData.monthlyStudents[idx]) || 0;
-                                    return ['Inscrições: ' + enr, 'Matrículas: ' + reg];
+                                    return 'Receita: ' + val.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Kz';
                                 }
                             }
                         }
                     },
                     scales: {
-                        x: {
-                            grid: {
-                                display: false,
-                                drawBorder: false
-                            },
-                            ticks: {
-                                color: colors.textColor,
-                                font: {
-                                    family: "'Poppins', sans-serif",
-                                    size: isMobile ? 10 : 12
-                                }
-                            }
-                        },
+                        x: { grid: { display: false, drawBorder: false }, ticks: { color: colors.textColor } },
                         y: {
                             beginAtZero: true,
                             suggestedMax: hasRevenueData ? undefined : 100000,
-                            grid: {
-                                color: colors.gridColor,
-                                drawBorder: false
-                            },
+                            grid: { color: colors.gridColor, drawBorder: false },
                             ticks: {
                                 maxTicksLimit: 5,
                                 color: colors.textColor,
-                                font: {
-                                    family: "'Poppins', sans-serif",
-                                    size: isMobile ? 10 : 11
-                                },
-                                callback: function (val) {
-                                    return formatCompactKz(val);
-                                }
+                                callback: function (val) { return formatCompactKz(val); }
                             }
                         }
                     }
                 }
             });
-
-            markChartLoaded(ctxMain);
+        } else {
+            mainChartInstance = new Chart(ctx2d, {
+                type: 'bar',
+                data: {
+                    labels: chartData.monthsLabels || [],
+                    datasets: [
+                        {
+                            label: 'Inscrições',
+                            data: chartData.monthlyEnrollments || [],
+                            backgroundColor: colors.primary,
+                            borderRadius: 6,
+                            maxBarThickness: 26
+                        },
+                        {
+                            label: 'Matrículas',
+                            data: chartData.monthlyStudents || [],
+                            backgroundColor: colors.emerald,
+                            borderRadius: 6,
+                            maxBarThickness: 26
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: animDuration, easing: 'easeOutQuart' },
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: { color: colors.textColor, usePointStyle: true, boxWidth: 8 }
+                        },
+                        tooltip: {
+                            backgroundColor: colors.tooltipBg,
+                            cornerRadius: 10,
+                            padding: 12
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false, drawBorder: false }, ticks: { color: colors.textColor } },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: colors.gridColor, drawBorder: false },
+                            ticks: { precision: 0, stepSize: 1, color: colors.textColor }
+                        }
+                    }
+                }
+            });
         }
+
+        markChartLoaded(ctxMain);
+    }
+
+    function initDashboardCharts() {
+        var dataEl = document.getElementById('dashboardAnalyticsData');
+        if (!dataEl || typeof Chart === 'undefined') {
+            return;
+        }
+
+        var chartData;
+        try {
+            chartData = JSON.parse(dataEl.getAttribute('data-chart') || '{}');
+        } catch (e) {
+            return;
+        }
+
+        var colors = getThemeColors();
+        var animDuration = prefersReducedMotion() ? 0 : 750;
+
+        renderMainChart(chartData, currentChartMode);
+
+        // Alternador Académico / Financeiro
+        document.querySelectorAll('[data-chart-mode]').forEach(function (btn) {
+            if (btn.dataset.cfModeBound === '1') {
+                return;
+            }
+            btn.dataset.cfModeBound = '1';
+            btn.addEventListener('click', function () {
+                var targetMode = btn.getAttribute('data-chart-mode') || 'academic';
+                currentChartMode = targetMode;
+                document.querySelectorAll('[data-chart-mode]').forEach(function (other) {
+                    var active = other.getAttribute('data-chart-mode') === targetMode;
+                    other.classList.toggle('btn-primary', active);
+                    other.classList.toggle('btn-outline-primary', !active);
+                });
+                renderMainChart(chartData, targetMode);
+            });
+        });
 
         // 2. Gráfico Doughnut: Distribuição por Curso
         var ctxCourse = document.getElementById('courseDistributionChart');
@@ -221,7 +266,7 @@
 
             var courseCounts = chartData.courseCounts || [];
             var courseLabels = chartData.courseLabels || [];
-            var courseColors = chartData.courseColors || ['#5B4CE6', '#38BDF8', '#22C55E', '#F59E0B'];
+            var courseColors = [colors.primary, colors.sky, colors.emerald, colors.amber];
             var totalCourses = courseCounts.reduce(function (a, b) { return a + (Number(b) || 0); }, 0);
 
             courseChartInstance = new Chart(ctxCourse.getContext('2d'), {
@@ -242,14 +287,9 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     cutout: '66%',
-                    animation: {
-                        duration: animDuration,
-                        easing: 'easeOutQuart'
-                    },
+                    animation: { duration: animDuration, easing: 'easeOutQuart' },
                     plugins: {
-                        legend: {
-                            display: false
-                        },
+                        legend: { display: false },
                         tooltip: {
                             backgroundColor: colors.tooltipBg,
                             cornerRadius: 8,
@@ -283,13 +323,10 @@
 
     if (!window.__cfDashboardListenersBound) {
         window.__cfDashboardListenersBound = true;
-
         window.addEventListener('cf:page-loaded', bootstrapDashboard);
-
         window.addEventListener('cf:theme-changed', function () {
             setTimeout(initDashboardCharts, 30);
         });
-
         window.addEventListener('resize', function () {
             if (window.innerWidth === lastWidth) {
                 return;

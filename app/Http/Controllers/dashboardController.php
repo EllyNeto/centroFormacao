@@ -42,13 +42,36 @@ class dashboardController extends Controller
         $openRooms = Room::where('status', 'Aberta')->count();
         $ongoingRooms = Room::where('status', 'Em curso')->count();
 
-        // Indicadores de inscrições e matrículas (confirmadas vs. pendentes de pagamento).
+        // Indicadores de inscrições, género (Homens vs. Mulheres) e matrículas.
         $totalEnrollments = Enrollment::count();
         $pendingEnrollments = Enrollment::where('status', 'Pendente')->count();
 
+        $maleEnrollments = Enrollment::where('gender', 'Masculino')->count();
+        $femaleEnrollments = Enrollment::where('gender', 'Feminino')->count();
+        $unspecifiedGenderEnrollments = max(0, $totalEnrollments - $maleEnrollments - $femaleEnrollments);
+        $knownGenderTotal = $maleEnrollments + $femaleEnrollments;
+        $malePercent = $knownGenderTotal > 0 ? round(($maleEnrollments / $knownGenderTotal) * 100, 1) : 0.0;
+        $femalePercent = $knownGenderTotal > 0 ? round(100.0 - $malePercent, 1) : 0.0;
+
+        $genderStats = [
+            'male_count' => $maleEnrollments,
+            'female_count' => $femaleEnrollments,
+            'unspecified_count' => $unspecifiedGenderEnrollments,
+            'known_total' => $knownGenderTotal,
+            'male_percentage' => $malePercent,
+            'female_percentage' => $femalePercent,
+        ];
+
         $totalRegistrations = Registration::count();
         $activeRegistrations = Registration::where('status', Registration::STATUS_ACTIVE)->count();
+        $confirmedRegistrationsCount = Registration::whereIn('status', [
+            Registration::STATUS_ACTIVE,
+            Registration::STATUS_COMPLETED,
+        ])->count();
         $pendingRegistrations = Registration::where('status', Registration::STATUS_PENDING)->count();
+        $conversionRate = $totalEnrollments > 0
+            ? round(($confirmedRegistrationsCount / $totalEnrollments) * 100, 1)
+            : 0.0;
         $currentYear = (string) now()->year;
         $registrationsCurrentYear = Registration::where('academic_year', 'like', $currentYear.'%')->count();
 
@@ -127,6 +150,8 @@ class dashboardController extends Controller
             'ongoingRooms',
             'totalEnrollments',
             'pendingEnrollments',
+            'genderStats',
+            'conversionRate',
             'totalRegistrations',
             'activeRegistrations',
             'pendingRegistrations',
@@ -227,7 +252,7 @@ class dashboardController extends Controller
      */
     private function buildCourseDistribution(): array
     {
-        $palette = ['#5B4CE6', '#38BDF8', '#22C55E', '#F59E0B'];
+        $palette = ['#1D4ED8', '#0EA5E9', '#16A34A', '#F59E0B'];
 
         $courses = Course::withCount('enrollments')
             ->orderByDesc('enrollments_count')

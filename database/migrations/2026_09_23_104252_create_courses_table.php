@@ -19,7 +19,7 @@ class CreateCoursesTable extends Migration
             $table->text('description')->nullable();
             $table->integer('duration');
             $table->boolean('status');
-            $table->float('value');
+            $table->decimal('value', 12, 2);
             $table->timestamps();
             $table->softDeletes();
         });

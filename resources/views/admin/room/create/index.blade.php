@@ -1,6 +1,6 @@
 @extends('layout.main')
 
-@section('title', 'Adicionar Nova Turma')
+@section('title', 'Cadastrar Nova Turma')
 
 @section('content')
 {{-- Estrutura principal da página de registo de turma --}}

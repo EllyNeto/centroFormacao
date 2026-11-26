@@ -45,7 +45,7 @@
 
 	<!-- Mobile Specific -->
 	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-	<meta name="theme-color" content="#5B4CE6">
+	<meta name="theme-color" content="#1D4ED8">
 
 	<!-- Page Title Here -->
 	<title>@yield('title', 'Academia : Sistema de Gestão Educacional')</title>

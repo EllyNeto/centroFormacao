@@ -18,7 +18,7 @@
 						<h4 class="card-title mb-0">Inscrições</h4>
 						@if (Auth::user()?->canEdit())
 							<a href="{{ route('enrollment.create') }}" class="btn btn-primary btn-sm" aria-label="Registar nova inscrição">
-								<i class="fa fa-plus me-1"></i> Nova<span class="d-none d-sm-inline"> Inscrição</span>
+								<i class="fa fa-plus me-1"></i> Registar<span class="d-none d-sm-inline"> Inscrição</span>
 							</a>
 						@endif
 					</div>
@@ -113,13 +113,11 @@
 															<i class="fa fa-eye me-2 text-primary"></i> Ver Detalhes
 														</a>
 														@if (Auth::user()?->canEdit())
-															@if (! $enrollment->hasConfirmedPayment())
-																<a class="dropdown-item text-success" href="{{ route('payment.create', ['enrollment_id' => $enrollment->id]) }}">
-																	<i class="fa fa-money me-2"></i> Registar Pagamento
-																</a>
-															@endif
+															<a class="dropdown-item text-success" href="{{ route('payment.create', ['enrollment_id' => $enrollment->id]) }}">
+																<i class="fa fa-money me-2"></i> Registar Pagamento
+															</a>
 															<a class="dropdown-item" href="{{ route('registration.create', ['enrollment_id' => $enrollment->id]) }}">
-																<i class="fa fa-id-card-o me-2 text-info"></i> Criar Matrícula
+																<i class="fa fa-id-card-o me-2 text-info"></i> Registar Matrícula
 															</a>
 															<a class="dropdown-item" href="{{ route('enrollment.edit', $enrollment->id) }}">
 																<i class="fa fa-edit me-2 text-warning"></i> Editar

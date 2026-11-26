@@ -19,7 +19,7 @@ use Tests\TestCase;
  * Simula o uso real do sistema pela secretaria do centro de formação:
  * criação de estrutura académica, inscrições, tentativas de erro comuns,
  * pagamentos parciais e totais, emissão de facturas, confirmação automática
- * e reversão de matrículas, pauta oficial/CSV das turmas, relatório de adesão
+ * e reversão de matrículas, lista nominal oficial/CSV das turmas, relatório de adesão
  * e verificação do painel de controlo.
  */
 class UserJourneyFeatureTest extends TestCase
@@ -80,12 +80,13 @@ class UserJourneyFeatureTest extends TestCase
         $room = Room::firstOrFail();
         $this->assertSame(2, $room->max_capacity);
 
-        // 2. Inscrever dois candidatos no curso.
+        // 2. Inscrever dois candidatos no curso (1 mulher, 1 homem).
         $this->post(route('enrollment.store'), [
             'name' => 'Carla Mendes',
             'number_of_identify' => '009001112LA045',
             'email' => 'carla@example.com',
             'phone' => '924111222',
+            'gender' => 'Feminino',
             'course_id' => $course->id,
             'shift' => 'Manhã',
         ])->assertRedirect(route('enrollment.index'));
@@ -95,6 +96,7 @@ class UserJourneyFeatureTest extends TestCase
             'number_of_identify' => '009002223LA045',
             'email' => 'daniel@example.com',
             'phone' => '924333444',
+            'gender' => 'Masculino',
             'course_id' => $course->id,
             'shift' => 'Manhã',
         ])->assertRedirect(route('enrollment.index'));
@@ -173,19 +175,29 @@ class UserJourneyFeatureTest extends TestCase
 
         $secondPayment = Payment::latest('id')->firstOrFail();
 
-        // 7. Factura oficial A4 deve mostrar Factura-Recibo, nº de estudante e saldo 0,00 Kz.
+        // 7. Factura oficial A4 + Recibo oficial A4 separado (RC-...) com nº de estudante e saldo 0,00 Kz.
         $this->get(route('payment.invoice', $secondPayment->id))
             ->assertStatus(200)
-            ->assertSee('Factura-Recibo')
+            ->assertSee('Factura')
             ->assertSee($secondPayment->invoice_number)
             ->assertSee($carlaReg->student_number)
             ->assertSee('Carla Mendes')
-            ->assertSee('0,00 Kz');
+            ->assertSee('0,00 Kz')
+            ->assertSee(Payment::INTERNAL_DOCUMENT_DISCLAIMER);
 
-        // 8. Pauta oficial e CSV da turma: Carla aparece com nº de estudante, Daniel não (pendente).
+        $this->get(route('payment.receipt', $secondPayment->id))
+            ->assertStatus(200)
+            ->assertSee('RECIBO DE PAGAMENTO')
+            ->assertSee($secondPayment->receipt_number)
+            ->assertSee('Vinte mil kwanzas')
+            ->assertSee(Payment::INTERNAL_DOCUMENT_DISCLAIMER);
+
+        // 8. Lista nominal oficial e CSV da turma: Carla aparece com nº de estudante e género, Daniel não (pendente).
         $this->get(route('room.printStudents', $room->id))
             ->assertStatus(200)
+            ->assertSee('Lista Nominal de Formandos')
             ->assertSee('Carla Mendes')
+            ->assertSee('Feminino')
             ->assertSee($carlaReg->student_number)
             ->assertDontSee('Daniel Costa');
 

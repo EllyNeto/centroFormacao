@@ -67,6 +67,10 @@ class ReportController extends Controller
                 'Valor (Kz)',
                 'Turmas',
                 'Inscrições',
+                'Homens',
+                'Homens (%)',
+                'Mulheres',
+                'Mulheres (%)',
                 'Total Matrículas',
                 'Matrículas Confirmadas',
                 'Pendentes de Pagamento',
@@ -82,6 +86,10 @@ class ReportController extends Controller
                     number_format($row['course_value'], 2, ',', '.'),
                     $row['rooms_count'],
                     $row['enrollments_count'],
+                    $row['male_count'],
+                    number_format($row['male_percentage'], 1, ',', '.').'%',
+                    $row['female_count'],
+                    number_format($row['female_percentage'], 1, ',', '.').'%',
                     $row['total_registrations'],
                     $row['confirmed_registrations'],
                     $row['pending_registrations'],
@@ -98,6 +106,10 @@ class ReportController extends Controller
                 '-',
                 $totals['rooms_count'],
                 $totals['enrollments_count'],
+                $totals['male_count'],
+                number_format($totals['male_percentage'], 1, ',', '.').'%',
+                $totals['female_count'],
+                number_format($totals['female_percentage'], 1, ',', '.').'%',
                 $totals['total_registrations'],
                 $totals['confirmed_registrations'],
                 $totals['pending_registrations'],
@@ -127,10 +139,11 @@ class ReportController extends Controller
      */
     private function buildCourseAdoptionData(Request $request): array
     {
-        // 1. Extracção dos filtros da requisição (ano lectivo, curso, turno e período).
+        // 1. Extracção dos filtros da requisição (ano lectivo, curso, turno, género e período).
         $academicYear = trim($request->string('academic_year')->toString());
         $courseId = $request->integer('course_id') ?: null;
         $shift = trim($request->string('shift')->toString());
+        $gender = trim($request->string('gender')->toString());
         $startDate = trim($request->string('start_date')->toString());
         $endDate = trim($request->string('end_date')->toString());
 
@@ -149,16 +162,19 @@ class ReportController extends Controller
         if ($shift !== '' && in_array($shift, ['Manhã', 'Tarde', 'Pós-Laboral'], true)) {
             $enrollmentsQuery->where('shift', $shift);
         }
+        if ($gender !== '' && in_array($gender, Enrollment::GENDERS, true)) {
+            $enrollmentsQuery->where('gender', $gender);
+        }
         if ($startDate !== '') {
             $enrollmentsQuery->whereDate('created_at', '>=', $startDate);
         }
         if ($endDate !== '') {
             $enrollmentsQuery->whereDate('created_at', '<=', $endDate);
         }
-        $enrollments = $enrollmentsQuery->get(['id', 'course_id', 'shift', 'status', 'created_at']);
+        $enrollments = $enrollmentsQuery->get(['id', 'course_id', 'shift', 'gender', 'status', 'created_at']);
 
-        // 4. Consulta das matrículas filtradas (com curso e turno pré-carregados).
-        $registrationsQuery = Registration::with(['enrollment:id,course_id,shift', 'room:id,course_id,shift']);
+        // 4. Consulta das matrículas filtradas (com curso, turno e género pré-carregados).
+        $registrationsQuery = Registration::with(['enrollment:id,course_id,shift,gender', 'room:id,course_id,shift']);
         if ($academicYear !== '') {
             $registrationsQuery->where('academic_year', $academicYear);
         }
@@ -168,6 +184,9 @@ class ReportController extends Controller
         if ($shift !== '' && in_array($shift, ['Manhã', 'Tarde', 'Pós-Laboral'], true)) {
             $registrationsQuery->whereHas('room', fn ($query) => $query->where('shift', $shift));
         }
+        if ($gender !== '' && in_array($gender, Enrollment::GENDERS, true)) {
+            $registrationsQuery->whereHas('enrollment', fn ($query) => $query->where('gender', $gender));
+        }
         if ($startDate !== '') {
             $registrationsQuery->whereDate('registration_date', '>=', $startDate);
         }
@@ -176,13 +195,16 @@ class ReportController extends Controller
         }
         $registrations = $registrationsQuery->get();
 
-        // 5. Consulta dos pagamentos filtrados para apurar a receita real por curso.
-        $paymentsQuery = Payment::with(['enrollment:id,course_id,shift', 'registration:id,academic_year']);
+        // 5. Consulta dos pagamentos filtrados para apurar a receita real (propinas + taxas adicionais confirmadas).
+        $paymentsQuery = Payment::with(['enrollment:id,course_id,shift,gender', 'registration:id,academic_year']);
         if ($courseId !== null) {
             $paymentsQuery->whereHas('enrollment', fn ($query) => $query->where('course_id', $courseId));
         }
         if ($shift !== '' && in_array($shift, ['Manhã', 'Tarde', 'Pós-Laboral'], true)) {
             $paymentsQuery->whereHas('enrollment', fn ($query) => $query->where('shift', $shift));
+        }
+        if ($gender !== '' && in_array($gender, Enrollment::GENDERS, true)) {
+            $paymentsQuery->whereHas('enrollment', fn ($query) => $query->where('gender', $gender));
         }
         if ($academicYear !== '') {
             $paymentsQuery->where(function ($query) use ($academicYear): void {
@@ -227,6 +249,14 @@ class ReportController extends Controller
             $coursePayments = $paymentsByCourse->get($course->id, collect());
 
             $enrollmentsCount = $courseEnrollments->count();
+            $maleCount = $courseEnrollments->where('gender', 'Masculino')->count();
+            $femaleCount = $courseEnrollments->where('gender', 'Feminino')->count();
+            $unspecifiedCount = max(0, $enrollmentsCount - $maleCount - $femaleCount);
+
+            $knownGenderTotal = $maleCount + $femaleCount;
+            $malePct = $knownGenderTotal > 0 ? round(($maleCount / $knownGenderTotal) * 100, 1) : 0.0;
+            $femalePct = $knownGenderTotal > 0 ? round(100.0 - $malePct, 1) : 0.0;
+
             $totalRegs = $courseRegistrations->count();
             $confirmedRegs = $courseRegistrations->filter(fn (Registration $registration): bool => $registration->isConfirmed())->count();
             $pendingRegs = $courseRegistrations->where('status', Registration::STATUS_PENDING)->count();
@@ -255,6 +285,11 @@ class ReportController extends Controller
                 'course_status' => (bool) $course->status,
                 'rooms_count' => (int) $course->rooms_count,
                 'enrollments_count' => $enrollmentsCount,
+                'male_count' => $maleCount,
+                'female_count' => $femaleCount,
+                'unspecified_count' => $unspecifiedCount,
+                'male_percentage' => $malePct,
+                'female_percentage' => $femalePct,
                 'total_registrations' => $totalRegs,
                 'confirmed_registrations' => $confirmedRegs,
                 'pending_registrations' => $pendingRegs,
@@ -266,8 +301,15 @@ class ReportController extends Controller
             ];
         })->sortByDesc('confirmed_registrations')->values();
 
-        // 8. Consolidação dos totais globais para os cartões KPI e rodapé da tabela.
+        // 8. Consolidação dos totais globais e taxas de género (Homens vs. Mulheres).
         $totalEnrollments = (int) $courseMetrics->sum('enrollments_count');
+        $totalMale = (int) $courseMetrics->sum('male_count');
+        $totalFemale = (int) $courseMetrics->sum('female_count');
+        $totalUnspecified = max(0, $totalEnrollments - $totalMale - $totalFemale);
+        $knownGenderGlobal = $totalMale + $totalFemale;
+        $globalMalePct = $knownGenderGlobal > 0 ? round(($totalMale / $knownGenderGlobal) * 100, 1) : 0.0;
+        $globalFemalePct = $knownGenderGlobal > 0 ? round(100.0 - $globalMalePct, 1) : 0.0;
+
         $totalRegistrations = (int) $courseMetrics->sum('total_registrations');
         $totalConfirmed = (int) $courseMetrics->sum('confirmed_registrations');
         $totalPending = (int) $courseMetrics->sum('pending_registrations');
@@ -278,6 +320,11 @@ class ReportController extends Controller
         $totals = [
             'rooms_count' => (int) $courseMetrics->sum('rooms_count'),
             'enrollments_count' => $totalEnrollments,
+            'male_count' => $totalMale,
+            'female_count' => $totalFemale,
+            'unspecified_count' => $totalUnspecified,
+            'male_percentage' => $globalMalePct,
+            'female_percentage' => $globalFemalePct,
             'total_registrations' => $totalRegistrations,
             'confirmed_registrations' => $totalConfirmed,
             'pending_registrations' => $totalPending,
@@ -285,6 +332,15 @@ class ReportController extends Controller
             'conversion_rate' => $totalEnrollments > 0 ? round(($totalConfirmed / $totalEnrollments) * 100, 1) : 0.0,
             'confirmed_revenue' => $totalConfirmedRevenue,
             'pending_revenue' => $totalPendingRevenue,
+        ];
+
+        $genderStats = [
+            'male_count' => $totalMale,
+            'female_count' => $totalFemale,
+            'unspecified_count' => $totalUnspecified,
+            'known_total' => $knownGenderGlobal,
+            'male_percentage' => $globalMalePct,
+            'female_percentage' => $globalFemalePct,
         ];
 
         // 9. Distribuição de adesão por turno (Manhã, Tarde, Pós-Laboral).
@@ -344,10 +400,13 @@ class ReportController extends Controller
             ->orderByDesc('academic_year')
             ->pluck('academic_year');
 
+        $genders = Enrollment::GENDERS;
+
         $filters = [
             'academic_year' => $academicYear,
             'course_id' => $courseId,
             'shift' => $shift,
+            'gender' => $gender,
             'start_date' => $startDate,
             'end_date' => $endDate,
         ];
@@ -355,12 +414,14 @@ class ReportController extends Controller
         return compact(
             'courseMetrics',
             'totals',
+            'genderStats',
             'shiftStats',
             'monthlyTrend',
             'chartData',
             'allCourses',
             'academicYears',
             'shifts',
+            'genders',
             'filters',
         );
     }

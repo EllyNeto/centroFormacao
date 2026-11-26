@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Http\Requests\Teacher;
+
+use App\Models\Teacher;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class UpdateTeacherRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user()?->canEdit() ?? false;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'number_of_identify' => strtoupper((string) preg_replace('/\s+/', '', trim((string) $this->input('number_of_identify')))),
+            'phone' => (string) preg_replace('/[\s\-]+/', '', trim((string) $this->input('phone'))),
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        $teacherId = (int) $this->route('id');
+        $teacher = Teacher::find($teacherId);
+
+        $biRules = [
+            'required',
+            'string',
+            'max:50',
+            Rule::unique('teachers', 'number_of_identify')->ignore($teacherId),
+        ];
+
+        $existingBi = $teacher ? strtoupper((string) preg_replace('/\s+/', '', (string) $teacher->number_of_identify)) : '';
+        if ($this->input('number_of_identify') !== $existingBi) {
+            $biRules[] = 'regex:/^\d{9}[A-Z]{2}\d{3}$/';
+        }
+
+        $phoneRules = ['required', 'string', 'max:30'];
+        $existingPhone = $teacher ? (string) preg_replace('/[\s\-]+/', '', (string) $teacher->phone) : '';
+        if ($this->input('phone') !== $existingPhone) {
+            $phoneRules[] = 'regex:/^(?:\+?244|00244)?9\d{8}$/';
+        }
+
+        return [
+            'name' => ['required', 'string', 'min:3', 'max:255'],
+            'number_of_identify' => $biRules,
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('teachers', 'email')->ignore($teacherId),
+            ],
+            'gender' => ['required', Rule::in(['Masculino', 'Feminino'])],
+            'specialization' => ['required', 'string', 'min:2', 'max:255'],
+            'phone' => $phoneRules,
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'number_of_identify.regex' => 'O número do BI deve seguir o formato angolano (ex.: 007654321LA045).',
+            'number_of_identify.unique' => 'Já existe outro formador cadastrado (ou arquivado) com este número de BI.',
+            'email.unique' => 'Já existe outro formador cadastrado (ou arquivado) com este endereço de email.',
+            'phone.regex' => 'O número de telefone deve ser um contacto angolano válido (ex.: 923123456 ou +244923123456).',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'name' => 'nome completo',
+            'number_of_identify' => 'número do BI',
+            'email' => 'email',
+            'gender' => 'género',
+            'specialization' => 'especialização',
+            'phone' => 'telefone',
+            'image' => 'fotografia',
+        ];
+    }
+}

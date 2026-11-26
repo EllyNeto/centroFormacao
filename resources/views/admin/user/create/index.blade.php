@@ -1,5 +1,5 @@
 {{--
-    Vista: Adicionar Novo Utilizador (admin/user/create/index.blade.php)
+    Vista: Cadastrar Novo Utilizador (admin/user/create/index.blade.php)
     Design System Academia SaaS — Zero CSS/JS inline.
 --}}
 @extends('layout.main')

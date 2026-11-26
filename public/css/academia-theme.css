@@ -3,8 +3,8 @@
  * Fonte visual de verdade: Academia Academic Dashboard Showcase
  *
  * Princípios:
- * - Paleta limpa: Roxo Academia (#5B4CE6), fundo suave (#F6F7FB), superfícies brancas (#FFFFFF)
- * - Sidebar branca em Desktop/Tablet com pill lavanda activa (#EEECFD);
+ * - Paleta limpa: Azul Institucional (#1D4ED8), fundo suave (#F6F7FB), superfícies brancas (#FFFFFF)
+ * - Sidebar branca em Desktop/Tablet com pill lavanda activa (#EFF6FF);
  *   Header roxo vibrante + barra inferior de navegação fixa em Mobile.
  * - Animações leves aceleradas por GPU (transform/opacity) com curvas naturais
  *   e respeito rigoroso por `prefers-reduced-motion: reduce`.
@@ -14,26 +14,26 @@
    1. TOKENS DO DESIGN SYSTEM ACADEMIA
    ========================================================================== */
 :root {
-    --primary: #5B4CE6 !important;
-    --primary-hover: #4B3CD6 !important;
-    --primary-dark: #4334C7 !important;
-    --ac-purple: #5B4CE6;
-    --ac-purple-soft: #EEECFD;
-    --ac-purple-glow: rgba(91, 76, 230, 0.16);
+    --primary: #1D4ED8 !important;
+    --primary-hover: #1E40AF !important;
+    --primary-dark: #1E3A8A !important;
+    --ac-purple: #1D4ED8;
+    --ac-purple-soft: #EFF6FF;
+    --ac-purple-glow: rgba(29, 78, 216, 0.16);
     --ac-sky: #38BDF8;
     --ac-emerald: #22C55E;
     --ac-amber: #F59E0B;
     --ac-canvas: #F6F7FB;
     --ac-surface: #FFFFFF;
     --ac-border: #ECEFF7;
-    --ac-ink: #1E1B4B;
+    --ac-ink: #0F172A;
     --ac-ink-soft: #475569;
     --ac-muted: #64748B;
     --ac-ease: cubic-bezier(0.22, 1, 0.36, 1);
     --ac-radius-lg: 1rem;
     --ac-radius-md: 0.75rem;
-    --ac-shadow-card: 0 4px 20px rgba(30, 27, 75, 0.04), 0 1px 3px rgba(30, 27, 75, 0.02);
-    --ac-shadow-hover: 0 14px 30px -8px rgba(91, 76, 230, 0.14), 0 4px 12px rgba(30, 27, 75, 0.04);
+    --ac-shadow-card: 0 4px 20px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.02);
+    --ac-shadow-hover: 0 14px 30px -8px rgba(29, 78, 216, 0.14), 0 4px 12px rgba(15, 23, 42, 0.04);
 }
 
 body,
@@ -53,7 +53,7 @@ body,
     left: 0;
     width: 100%;
     height: 3px;
-    background: linear-gradient(90deg, #5B4CE6 0%, #818CF8 55%, #38BDF8 100%);
+    background: linear-gradient(90deg, #1D4ED8 0%, #60A5FA 55%, #38BDF8 100%);
     transform-origin: left center;
     transform: scaleX(0);
     opacity: 0;
@@ -90,10 +90,10 @@ body,
     width: 38px;
     height: 38px;
     border-radius: 11px;
-    background: linear-gradient(135deg, #5B4CE6 0%, #7C6FF7 100%) !important;
+    background: linear-gradient(135deg, #1D4ED8 0%, #3B82F6 100%) !important;
     border: none !important;
     color: #FFFFFF !important;
-    box-shadow: 0 6px 14px rgba(91, 76, 230, 0.28) !important;
+    box-shadow: 0 6px 14px rgba(29, 78, 216, 0.28) !important;
     transition: transform 0.25s var(--ac-ease);
 }
 
@@ -158,7 +158,7 @@ body,
 [data-header-position="fixed"] .header {
     background: var(--ac-surface) !important;
     border-bottom: 1px solid var(--ac-border);
-    box-shadow: 0 2px 12px rgba(30, 27, 75, 0.03) !important;
+    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03) !important;
     transition: background-color 0.25s ease, border-color 0.25s ease;
 }
 
@@ -209,8 +209,8 @@ body,
 
 .cf-global-search-input:focus {
     background-color: #FFFFFF;
-    border-color: rgba(91, 76, 230, 0.45);
-    box-shadow: 0 0 0 4px rgba(91, 76, 230, 0.1);
+    border-color: rgba(29, 78, 216, 0.45);
+    box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.1);
 }
 
 .cf-global-search-input:focus + .cf-search-kbd,
@@ -239,7 +239,7 @@ body,
     background: #FFFFFF;
     border: 1px solid var(--ac-border);
     border-radius: 0.9rem;
-    box-shadow: 0 18px 40px -8px rgba(30, 27, 75, 0.16);
+    box-shadow: 0 18px 40px -8px rgba(15, 23, 42, 0.16);
     padding: 0.45rem;
     max-height: 360px;
     overflow-y: auto;
@@ -316,7 +316,7 @@ body,
 .header-right .notification_dropdown .nav-link:hover,
 .header-right .nav-item .nav-link:hover {
     background-color: var(--ac-purple-soft) !important;
-    border-color: rgba(91, 76, 230, 0.25) !important;
+    border-color: rgba(29, 78, 216, 0.25) !important;
     color: var(--ac-purple) !important;
     transform: translateY(-1px);
 }
@@ -352,12 +352,12 @@ body,
 }
 
 .cf-header-profile:hover {
-    border-color: rgba(91, 76, 230, 0.28) !important;
+    border-color: rgba(29, 78, 216, 0.28) !important;
     background: var(--ac-purple-soft) !important;
 }
 
 .cf-header-avatar {
-    background: linear-gradient(135deg, #5B4CE6 0%, #7C6FF7 100%) !important;
+    background: linear-gradient(135deg, #1D4ED8 0%, #3B82F6 100%) !important;
     color: #FFFFFF !important;
     font-size: 0.74rem;
     font-weight: 700;
@@ -497,7 +497,7 @@ body .dlabnav .metismenu > li.mm-active > a,
 body[data-sidebarbg] .dlabnav .metismenu > li.mm-active > a {
     color: var(--ac-purple) !important;
     background: var(--ac-purple-soft) !important;
-    border-color: rgba(91, 76, 230, 0.16) !important;
+    border-color: rgba(29, 78, 216, 0.16) !important;
     font-weight: 700 !important;
     box-shadow: none !important;
 }
@@ -535,7 +535,7 @@ body[data-sidebarbg] .dlabnav .metismenu > li.mm-active > a .cf-nav-svg {
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #5B4CE6 0%, #818CF8 100%);
+    background: linear-gradient(135deg, #1D4ED8 0%, #60A5FA 100%);
     color: #FFFFFF;
     font-size: 0.78rem;
     font-weight: 700;
@@ -570,7 +570,7 @@ body[data-sidebarbg] .dlabnav .metismenu > li.mm-active > a .cf-nav-svg {
 }
 
 /* ==========================================================================
-   4. PALETA GLOBAL DE BOTÕES, BADGES, CARTÕES E TABELAS (ROXO ACADEMIA)
+   4. PALETA GLOBAL DE BOTÕES, BADGES, CARTÕES E TABELAS (Azul Institucional)
    ========================================================================== */
 .btn {
     transition: transform 0.16s var(--ac-ease), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
@@ -583,7 +583,7 @@ body[data-sidebarbg] .dlabnav .metismenu > li.mm-active > a .cf-nav-svg {
 .btn-primary {
     background-color: var(--ac-purple) !important;
     border-color: var(--ac-purple) !important;
-    box-shadow: 0 4px 12px rgba(91, 76, 230, 0.22);
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.22);
 }
 
 .btn-primary:hover,
@@ -591,13 +591,13 @@ body[data-sidebarbg] .dlabnav .metismenu > li.mm-active > a .cf-nav-svg {
 .btn-primary:active {
     background-color: var(--primary-hover) !important;
     border-color: var(--primary-hover) !important;
-    box-shadow: 0 8px 18px rgba(91, 76, 230, 0.28) !important;
+    box-shadow: 0 8px 18px rgba(29, 78, 216, 0.28) !important;
     transform: translateY(-1px);
 }
 
 .btn-outline-primary {
     color: var(--ac-purple) !important;
-    border-color: rgba(91, 76, 230, 0.45) !important;
+    border-color: rgba(29, 78, 216, 0.45) !important;
 }
 
 .btn-outline-primary:hover {
@@ -698,7 +698,7 @@ body[data-sidebarbg] .dlabnav .metismenu > li.mm-active > a .cf-nav-svg {
 
 .cf-kpi-academia:hover {
     transform: translateY(-4px);
-    border-color: rgba(91, 76, 230, 0.24);
+    border-color: rgba(29, 78, 216, 0.24);
     box-shadow: var(--ac-shadow-hover);
 }
 
@@ -725,8 +725,8 @@ body[data-sidebarbg] .dlabnav .metismenu > li.mm-active > a .cf-nav-svg {
 }
 
 .cf-kpi-box-purple {
-    background: linear-gradient(135deg, #6D5DF6 0%, #5B4CE6 100%);
-    box-shadow: 0 8px 18px rgba(91, 76, 230, 0.28);
+    background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+    box-shadow: 0 8px 18px rgba(29, 78, 216, 0.28);
 }
 
 .cf-kpi-box-sky {
@@ -799,13 +799,13 @@ body[data-sidebarbg] .dlabnav .metismenu > li.mm-active > a .cf-nav-svg {
 .cf-revenue-pill {
     display: inline-flex;
     align-items: center;
-    background: linear-gradient(135deg, #5B4CE6 0%, #6D5DF6 100%);
+    background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%);
     color: #FFFFFF;
     font-size: 0.78rem;
     font-weight: 700;
     padding: 0.3rem 0.78rem;
     border-radius: 0.6rem;
-    box-shadow: 0 4px 12px rgba(91, 76, 230, 0.25);
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
 }
 
 .cf-period-chip {
@@ -877,7 +877,7 @@ body[data-sidebarbg] .dlabnav .metismenu > li.mm-active > a .cf-nav-svg {
 
 .cf-avatar-tone-purple {
     background: #E8E5FF;
-    color: #5B4CE6;
+    color: #1D4ED8;
 }
 
 .cf-avatar-tone-sky {
@@ -963,7 +963,7 @@ body[data-sidebarbg] .dlabnav .metismenu > li.mm-active > a .cf-nav-svg {
     background: var(--ac-purple);
     margin-top: 0.35rem;
     flex-shrink: 0;
-    box-shadow: 0 0 0 4px rgba(91, 76, 230, 0.16);
+    box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.16);
 }
 
 .cf-schedule-body {
@@ -1028,7 +1028,7 @@ body[data-sidebarbg] .dlabnav .metismenu > li.mm-active > a .cf-nav-svg {
 }
 
 .cf-dot-color-0,
-.cf-dot-purple { background-color: #5B4CE6; }
+.cf-dot-purple { background-color: #1D4ED8; }
 .cf-dot-color-1 { background-color: #38BDF8; }
 .cf-dot-color-2,
 .cf-dot-emerald { background-color: #22C55E; }
@@ -1383,9 +1383,9 @@ body[data-sidebarbg] .dlabnav .metismenu > li.mm-active > a .cf-nav-svg {
     .header,
     .header-content,
     [data-sidebar-style="overlay"] .header {
-        background: linear-gradient(135deg, #5B4CE6 0%, #6D5DF6 100%) !important;
+        background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%) !important;
         border-color: transparent !important;
-        box-shadow: 0 4px 16px rgba(91, 76, 230, 0.24) !important;
+        box-shadow: 0 4px 16px rgba(29, 78, 216, 0.24) !important;
     }
 
     .nav-header .cf-brand-mark {
@@ -1416,7 +1416,7 @@ body[data-sidebarbg] .dlabnav .metismenu > li.mm-active > a .cf-nav-svg {
     }
 
     .cf-bell-dot {
-        border-color: #5B4CE6;
+        border-color: #1D4ED8;
     }
 
     .cf-header-profile {
@@ -1426,7 +1426,7 @@ body[data-sidebarbg] .dlabnav .metismenu > li.mm-active > a .cf-nav-svg {
 
     .cf-header-avatar {
         background: #FFFFFF !important;
-        color: #5B4CE6 !important;
+        color: #1D4ED8 !important;
     }
 
     /* Drawer lateral móvel branco com transição suave */
@@ -1504,7 +1504,7 @@ body[data-sidebarbg] .dlabnav .metismenu > li.mm-active > a .cf-nav-svg {
         -webkit-backdrop-filter: blur(12px);
         border-top: 1px solid var(--ac-border);
         padding: 0.42rem 0.5rem calc(0.45rem + env(safe-area-inset-bottom, 0px));
-        box-shadow: 0 -6px 22px rgba(30, 27, 75, 0.08);
+        box-shadow: 0 -6px 22px rgba(15, 23, 42, 0.08);
     }
 
     .cf-bottom-nav-item {
@@ -1617,7 +1617,7 @@ body[data-theme-version="dark"],
 
 [data-theme-version="dark"] .cf-search-result-item:hover,
 [data-theme-version="dark"] .cf-search-result-item.is-focused {
-    background-color: rgba(91, 76, 230, 0.22) !important;
+    background-color: rgba(29, 78, 216, 0.22) !important;
     color: #C7D2FE !important;
 }
 
@@ -1646,13 +1646,13 @@ body[data-theme-version="dark"][data-sidebarbg] .dlabnav .metismenu > li > a .cf
 body[data-theme-version="dark"][data-sidebarbg] .dlabnav .metismenu li:hover > a,
 [data-theme-version="dark"] .dlabnav .metismenu a:hover,
 body[data-theme-version="dark"][data-sidebarbg] .dlabnav .metismenu a:hover {
-    background-color: rgba(91, 76, 230, 0.18) !important;
+    background-color: rgba(29, 78, 216, 0.18) !important;
     color: #A5B4FC !important;
 }
 
 [data-theme-version="dark"] .dlabnav .metismenu li.mm-active > a,
 body[data-theme-version="dark"][data-sidebarbg] .dlabnav .metismenu > li.mm-active > a {
-    background-color: rgba(91, 76, 230, 0.26) !important;
+    background-color: rgba(29, 78, 216, 0.26) !important;
     border-color: rgba(129, 140, 248, 0.3) !important;
     color: #C7D2FE !important;
 }
@@ -1663,7 +1663,7 @@ body[data-theme-version="dark"][data-sidebarbg] .dlabnav .metismenu > li.mm-acti
 }
 
 [data-theme-version="dark"] .cf-section-icon-mini {
-    background-color: rgba(91, 76, 230, 0.22);
+    background-color: rgba(29, 78, 216, 0.22);
     color: #A5B4FC;
 }
 
@@ -1681,7 +1681,7 @@ body[data-theme-version="dark"][data-sidebarbg] .dlabnav .metismenu > li.mm-acti
 [data-theme-version="dark"] .cf-activity-row:hover,
 [data-theme-version="dark"] .cf-schedule-item:hover,
 [data-theme-version="dark"] .table-hover tbody tr:hover {
-    background-color: rgba(91, 76, 230, 0.12) !important;
+    background-color: rgba(29, 78, 216, 0.12) !important;
 }
 
 [data-theme-version="dark"] .cf-ring-track,
@@ -1719,7 +1719,7 @@ body[data-theme-version="dark"][data-sidebarbg] .dlabnav .metismenu > li.mm-acti
 }
 
 [data-theme-version="dark"] .cf-bottom-nav-item.is-active {
-    background: rgba(91, 76, 230, 0.24);
+    background: rgba(29, 78, 216, 0.24);
     color: #C7D2FE;
 }
 

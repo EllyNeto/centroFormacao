@@ -3,7 +3,7 @@
 --}}
 @extends('layout.main')
 
-@section('title', 'Registar Candidatura')
+@section('title', 'Registar Inscrição')
 
 @section('content')
 <div class="content-body">
@@ -12,7 +12,7 @@
             <div class="col-xl-12">
                 <div class="card">
                     <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center border-bottom gap-2">
-                        <h4 class="card-title mb-0">Nova Inscrição</h4>
+                        <h4 class="card-title mb-0">Registar Inscrição</h4>
                         <a href="{{ route('enrollment.index') }}" class="btn btn-outline-secondary btn-sm">
                             <i class="fa fa-arrow-left me-1"></i> Voltar
                         </a>
@@ -75,14 +75,30 @@
                                             @enderror
                                         </div>
 
-                                        {{-- Curso--}}
-                                        <div class="col-md-6">
-                                            <label for="course_id" class="form-label text-primary font-w600">Curso<span class="text-danger">*</span></label>
+                                        {{-- Género --}}
+                                        <div class="col-md-4">
+                                            <label for="gender" class="form-label text-primary font-w600">Género <span class="text-danger">*</span></label>
+                                            <select id="gender" name="gender" class="form-control select2-select @error('gender') is-invalid @enderror" required>
+                                                <option value="">Seleccione o género...</option>
+                                                @foreach (\App\Models\Enrollment::GENDERS as $genderOption)
+                                                    <option value="{{ $genderOption }}" {{ old('gender') === $genderOption ? 'selected' : '' }}>
+                                                        {{ $genderOption }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                            @error('gender')
+                                                <div class="invalid-feedback">{{ $message }}</div>
+                                            @enderror
+                                        </div>
+
+                                        {{-- Curso --}}
+                                        <div class="col-md-4">
+                                            <label for="course_id" class="form-label text-primary font-w600">Curso <span class="text-danger">*</span></label>
                                             <select id="course_id" name="course_id" class="form-control select2 @error('course_id') is-invalid @enderror" required>
                                                 <option value="">Selecione o Curso...</option>
                                                 @foreach ($courses as $course)
                                                     <option value="{{ $course->id }}" {{ old('course_id') == $course->id ? 'selected' : '' }}>
-                                                        {{ $course->name }}
+                                                        {{ $course->name }} ({{ number_format((float) $course->value, 2, ',', '.') }} Kz)
                                                     </option>
                                                 @endforeach
                                             </select>
@@ -91,8 +107,8 @@
                                             @enderror
                                         </div>
 
-                                        {{--Turno --}}
-                                        <div class="col-md-6">
+                                        {{-- Turno --}}
+                                        <div class="col-md-4">
                                             <label for="shift" class="form-label text-primary font-w600">Turno <span class="text-danger">*</span></label>
                                             <select id="shift" name="shift" class="form-control select2-select @error('shift') is-invalid @enderror" required>
                                                 <option value="Manhã" {{ old('shift', 'Manhã') == 'Manhã' ? 'selected' : '' }}>Manhã</option>
@@ -103,6 +119,33 @@
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
                                         </div>
+
+                                        @if (Auth::user()?->isAdmin())
+                                            <div class="col-12 pt-2 border-top">
+                                                <small class="text-muted text-uppercase font-w700 d-block mb-2">Condições Financeiras Especiais (Opcional — Exclusivo Administrador)</small>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label for="course_fee" class="form-label text-primary font-w600">Valor Contratado (Kz)</label>
+                                                <input type="number" step="0.01" min="0" name="course_fee" id="course_fee" class="form-control @error('course_fee') is-invalid @enderror" value="{{ old('course_fee') }}" placeholder="Automático do curso">
+                                                @error('course_fee')
+                                                    <div class="invalid-feedback">{{ $message }}</div>
+                                                @enderror
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label for="discount_amount" class="form-label text-primary font-w600">Desconto / Bolsa (Kz)</label>
+                                                <input type="number" step="0.01" min="0" name="discount_amount" id="discount_amount" class="form-control @error('discount_amount') is-invalid @enderror" value="{{ old('discount_amount', '0.00') }}">
+                                                @error('discount_amount')
+                                                    <div class="invalid-feedback">{{ $message }}</div>
+                                                @enderror
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label for="discount_reason" class="form-label text-primary font-w600">Motivo do Ajuste / Desconto</label>
+                                                <input type="text" name="discount_reason" id="discount_reason" class="form-control @error('discount_reason') is-invalid @enderror" value="{{ old('discount_reason') }}" placeholder="Ex.: Bolsa parcial, protocolo..." maxlength="255">
+                                                @error('discount_reason')
+                                                    <div class="invalid-feedback">{{ $message }}</div>
+                                                @enderror
+                                            </div>
+                                        @endif
                                     </div>
                                 </div>
                             </div>

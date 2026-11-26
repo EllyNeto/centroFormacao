@@ -18,6 +18,16 @@ class Enrollment extends Model
 {
     use SoftDeletes;
 
+    /**
+     * Géneros oficiais aceites na ficha do formando.
+     *
+     * @var list<string>
+     */
+    public const GENDERS = [
+        'Masculino',
+        'Feminino',
+    ];
+
     protected $table = 'enrollments';
 
     protected $fillable = [
@@ -25,17 +35,34 @@ class Enrollment extends Model
         'email',
         'phone',
         'number_of_identify',
+        'gender',
         'image',
         'shift',
         'status',
         'date',
         'course_id',
+        'course_fee',
+        'discount_amount',
+        'discount_reason',
+        'fee_updated_by',
+        'fee_updated_at',
     ];
 
     protected $casts = [
         'date' => 'datetime',
+        'course_fee' => 'decimal:2',
+        'discount_amount' => 'decimal:2',
+        'fee_updated_at' => 'datetime',
         'deleted_at' => 'datetime',
     ];
+
+    /**
+     * Utilizador (administrador) que alterou o valor contratado ou desconto desta inscrição.
+     */
+    public function feeUpdatedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'fee_updated_by');
+    }
 
     /**
      * Curso escolhido nesta inscrição (define o valor base da propina).
@@ -91,28 +118,103 @@ class Enrollment extends Model
     }
 
     /**
-     * Valor do curso em cêntimos inteiros.
+     * Valor contratado do curso em cêntimos inteiros (snapshot fixo na inscrição com fallback ao preço actual do curso).
      */
     public function courseValueCents(): int
     {
+        if ($this->course_fee !== null) {
+            return self::toCents($this->course_fee);
+        }
+
         return self::toCents($this->course?->value ?? 0);
     }
 
     /**
-     * Soma em cêntimos inteiros dos pagamentos confirmados desta inscrição.
+     * Valor contratado do curso em Kwanzas.
      */
-    public function confirmedPaymentsCents(): int
+    public function effectiveCourseFee(): float
     {
-        $amounts = $this->relationLoaded('payments')
-            ? $this->payments->where('status', Payment::STATUS_CONFIRMED)->pluck('amount')
-            : $this->payments()->where('status', Payment::STATUS_CONFIRMED)->pluck('amount');
+        return self::fromCents($this->courseValueCents());
+    }
+
+    /**
+     * Valor de desconto/bolsa aplicado à inscrição em cêntimos inteiros.
+     */
+    public function discountCents(): int
+    {
+        return min($this->courseValueCents(), max(0, self::toCents($this->discount_amount ?? 0)));
+    }
+
+    /**
+     * Valor de desconto/bolsa em Kwanzas.
+     */
+    public function effectiveDiscountAmount(): float
+    {
+        return self::fromCents($this->discountCents());
+    }
+
+    /**
+     * Valor líquido devido da propina (`Valor Contratado - Desconto`) em cêntimos inteiros.
+     */
+    public function netCourseFeeCents(): int
+    {
+        return max(0, $this->courseValueCents() - $this->discountCents());
+    }
+
+    /**
+     * Valor líquido devido da propina em Kwanzas.
+     */
+    public function netCourseFee(): float
+    {
+        return self::fromCents($this->netCourseFeeCents());
+    }
+
+    /**
+     * Soma em cêntimos inteiros dos pagamentos confirmados de PROPINA DO CURSO.
+     */
+    public function confirmedTuitionPaymentsCents(): int
+    {
+        $payments = $this->relationLoaded('payments')
+            ? $this->payments->where('status', Payment::STATUS_CONFIRMED)
+            : $this->payments()->where('status', Payment::STATUS_CONFIRMED)->get(['amount', 'payment_type']);
 
         $totalCents = 0;
-        foreach ($amounts as $amount) {
-            $totalCents += self::toCents($amount);
+        foreach ($payments as $payment) {
+            $type = $payment->payment_type ?: Payment::TYPE_TUITION;
+            if ($type === Payment::TYPE_TUITION) {
+                $totalCents += self::toCents($payment->amount);
+            }
         }
 
         return $totalCents;
+    }
+
+    /**
+     * Soma em cêntimos inteiros dos pagamentos confirmados de TAXAS / VALORES ADICIONAIS.
+     */
+    public function confirmedExtraPaymentsCents(): int
+    {
+        $payments = $this->relationLoaded('payments')
+            ? $this->payments->where('status', Payment::STATUS_CONFIRMED)
+            : $this->payments()->where('status', Payment::STATUS_CONFIRMED)->get(['amount', 'payment_type']);
+
+        $totalCents = 0;
+        foreach ($payments as $payment) {
+            $type = $payment->payment_type ?: Payment::TYPE_TUITION;
+            if ($type !== Payment::TYPE_TUITION) {
+                $totalCents += self::toCents($payment->amount);
+            }
+        }
+
+        return $totalCents;
+    }
+
+    /**
+     * Soma em cêntimos inteiros de TODOS os pagamentos confirmados (propina + taxas adicionais).
+     */
+    public function confirmedPaymentsCents(): int
+    {
+        return $this->confirmedTuitionPaymentsCents() + $this->confirmedExtraPaymentsCents();
     }
 
     /**
@@ -133,18 +235,39 @@ class Enrollment extends Model
     }
 
     /**
-     * Saldo ainda em dívida em cêntimos inteiros (nunca negativo).
+     * Saldo ainda em dívida da propina em cêntimos inteiros (nunca negativo).
      */
     public function remainingBalanceCents(): int
     {
-        return max(0, $this->courseValueCents() - $this->confirmedPaymentsCents());
+        return max(0, $this->netCourseFeeCents() - $this->confirmedTuitionPaymentsCents());
     }
 
     /**
-     * Calcula o total efectivamente pago (apenas pagamentos com estado `Confirmado`).
-     *
-     * Reaproveita a relação já carregada em memória (`relationLoaded`) para evitar
-     * consultas N+1 quando exibido em listagens ou relatórios.
+     * Saldo a favor (crédito informativo) quando a propina paga excede o valor líquido devido.
+     */
+    public function creditBalanceCents(): int
+    {
+        return max(0, $this->confirmedTuitionPaymentsCents() - $this->netCourseFeeCents());
+    }
+
+    /**
+     * Total confirmado de propina do curso em Kwanzas.
+     */
+    public function confirmedTuitionPaymentsTotal(): float
+    {
+        return self::fromCents($this->confirmedTuitionPaymentsCents());
+    }
+
+    /**
+     * Total confirmado de taxas / valores adicionais em Kwanzas.
+     */
+    public function confirmedExtraPaymentsTotal(): float
+    {
+        return self::fromCents($this->confirmedExtraPaymentsCents());
+    }
+
+    /**
+     * Calcula o total efectivamente pago (todos os pagamentos `Confirmado`).
      */
     public function confirmedPaymentsTotal(): float
     {
@@ -160,7 +283,7 @@ class Enrollment extends Model
     }
 
     /**
-     * Calcula o saldo ainda em dívida: `Valor do Curso - Total Confirmado` (nunca negativo).
+     * Calcula o saldo ainda em dívida da propina: `Valor Líquido - Propina Confirmada` (nunca negativo).
      */
     public function remainingBalance(): float
     {
@@ -168,21 +291,29 @@ class Enrollment extends Model
     }
 
     /**
-     * Indica se o curso está totalmente pago/liquidado.
+     * Calcula o saldo a favor (crédito informativo) em Kwanzas.
+     */
+    public function creditBalance(): float
+    {
+        return self::fromCents($this->creditBalanceCents());
+    }
+
+    /**
+     * Indica se a propina do curso está totalmente paga/liquidada.
      *
-     * Esta é a regra central que autoriza a confirmação de uma matrícula:
-     * - Se o curso for gratuito (`value <= 0`), considera-se automaticamente liquidado;
-     * - Caso contrário, exige que o somatório em cêntimos dos pagamentos confirmados atinja o valor do curso.
+     * Regra central de domínio:
+     * - Apenas pagamentos confirmados do tipo `Propina do Curso` liquidam o curso e confirmam a matrícula;
+     * - Taxas adicionais (Certificado, Material, Taxa de Inscrição, Outro) nunca liquidam a propina.
      */
     public function hasConfirmedPayment(): bool
     {
-        $courseValueCents = $this->courseValueCents();
+        $netFeeCents = $this->netCourseFeeCents();
 
-        if ($courseValueCents <= 0) {
+        if ($netFeeCents <= 0) {
             return true;
         }
 
-        return $this->confirmedPaymentsCents() >= $courseValueCents;
+        return $this->confirmedTuitionPaymentsCents() >= $netFeeCents;
     }
 
     /**
@@ -191,14 +322,14 @@ class Enrollment extends Model
     public function paymentStatusLabel(): string
     {
         if ($this->hasConfirmedPayment()) {
-            return 'Pago';
+            return $this->creditBalanceCents() > 0 ? 'Pago (Crédito)' : 'Pago';
         }
 
-        if ($this->confirmedPaymentsTotal() > 0) {
+        if ($this->confirmedTuitionPaymentsCents() > 0) {
             return 'Pagamento Parcial';
         }
 
-        if ($this->pendingPaymentsTotal() > 0) {
+        if ($this->pendingPaymentsCents() > 0) {
             return 'Pagamento Pendente';
         }
 
@@ -211,7 +342,7 @@ class Enrollment extends Model
     public function paymentStatusBadgeClass(): string
     {
         return match ($this->paymentStatusLabel()) {
-            'Pago' => 'badge-success',
+            'Pago', 'Pago (Crédito)' => 'badge-success',
             'Pagamento Parcial' => 'badge-info',
             'Pagamento Pendente' => 'badge-warning',
             default => 'badge-danger',

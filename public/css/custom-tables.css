@@ -1346,7 +1346,7 @@ body[data-theme-version="dark"],
 [data-theme-version="dark"] .cf-kpi-icon-warning {
     background: rgba(99, 102, 241, 0.2) !important;
     border-color: rgba(129, 140, 248, 0.32) !important;
-    color: #818cf8 !important;
+    color: #60A5FA !important;
 }
 
 [data-theme-version="dark"] .text-muted {

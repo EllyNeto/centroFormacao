@@ -65,6 +65,7 @@ class DashboardFeatureTest extends TestCase
             'email' => 'rita@example.com',
             'phone' => '924111333',
             'number_of_identify' => '008999000LA045',
+            'gender' => 'Feminino',
             'shift' => 'Manhã',
             'status' => 'Matriculado',
             'date' => now(),
@@ -89,6 +90,14 @@ class DashboardFeatureTest extends TestCase
         $response->assertViewHas('totalRooms', 1);
         $response->assertViewHas('totalEnrollments', 1);
         $response->assertViewHas('totalRegistrations', 1);
+        $response->assertViewHas('conversionRate', 100.0);
+        $response->assertViewHas('genderStats', function (array $stats): bool {
+            return $stats['female_count'] === 1
+                && $stats['male_count'] === 0
+                && $stats['female_percentage'] === 100.0;
+        });
         $response->assertViewHas('chartData');
+        $response->assertSee('Evolução Académica (6 Meses)');
+        $response->assertSee('Distribuição por Género');
     }
 }

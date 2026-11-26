@@ -47,7 +47,7 @@ class UserController extends Controller
     }
 
     /**
-     * Exibe o formulário para adicionar um novo utilizador (com pré-preenchimento opcional de pedido de acesso).
+     * Exibe o formulário para cadastrar um novo utilizador (com pré-preenchimento opcional de pedido de acesso).
      */
     public function create(Request $request): View
     {

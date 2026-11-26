@@ -79,7 +79,7 @@ class Room extends Model
     /**
      * Matrículas oficialmente confirmadas (Activa ou Concluída) nesta turma.
      *
-     * Usada para gerar a lista/pauta oficial de formandos e contabilizar alunos efectivos.
+     * Usada para gerar a lista nominal oficial de formandos e contabilizar alunos efectivos.
      */
     public function confirmedRegistrations(): HasMany
     {

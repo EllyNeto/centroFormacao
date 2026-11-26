@@ -215,12 +215,13 @@ class PaymentFeatureTest extends TestCase
         $this->assertSame('EST-'.now()->format('Y').'-0001', $paidRegistration->fresh()->student_number);
     }
 
-    public function test_manual_payment_cancellation_is_disabled(): void
+    public function test_confirmed_payment_cannot_be_changed_via_update_but_can_be_annulled_with_reason(): void
     {
         [, , $enrollment, $registration] = $this->createAcademicFlow();
 
         $payment = Payment::create([
             'invoice_number' => 'FT-2026-0020',
+            'receipt_number' => 'RC-2026-0020',
             'reference' => 'REC-20261123-2020',
             'enrollment_id' => $enrollment->id,
             'registration_id' => $registration->id,
@@ -231,10 +232,7 @@ class PaymentFeatureTest extends TestCase
             'status' => Payment::STATUS_CONFIRMED,
         ]);
 
-        $this->get(route('payment.show', $payment->id))
-            ->assertStatus(200)
-            ->assertDontSee('Anular Pagamento');
-
+        // Via update() directo é sempre bloqueado
         $this->put(route('payment.update', $payment->id), [
             'amount' => 45000.00,
             'payment_method' => 'Multicaixa Express',
@@ -242,6 +240,27 @@ class PaymentFeatureTest extends TestCase
             'reference' => 'REC-20261123-2020',
             'status' => Payment::STATUS_CANCELED,
         ])->assertSessionHasErrors('status');
+
+        // Anulação sem motivo é rejeitada
+        $this->post(route('payment.annul', $payment->id), [
+            'cancellation_reason' => 'abc',
+        ])->assertSessionHasErrors('cancellation_reason');
+
+        // Anulação auditada com motivo válido marca Anulado, grava annulled_by e exibe ANULADO no recibo
+        $this->post(route('payment.annul', $payment->id), [
+            'cancellation_reason' => 'Estorno bancário confirmado pela tesouraria',
+        ])->assertRedirect(route('payment.show', $payment->id));
+
+        $payment->refresh();
+        $this->assertSame(Payment::STATUS_CANCELED, $payment->status);
+        $this->assertNotNull($payment->annulled_by);
+        $this->assertNotNull($payment->annulled_at);
+        $this->assertSame('RC-2026-0020', $payment->receipt_number);
+
+        $this->get(route('payment.receipt', $payment->id))
+            ->assertStatus(200)
+            ->assertSee('RECIBO ANULADO')
+            ->assertSee('Estorno bancário confirmado pela tesouraria');
     }
 
     public function test_store_rejects_amount_exceeding_remaining_balance(): void
@@ -281,10 +300,11 @@ class PaymentFeatureTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertViewIs('admin.payment.invoice.index');
-        $response->assertSee('Factura-Recibo');
+        $response->assertSee('Factura');
         $response->assertSee('FT-2026-0099');
         $response->assertSee('Mateus Domingos');
         $response->assertSee('45.000,00 Kz');
+        $response->assertSee(Payment::INTERNAL_DOCUMENT_DISCLAIMER);
     }
 
     public function test_cannot_delete_confirmed_payment_directly_but_can_delete_pending(): void
@@ -474,5 +494,144 @@ class PaymentFeatureTest extends TestCase
         $secondPayment = Payment::latest('id')->firstOrFail();
         $this->assertNotSame($firstInvoice, $secondPayment->invoice_number);
         $this->assertSame('FT-2026-0002', $secondPayment->invoice_number);
+    }
+
+    public function test_overpayment_with_explicit_confirmation_records_credit_balance(): void
+    {
+        [, , $enrollment, $registration] = $this->createAcademicFlow();
+
+        // Sem confirm_overpayment -> bloqueado
+        $this->post(route('payment.store'), [
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'payment_type' => Payment::TYPE_TUITION,
+            'amount' => 55000.00,
+            'payment_method' => 'Transferência Bancária',
+            'payment_date' => '2026-11-23',
+            'status' => Payment::STATUS_CONFIRMED,
+        ])->assertSessionHasErrors('amount');
+
+        // Com confirm_overpayment = 1 -> liquida propina e regista 10.000 Kz de Saldo a Favor (crédito)
+        $this->post(route('payment.store'), [
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'payment_type' => Payment::TYPE_TUITION,
+            'amount' => 55000.00,
+            'payment_method' => 'Transferência Bancária',
+            'payment_date' => '2026-11-23',
+            'status' => Payment::STATUS_CONFIRMED,
+            'confirm_overpayment' => 1,
+        ])->assertRedirect();
+
+        $enrollment->refresh()->load(['course', 'payments']);
+        $this->assertTrue($enrollment->hasConfirmedPayment());
+        $this->assertSame(0.0, $enrollment->remainingBalance());
+        $this->assertSame(10000.0, $enrollment->creditBalance());
+        $this->assertSame('Pago (Crédito)', $enrollment->paymentStatusLabel());
+        $this->assertSame(Registration::STATUS_ACTIVE, $registration->fresh()->status);
+    }
+
+    public function test_extra_fee_never_confirms_registration_and_can_be_charged_after_tuition_is_paid(): void
+    {
+        [, , $enrollment, $registration] = $this->createAcademicFlow();
+
+        // Outro / Valor Adicional sem descrição é rejeitado
+        $this->post(route('payment.store'), [
+            'enrollment_id' => $enrollment->id,
+            'payment_type' => Payment::TYPE_OTHER,
+            'amount' => 5000.00,
+            'payment_method' => 'Dinheiro',
+            'payment_date' => '2026-11-23',
+            'status' => Payment::STATUS_CONFIRMED,
+        ])->assertSessionHasErrors('description');
+
+        // Taxa extra confirmada (mesmo de 45.000 Kz) NUNCA liquida a propina nem confirma matrícula!
+        $this->post(route('payment.store'), [
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'payment_type' => Payment::TYPE_MATERIAL,
+            'description' => 'Kit de manuais técnicos',
+            'amount' => 45000.00,
+            'payment_method' => 'Dinheiro',
+            'payment_date' => '2026-11-23',
+            'status' => Payment::STATUS_CONFIRMED,
+        ])->assertRedirect();
+
+        $enrollment->refresh()->load(['course', 'payments']);
+        $this->assertFalse($enrollment->hasConfirmedPayment());
+        $this->assertSame(45000.0, $enrollment->remainingBalance());
+        $this->assertSame(45000.0, $enrollment->confirmedExtraPaymentsTotal());
+        $this->assertSame(Registration::STATUS_PENDING, $registration->fresh()->status);
+
+        // Pagar a propina agora confirma a matrícula
+        $this->post(route('payment.store'), [
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'payment_type' => Payment::TYPE_TUITION,
+            'amount' => 45000.00,
+            'payment_method' => 'Multicaixa Express',
+            'payment_date' => '2026-11-23',
+            'status' => Payment::STATUS_CONFIRMED,
+        ])->assertRedirect();
+
+        $this->assertSame(Registration::STATUS_ACTIVE, $registration->fresh()->status);
+
+        // Mesmo após propina liquidada, permite cobrar Certificado
+        $this->post(route('payment.store'), [
+            'enrollment_id' => $enrollment->id,
+            'payment_type' => Payment::TYPE_CERTIFICATE,
+            'description' => 'Emissão de certificado oficial',
+            'amount' => 7500.00,
+            'payment_method' => 'Dinheiro',
+            'payment_date' => '2026-11-24',
+            'status' => Payment::STATUS_CONFIRMED,
+        ])->assertRedirect();
+
+        $enrollment->refresh()->load(['course', 'payments']);
+        $this->assertSame(52500.0, $enrollment->confirmedExtraPaymentsTotal());
+        $this->assertSame(0.0, $enrollment->remainingBalance());
+    }
+
+    public function test_receipt_is_blocked_when_pending_and_shows_original_then_second_copy_when_confirmed(): void
+    {
+        [, , $enrollment, $registration] = $this->createAcademicFlow();
+
+        $this->post(route('payment.store'), [
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'payment_type' => Payment::TYPE_TUITION,
+            'amount' => 45000.00,
+            'payment_method' => 'Transferência Bancária',
+            'payment_date' => '2026-11-23',
+            'status' => Payment::STATUS_PENDING,
+        ])->assertRedirect();
+
+        $payment = Payment::firstOrFail();
+        $this->assertNull($payment->receipt_number);
+
+        // Recibo bloqueado enquanto Pendente
+        $this->get(route('payment.receipt', $payment->id))
+            ->assertRedirect(route('payment.show', $payment->id))
+            ->assertSessionHas('error');
+
+        // Confirmar gera recibo RC-AAAA-NNNN e confirmed_by
+        $this->post(route('payment.confirm', $payment->id))->assertRedirect();
+        $payment->refresh();
+        $this->assertStringStartsWith('RC-', (string) $payment->receipt_number);
+        $this->assertNotNull($payment->confirmed_by);
+
+        // 1.ª emissão: ORIGINAL + valor por extenso + aviso interno
+        $this->get(route('payment.receipt', $payment->id))
+            ->assertStatus(200)
+            ->assertViewIs('admin.payment.receipt.index')
+            ->assertSee($payment->receipt_number)
+            ->assertSee('ORIGINAL')
+            ->assertSee('Quarenta e cinco mil kwanzas')
+            ->assertSee(Payment::INTERNAL_DOCUMENT_DISCLAIMER);
+
+        // 2.ª emissão: 2.ª VIA
+        $this->get(route('payment.receipt', $payment->id))
+            ->assertStatus(200)
+            ->assertSee('2.ª VIA');
     }
 }

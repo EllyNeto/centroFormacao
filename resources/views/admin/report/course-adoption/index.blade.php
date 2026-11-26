@@ -63,6 +63,18 @@
                     </div>
 
                     <div class="col-12 col-sm-6 col-md-4 col-xl-2">
+                        <label for="gender" class="form-label small font-w600 text-muted mb-1">Género</label>
+                        <select name="gender" id="gender" class="form-control form-control-sm select2-select">
+                            <option value="">Todos</option>
+                            @foreach ($genders as $genderOption)
+                                <option value="{{ $genderOption }}" {{ ($filters['gender'] ?? '') === $genderOption ? 'selected' : '' }}>
+                                    {{ $genderOption }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-md-4 col-xl-2">
                         <label for="start_date" class="form-label small font-w600 text-muted mb-1">Data Início</label>
                         <input type="date" name="start_date" id="start_date" class="form-control form-control-sm" value="{{ $filters['start_date'] }}">
                     </div>
@@ -185,6 +197,24 @@
                         </div>
 
                         <hr class="my-3">
+                        <h6 class="font-w600 text-muted small text-uppercase mb-2">Distribuição por Género (Homens vs. Mulheres)</h6>
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span><i class="fa fa-mars text-primary me-1"></i>Homens: <strong>{{ $genderStats['male_count'] }}</strong></span>
+                            <strong>{{ number_format($genderStats['male_percentage'], 1, ',', '.') }}%</strong>
+                        </div>
+                        <div class="d-flex justify-content-between small mb-2">
+                            <span><i class="fa fa-venus text-info me-1"></i>Mulheres: <strong>{{ $genderStats['female_count'] }}</strong></span>
+                            <strong>{{ number_format($genderStats['female_percentage'], 1, ',', '.') }}%</strong>
+                        </div>
+                        @if ($genderStats['unspecified_count'] > 0)
+                            <small class="text-muted d-block mb-2">Não especificado: {{ $genderStats['unspecified_count'] }}</small>
+                        @endif
+                        <div class="progress cf-progress-thin mb-3">
+                            <div class="progress-bar bg-primary" role="progressbar" data-progress="{{ $genderStats['male_percentage'] }}" aria-label="Taxa de homens {{ $genderStats['male_percentage'] }}%"></div>
+                            <div class="progress-bar bg-info" role="progressbar" data-progress="{{ $genderStats['female_percentage'] }}" aria-label="Taxa de mulheres {{ $genderStats['female_percentage'] }}%"></div>
+                        </div>
+
+                        <hr class="my-3">
                         <h6 class="font-w600 text-muted small text-uppercase mb-2">Evolução Recente (6 Meses)</h6>
                         <div class="table-responsive">
                             <table class="table table-sm mb-0">
@@ -224,6 +254,7 @@
                                 <th>Curso</th>
                                 <th class="text-center">Turmas</th>
                                 <th class="text-center">Inscrições</th>
+                                <th class="text-center">Género (H / M)</th>
                                 <th class="text-center">Confirmadas</th>
                                 <th class="text-center">Pendentes</th>
                                 <th class="text-center">Taxa Conversão</th>
@@ -244,6 +275,10 @@
                                     </td>
                                     <td data-label="Turmas" class="text-center">{{ $row['rooms_count'] }}</td>
                                     <td data-label="Inscrições" class="text-center font-w600">{{ $row['enrollments_count'] }}</td>
+                                    <td data-label="Género (H / M)" class="text-center">
+                                        <small class="d-block"><strong>H:</strong> {{ $row['male_count'] }} ({{ number_format($row['male_percentage'], 1, ',', '.') }}%)</small>
+                                        <small class="d-block text-muted"><strong>M:</strong> {{ $row['female_count'] }} ({{ number_format($row['female_percentage'], 1, ',', '.') }}%)</small>
+                                    </td>
                                     <td data-label="Confirmadas" class="text-center">
                                         <span class="badge light badge-success font-w700">{{ $row['confirmed_registrations'] }}</span>
                                     </td>
@@ -269,7 +304,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="8" class="text-center py-4 text-muted">
+                                    <td colspan="9" class="text-center py-4 text-muted">
                                         <i class="fa fa-info-circle me-1"></i> Nenhum dado encontrado para os filtros aplicados.
                                     </td>
                                 </tr>
@@ -281,6 +316,9 @@
                                     <td data-label="Resumo">TOTAL GERAL</td>
                                     <td data-label="Turmas" class="text-center">{{ $totals['rooms_count'] }}</td>
                                     <td data-label="Inscrições" class="text-center">{{ $totals['enrollments_count'] }}</td>
+                                    <td data-label="Género" class="text-center">
+                                        H: {{ $totals['male_count'] }} ({{ number_format($totals['male_percentage'], 1, ',', '.') }}%) · M: {{ $totals['female_count'] }} ({{ number_format($totals['female_percentage'], 1, ',', '.') }}%)
+                                    </td>
                                     <td data-label="Confirmadas" class="text-center text-success">{{ $totals['confirmed_registrations'] }}</td>
                                     <td data-label="Pendentes" class="text-center text-warning">{{ $totals['pending_registrations'] }}</td>
                                     <td data-label="Conversão Global" class="text-center">{{ number_format($totals['conversion_rate'], 1, ',', '.') }}%</td>

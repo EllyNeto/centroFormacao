@@ -99,6 +99,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/pagamento/edit/{id}', [paymentController::class, 'edit'])->name('payment.edit');
         Route::put('/pagamento/update/{id}', [paymentController::class, 'update'])->name('payment.update');
         Route::post('/pagamento/{id}/confirmar', [paymentController::class, 'confirm'])->name('payment.confirm');
+        Route::post('/pagamento/{id}/anular', [paymentController::class, 'annul'])->name('payment.annul');
         Route::delete('/pagamento/{id}', [paymentController::class, 'destroy'])->name('payment.destroy');
     });
 
@@ -125,6 +126,7 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/pagamento/listar', [paymentController::class, 'index'])->name('payment.index');
     Route::get('/pagamento/{id}/factura', [paymentController::class, 'invoice'])->name('payment.invoice');
+    Route::get('/pagamento/{id}/recibo', [paymentController::class, 'receipt'])->name('payment.receipt');
     Route::get('/pagamento/{id}', [paymentController::class, 'show'])->name('payment.show');
 
     Route::get('/relatorios/adesao-cursos', [ReportController::class, 'courseAdoption'])->name('report.courseAdoption');

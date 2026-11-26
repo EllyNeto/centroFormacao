@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Payment\AnnulPaymentRequest;
+use App\Http\Requests\Payment\StorePaymentRequest;
+use App\Http\Requests\Payment\UpdatePaymentRequest;
 use App\Models\Enrollment;
 use App\Models\Payment;
 use App\Models\Registration;
@@ -10,43 +13,29 @@ use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Controlador de Gestão de Pagamentos e Facturação (`paymentController`).
- *
- * Responsável pelo ciclo financeiro completo:
- * - Listagem com filtros e indicadores de tesouraria;
- * - Registo de novos pagamentos (totais ou parcelados) com geração automática de factura;
- * - Confirmação e anulação de pagamentos com sincronização automática do estado da matrícula;
- * - Visualização e impressão A4 da factura oficial (`Factura-Recibo` ou `Factura Pró-Forma`).
+ * Controlador de Gestão de Pagamentos, Saldos, Facturas e Recibos (`paymentController`).
  */
 class paymentController extends Controller
 {
-    /**
-     * Injecção do serviço que sincroniza Inscrição e Matrícula após cada alteração financeira.
-     */
     public function __construct(
         private readonly PaymentEnrollmentSyncService $syncService,
     ) {}
 
-    /**
-     * Lista todos os pagamentos/facturas com suporte a pesquisa textual, filtro por estado
-     * e método de pagamento, além dos cartões KPI de receita confirmada e pendente.
-     */
     public function index(Request $request): View
     {
         $statusFilter = $request->string('status')->toString();
         $methodFilter = $request->string('payment_method')->toString();
+        $typeFilter = $request->string('payment_type')->toString();
         $search = trim($request->string('search')->toString());
 
-        // Carregamento antecipado (eager loading) para evitar consultas N+1 na tabela.
         $query = Payment::with(['enrollment.course', 'registration.room'])
             ->latest('payment_date')
             ->latest('id');
 
-        if ($statusFilter !== '' && in_array($statusFilter, Payment::STATUSES, true)) {
+        if ($statusFilter !== '' && in_array($statusFilter, Payment::ALL_STATUSES, true)) {
             $query->where('status', $statusFilter);
         }
 
@@ -54,10 +43,14 @@ class paymentController extends Controller
             $query->where('payment_method', $methodFilter);
         }
 
-        // Permite pesquisar pelo número da factura, referência, nome ou BI do candidato.
+        if ($typeFilter !== '' && in_array($typeFilter, Payment::TYPES, true)) {
+            $query->where('payment_type', $typeFilter);
+        }
+
         if ($search !== '') {
             $query->where(function ($builder) use ($search): void {
                 $builder->where('invoice_number', 'like', '%'.$search.'%')
+                    ->orWhere('receipt_number', 'like', '%'.$search.'%')
                     ->orWhere('reference', 'like', '%'.$search.'%')
                     ->orWhereHas('enrollment', function ($enrollmentQuery) use ($search): void {
                         $enrollmentQuery->where('name', 'like', '%'.$search.'%')
@@ -68,7 +61,6 @@ class paymentController extends Controller
 
         $payments = $query->paginate(10)->withQueryString();
 
-        // Totais globais exibidos nos cartões de resumo no topo da página.
         $totalConfirmedAmount = (float) Payment::confirmed()->sum('amount');
         $confirmedCount = Payment::confirmed()->count();
         $pendingAmount = (float) Payment::pending()->sum('amount');
@@ -76,7 +68,8 @@ class paymentController extends Controller
         $totalCount = Payment::count();
 
         $methods = Payment::METHODS;
-        $statuses = Payment::STATUSES;
+        $statuses = Payment::ALL_STATUSES;
+        $types = Payment::TYPES;
 
         return view('admin.payment.list.index', compact(
             'payments',
@@ -87,18 +80,14 @@ class paymentController extends Controller
             'totalCount',
             'methods',
             'statuses',
+            'types',
             'statusFilter',
             'methodFilter',
+            'typeFilter',
             'search',
         ));
     }
 
-    /**
-     * Exibe o formulário de registo de novo pagamento.
-     *
-     * Aceita `?enrollment_id=` ou `?registration_id=` na URL para pré-seleccionar automaticamente
-     * o candidato quando o utilizador vem dos detalhes de uma inscrição ou matrícula.
-     */
     public function create(Request $request): View
     {
         $enrollments = Enrollment::with(['course', 'payments', 'registrations.room'])
@@ -108,7 +97,6 @@ class paymentController extends Controller
         $selectedEnrollmentId = $request->integer('enrollment_id') ?: null;
         $selectedRegistrationId = $request->integer('registration_id') ?: null;
 
-        // Se apenas a matrícula foi informada na query string, resolve automaticamente a inscrição associada.
         if ($selectedRegistrationId !== null && $selectedEnrollmentId === null) {
             $registration = Registration::find($selectedRegistrationId);
             if ($registration) {
@@ -118,42 +106,25 @@ class paymentController extends Controller
 
         $methods = Payment::METHODS;
         $statuses = [Payment::STATUS_CONFIRMED, Payment::STATUS_PENDING];
+        $types = Payment::TYPES;
 
         return view('admin.payment.create.index', compact(
             'enrollments',
             'methods',
             'statuses',
+            'types',
             'selectedEnrollmentId',
             'selectedRegistrationId',
         ));
     }
 
-    /**
-     * Regista um novo pagamento, gera o número sequencial da factura e sincroniza a matrícula.
-     *
-     * Regras aplicadas:
-     * 1. Bloqueia novo pagamento se o curso da inscrição já estiver totalmente liquidado;
-     * 2. Impede pagamentos acima do saldo em dívida (evita cobrança duplicada/excedente);
-     * 3. Vincula automaticamente a matrícula pendente/activa mais recente caso não seja informada;
-     * 4. Executa persistência e sincronização dentro de uma transacção atómica (`DB::transaction`).
-     */
-    public function store(Request $request): RedirectResponse
+    public function store(StorePaymentRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'enrollment_id' => ['required', 'integer', 'exists:enrollments,id'],
-            'registration_id' => ['nullable', 'integer', 'exists:registrations,id'],
-            'amount' => ['required', 'numeric', 'gt:0'],
-            'payment_method' => ['required', 'string', Rule::in(Payment::METHODS)],
-            'payment_date' => ['required', 'date'],
-            'status' => ['required', Rule::in([Payment::STATUS_PENDING, Payment::STATUS_CONFIRMED])],
-            'reference' => ['nullable', 'string', 'max:60', Rule::unique('payments', 'reference')],
-            'notes' => ['nullable', 'string', 'max:1000'],
-        ]);
+        $validated = $request->validated();
 
         $enrollment = Enrollment::with(['course', 'payments', 'registrations'])
             ->findOrFail($validated['enrollment_id']);
 
-        // Garante consistência entre a matrícula seleccionada e a inscrição do candidato.
         $registration = null;
         if (! empty($validated['registration_id'])) {
             $registration = Registration::findOrFail($validated['registration_id']);
@@ -161,7 +132,7 @@ class paymentController extends Controller
             if ((int) $registration->enrollment_id !== (int) $enrollment->id) {
                 return back()
                     ->withInput()
-                    ->withErrors(['registration_id' => 'A matrícula selecionada não pertence a esta inscrição.']);
+                    ->withErrors(['registration_id' => 'A matrícula seleccionada não pertence a esta inscrição.']);
             }
         } else {
             $registration = $enrollment->registrations
@@ -170,45 +141,60 @@ class paymentController extends Controller
                 ->first();
         }
 
-        // Impede duplicação de pagamento para cursos já pagos na totalidade.
-        if ($enrollment->hasConfirmedPayment()) {
-            return back()
-                ->withInput()
-                ->withErrors(['enrollment_id' => 'Esta inscrição já possui o pagamento totalmente liquidado.']);
-        }
-
-        // Valida em cêntimos inteiros que o montante informado não ultrapassa o saldo em dívida do candidato.
-        $remainingBalanceCents = $enrollment->remainingBalanceCents();
+        $paymentType = (string) $validated['payment_type'];
+        $isTuition = $paymentType === Payment::TYPE_TUITION;
         $amountCents = Enrollment::toCents($validated['amount']);
         $amount = Enrollment::fromCents($amountCents);
+        $remainingBalanceCents = $enrollment->remainingBalanceCents();
+        $confirmOverpayment = $request->boolean('confirm_overpayment');
 
-        if ($remainingBalanceCents > 0 && $amountCents > $remainingBalanceCents) {
+        // Para Propina do Curso: excedente sobre o saldo em dívida exige confirmação explícita (gera Saldo a Favor informativo).
+        if ($isTuition && $amountCents > $remainingBalanceCents && ! $confirmOverpayment) {
+            $excessFormatted = number_format(Enrollment::fromCents($amountCents - $remainingBalanceCents), 2, ',', '.');
+            $balanceFormatted = number_format(Enrollment::fromCents($remainingBalanceCents), 2, ',', '.');
+
             return back()
                 ->withInput()
                 ->withErrors([
-                    'amount' => 'O valor informado excede o saldo em dívida ('.number_format(Enrollment::fromCents($remainingBalanceCents), 2, ',', '.').' Kz).',
+                    'amount' => "O montante excede o saldo em dívida da propina ({$balanceFormatted} Kz) em {$excessFormatted} Kz. Marque a confirmação de excedente para registar como Saldo a Favor (crédito) ou seleccione uma categoria de taxa adicional.",
                 ]);
         }
 
-        // Caso nenhuma referência bancária tenha sido digitada, gera uma referência única automática.
         $reference = trim((string) ($validated['reference'] ?? ''));
         if ($reference === '') {
             $reference = Payment::generateReference();
         }
 
         $paymentDate = Carbon::parse($validated['payment_date']);
+        $isConfirmed = $validated['status'] === Payment::STATUS_CONFIRMED;
+        $userId = $request->user()?->id;
 
-        // Transacção atómica: cria o pagamento com factura sequencial e sincroniza Inscrição/Matrícula.
-        [$payment, $syncResult] = DB::transaction(function () use ($validated, $enrollment, $registration, $amount, $reference, $paymentDate): array {
+        [$payment, $syncResult] = DB::transaction(function () use (
+            $validated,
+            $enrollment,
+            $registration,
+            $paymentType,
+            $amount,
+            $reference,
+            $paymentDate,
+            $isConfirmed,
+            $userId
+        ): array {
+            $year = (int) $paymentDate->format('Y');
+
             $payment = Payment::create([
-                'invoice_number' => Payment::generateInvoiceNumber((int) $paymentDate->format('Y')),
+                'invoice_number' => Payment::generateInvoiceNumber($year),
+                'receipt_number' => $isConfirmed ? Payment::generateReceiptNumber($year) : null,
                 'reference' => $reference,
                 'enrollment_id' => $enrollment->id,
                 'registration_id' => $registration?->id,
+                'payment_type' => $paymentType,
+                'description' => $validated['description'] ?? null,
                 'amount' => $amount,
                 'payment_method' => $validated['payment_method'],
                 'payment_date' => $paymentDate->toDateString(),
-                'paid_at' => $validated['status'] === Payment::STATUS_CONFIRMED ? now() : null,
+                'paid_at' => $isConfirmed ? now() : null,
+                'confirmed_by' => $isConfirmed ? $userId : null,
                 'status' => $validated['status'],
                 'notes' => $validated['notes'] ?? null,
             ]);
@@ -219,6 +205,9 @@ class paymentController extends Controller
         });
 
         $message = "Pagamento registado e factura {$payment->invoice_number} gerada com sucesso.";
+        if ($payment->hasReceipt()) {
+            $message .= " Recibo {$payment->receipt_number} emitido.";
+        }
         if ($syncResult['confirmed_registrations'] > 0) {
             $message .= ' A matrícula associada foi confirmada automaticamente.';
         }
@@ -227,9 +216,6 @@ class paymentController extends Controller
             ->with('success', $message);
     }
 
-    /**
-     * Apresenta os detalhes do pagamento, resumo da factura, situação da matrícula e acções rápidas.
-     */
     public function show(int $id): View
     {
         $payment = Payment::with([
@@ -239,17 +225,13 @@ class paymentController extends Controller
             'registration.room.course',
             'registration.room.teacher',
             'registration.room.classroom',
+            'confirmedBy',
+            'annulledBy',
         ])->findOrFail($id);
 
         return view('admin.payment.details.index', compact('payment'));
     }
 
-    /**
-     * Renderiza o documento oficial da factura formatado em folha A4 para impressão / Guardar em PDF.
-     *
-     * Utiliza CSS `@media print` (sem dependência externa) para gerar Factura-Recibo,
-     * Factura Pró-Forma ou Factura Anulada conforme o estado do pagamento.
-     */
     public function invoice(int $id): View
     {
         $payment = Payment::with([
@@ -258,16 +240,48 @@ class paymentController extends Controller
             'registration.room.course',
             'registration.room.teacher',
             'registration.room.classroom',
+            'confirmedBy',
+            'annulledBy',
         ])->findOrFail($id);
 
         return view('admin.payment.invoice.index', compact('payment'));
     }
 
     /**
-     * Exibe o formulário de edição de um pagamento pendente.
-     *
-     * Por integridade contabilística, pagamentos confirmados ou anulados são imutáveis.
+     * Renderiza o Recibo oficial A4 (disponível apenas após confirmação do pagamento).
      */
+    public function receipt(int $id): View|RedirectResponse
+    {
+        $payment = Payment::with([
+            'enrollment.course',
+            'enrollment.payments',
+            'registration.room.course',
+            'registration.room.teacher',
+            'registration.room.classroom',
+            'confirmedBy',
+            'annulledBy',
+        ])->findOrFail($id);
+
+        if ($payment->isPending() || (! $payment->isConfirmed() && ! $payment->hasReceipt())) {
+            return redirect()->route('payment.show', $payment->id)
+                ->with('error', 'O recibo só pode ser emitido após a confirmação do pagamento da factura.');
+        }
+
+        // Garante emissão de número de recibo em registos confirmados antigos e contabiliza reimpressões ("2.ª via").
+        DB::transaction(function () use ($payment): void {
+            if (! $payment->hasReceipt()) {
+                $year = $payment->paid_at ? (int) $payment->paid_at->format('Y') : (int) now()->format('Y');
+                $payment->receipt_number = Payment::generateReceiptNumber($year);
+            }
+            $payment->receipt_print_count = ((int) $payment->receipt_print_count) + 1;
+            $payment->save();
+        });
+
+        $isDuplicateCopy = $payment->receipt_print_count > 1;
+
+        return view('admin.payment.receipt.index', compact('payment', 'isDuplicateCopy'));
+    }
+
     public function edit(int $id): View|RedirectResponse
     {
         $payment = Payment::with(['enrollment.course', 'enrollment.payments', 'registration.room'])
@@ -280,17 +294,12 @@ class paymentController extends Controller
 
         $methods = Payment::METHODS;
         $statuses = Payment::STATUSES;
+        $types = Payment::TYPES;
 
-        return view('admin.payment.edit.index', compact('payment', 'methods', 'statuses'));
+        return view('admin.payment.edit.index', compact('payment', 'methods', 'statuses', 'types'));
     }
 
-    /**
-     * Actualiza os dados de um pagamento pendente e reavalia o estado de confirmação da matrícula.
-     *
-     * Por integridade contabilística, pagamentos já `Confirmados` ou `Anulados` são imutáveis
-     * e rejeitam qualquer tentativa de alteração (mesmo via pedido HTTP directo).
-     */
-    public function update(Request $request, int $id): RedirectResponse
+    public function update(UpdatePaymentRequest $request, int $id): RedirectResponse
     {
         $payment = Payment::with(['enrollment.course', 'enrollment.payments', 'registration'])
             ->findOrFail($id);
@@ -301,50 +310,63 @@ class paymentController extends Controller
                 ->withErrors(['status' => 'Um pagamento confirmado ou anulado é imutável e não pode ser editado.']);
         }
 
-        $validated = $request->validate([
-            'amount' => ['required', 'numeric', 'gt:0'],
-            'payment_method' => ['required', 'string', Rule::in(Payment::METHODS)],
-            'payment_date' => ['required', 'date'],
-            'reference' => ['required', 'string', 'max:60', Rule::unique('payments', 'reference')->ignore($payment->id)],
-            'status' => ['required', Rule::in(Payment::STATUSES)],
-            'notes' => ['nullable', 'string', 'max:1000'],
-        ]);
-
-        // Calcula em cêntimos inteiros o saldo disponível descontando os restantes pagamentos confirmados desta inscrição.
+        $validated = $request->validated();
         $enrollment = $payment->enrollment;
-        $otherConfirmedCents = 0;
-        foreach ($enrollment->payments->where('id', '!=', $payment->id)->where('status', Payment::STATUS_CONFIRMED) as $otherPayment) {
-            $otherConfirmedCents += Enrollment::toCents($otherPayment->amount);
-        }
-
-        $courseValueCents = $enrollment->courseValueCents();
-        $maxAllowedCents = max(0, $courseValueCents - $otherConfirmedCents);
+        $paymentType = (string) $validated['payment_type'];
+        $isTuition = $paymentType === Payment::TYPE_TUITION;
         $newAmountCents = Enrollment::toCents($validated['amount']);
         $newAmount = Enrollment::fromCents($newAmountCents);
 
-        if ($courseValueCents > 0 && $newAmountCents > $maxAllowedCents) {
-            return back()
-                ->withInput()
-                ->withErrors([
-                    'amount' => 'O valor informado excede o saldo disponível do curso ('.number_format(Enrollment::fromCents($maxAllowedCents), 2, ',', '.').' Kz).',
-                ]);
+        if ($isTuition) {
+            $otherConfirmedTuitionCents = 0;
+            foreach ($enrollment->payments->where('id', '!=', $payment->id)->where('status', Payment::STATUS_CONFIRMED) as $otherPayment) {
+                if ($otherPayment->isTuition()) {
+                    $otherConfirmedTuitionCents += Enrollment::toCents($otherPayment->amount);
+                }
+            }
+
+            $netFeeCents = $enrollment->netCourseFeeCents();
+            $maxAllowedCents = max(0, $netFeeCents - $otherConfirmedTuitionCents);
+
+            if ($newAmountCents > $maxAllowedCents && ! $request->boolean('confirm_overpayment')) {
+                return back()
+                    ->withInput()
+                    ->withErrors([
+                        'amount' => 'O valor informado excede o saldo disponível da propina ('.number_format(Enrollment::fromCents($maxAllowedCents), 2, ',', '.').' Kz). Confirme o excedente para registar como Saldo a Favor (crédito).',
+                    ]);
+            }
         }
 
-        $syncResult = DB::transaction(function () use ($payment, $validated, $newAmount): array {
+        $isNowConfirmed = $validated['status'] === Payment::STATUS_CONFIRMED;
+        $userId = $request->user()?->id;
+
+        $syncResult = DB::transaction(function () use ($payment, $validated, $paymentType, $newAmount, $isNowConfirmed, $userId): array {
             $paidAt = $payment->paid_at;
-            if ($validated['status'] === Payment::STATUS_CONFIRMED && $paidAt === null) {
-                $paidAt = now();
-            } elseif ($validated['status'] === Payment::STATUS_PENDING) {
+            $receiptNumber = $payment->receipt_number;
+            $confirmedBy = $payment->confirmed_by;
+
+            if ($isNowConfirmed) {
+                $paidAt = $paidAt ?? now();
+                $confirmedBy = $confirmedBy ?? $userId;
+                if (empty($receiptNumber)) {
+                    $receiptNumber = Payment::generateReceiptNumber((int) Carbon::parse($validated['payment_date'])->format('Y'));
+                }
+            } else {
                 $paidAt = null;
+                $confirmedBy = null;
             }
 
             $payment->update([
+                'payment_type' => $paymentType,
+                'description' => $validated['description'] ?? null,
                 'amount' => $newAmount,
                 'payment_method' => $validated['payment_method'],
                 'payment_date' => $validated['payment_date'],
                 'reference' => trim($validated['reference']),
                 'status' => $validated['status'],
                 'paid_at' => $paidAt,
+                'confirmed_by' => $confirmedBy,
+                'receipt_number' => $receiptNumber,
                 'notes' => $validated['notes'] ?? null,
             ]);
 
@@ -352,42 +374,49 @@ class paymentController extends Controller
         });
 
         $message = "Pagamento {$payment->invoice_number} actualizado com sucesso.";
+        if ($payment->hasReceipt() && $isNowConfirmed) {
+            $message .= " Recibo {$payment->receipt_number} emitido.";
+        }
         if ($syncResult['confirmed_registrations'] > 0) {
             $message .= ' Matrícula confirmada automaticamente.';
-        } elseif ($syncResult['reverted_registrations'] > 0) {
-            $message .= ' A matrícula associada regressou ao estado Pendente.';
         }
 
         return redirect()->route('payment.show', $payment->id)
             ->with('success', $message);
     }
 
-    /**
-     * Acção rápida para confirmar um pagamento pendente (`Pendente` -> `Confirmado`).
-     *
-     * Ao confirmar, regista `paid_at`, valida a Factura-Recibo e dispara a confirmação
-     * automática da matrícula pendente associada com atribuição do nº de estudante.
-     */
-    public function confirm(int $id): RedirectResponse
+    public function confirm(Request $request, int $id): RedirectResponse
     {
         $payment = Payment::with(['enrollment.course', 'registration'])->findOrFail($id);
+
+        if ($payment->isCanceled()) {
+            return redirect()->route('payment.show', $payment->id)
+                ->with('error', 'Não é possível confirmar um pagamento anulado.');
+        }
 
         if ($payment->isConfirmed()) {
             return redirect()->route('payment.show', $payment->id)
                 ->with('success', 'Este pagamento já se encontra confirmado.');
         }
 
-        $syncResult = DB::transaction(function () use ($payment): array {
+        $userId = $request->user()?->id;
+
+        $syncResult = DB::transaction(function () use ($payment, $userId): array {
+            $receiptNumber = $payment->receipt_number
+                ?: Payment::generateReceiptNumber((int) now()->format('Y'));
+
             $payment->update([
                 'status' => Payment::STATUS_CONFIRMED,
                 'paid_at' => now(),
+                'confirmed_by' => $userId,
+                'receipt_number' => $receiptNumber,
                 'cancellation_reason' => null,
             ]);
 
             return $this->syncService->syncAfterPaymentChange($payment->enrollment, $payment->registration);
         });
 
-        $message = "Pagamento confirmado e factura-recibo {$payment->invoice_number} validada.";
+        $message = "Pagamento confirmado ({$payment->invoice_number}) e recibo {$payment->receipt_number} emitido.";
         if ($syncResult['confirmed_registrations'] > 0) {
             $message .= ' A matrícula foi confirmada automaticamente!';
         }
@@ -397,17 +426,47 @@ class paymentController extends Controller
     }
 
     /**
-     * Elimina logicamente (SoftDelete) um registo de pagamento pendente.
-     *
-     * Por integridade contabilística, pagamentos `Confirmados` não podem ser eliminados.
+     * Anula um pagamento (Pendente ou Confirmado) com motivo obrigatório, preservando numeração e histórico.
      */
+    public function annul(AnnulPaymentRequest $request, int $id): RedirectResponse
+    {
+        $payment = Payment::with(['enrollment.course', 'enrollment.payments', 'registration'])->findOrFail($id);
+
+        if ($payment->isCanceled()) {
+            return redirect()->route('payment.show', $payment->id)
+                ->with('error', 'Este pagamento já se encontra anulado.');
+        }
+
+        $validated = $request->validated();
+        $userId = $request->user()?->id;
+
+        $syncResult = DB::transaction(function () use ($payment, $validated, $userId): array {
+            $payment->update([
+                'status' => Payment::STATUS_CANCELED,
+                'cancellation_reason' => trim($validated['cancellation_reason']),
+                'annulled_by' => $userId,
+                'annulled_at' => now(),
+            ]);
+
+            return $this->syncService->syncAfterPaymentChange($payment->enrollment, $payment->registration);
+        });
+
+        $message = "Pagamento {$payment->invoice_number} anulado com sucesso.";
+        if ($syncResult['reverted_registrations'] > 0) {
+            $message .= ' A matrícula associada regressou ao estado Pendente.';
+        }
+
+        return redirect()->route('payment.show', $payment->id)
+            ->with('success', $message);
+    }
+
     public function destroy(int $id): RedirectResponse
     {
         $payment = Payment::findOrFail($id);
 
-        if ($payment->isConfirmed()) {
+        if ($payment->isConfirmed() || $payment->isCanceled()) {
             return redirect()->route('payment.index')
-                ->with('error', 'Não é possível eliminar um pagamento confirmado.');
+                ->with('error', 'Não é possível eliminar um pagamento confirmado ou anulado.');
         }
 
         $payment->delete();

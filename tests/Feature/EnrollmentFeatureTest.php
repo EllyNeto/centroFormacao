@@ -86,6 +86,7 @@ class EnrollmentFeatureTest extends TestCase
             'number_of_identify' => '008888777LA041',
             'email' => 'beatriz@example.com',
             'phone' => '924000111',
+            'gender' => 'Feminino',
             'course_id' => $course->id,
             'shift' => 'Manhã',
             'image' => $this->fakePng('candidate.png'),
@@ -181,6 +182,7 @@ class EnrollmentFeatureTest extends TestCase
             'number_of_identify' => ' 007654321 la 045 ',
             'email' => 'joana@example.com',
             'phone' => '+244 923-456 789',
+            'gender' => 'Feminino',
             'course_id' => $course->id,
             'shift' => 'Manhã',
         ])->assertRedirect(route('enrollment.index'));
@@ -189,6 +191,7 @@ class EnrollmentFeatureTest extends TestCase
             'email' => 'joana@example.com',
             'number_of_identify' => '007654321LA045',
             'phone' => '+244923456789',
+            'gender' => 'Feminino',
         ]);
 
         // 3. Mesmo BI no mesmo curso (inscrição activa) é bloqueado
@@ -197,6 +200,7 @@ class EnrollmentFeatureTest extends TestCase
             'number_of_identify' => '007654321LA045',
             'email' => 'joana2@example.com',
             'phone' => '924111222',
+            'gender' => 'Feminino',
             'course_id' => $course->id,
             'shift' => 'Tarde',
         ])->assertSessionHasErrors('number_of_identify');
@@ -228,5 +232,78 @@ class EnrollmentFeatureTest extends TestCase
             'name' => 'Legado Editado',
             'shift' => 'Tarde',
         ]);
+    }
+
+    public function test_course_fee_snapshot_is_immune_to_price_changes_and_only_admin_can_change_fee_or_discount(): void
+    {
+        $course = $this->createCourse(); // 20.000 Kz
+        $admin = User::factory()->admin()->create(['email' => 'admin-fee@academia.ao']);
+        $editor = User::factory()->editor()->create(['email' => 'editor-fee@academia.ao']);
+
+        // Inscrição regista snapshot de 20.000 Kz
+        $this->actingAs($editor)->post(route('enrollment.store'), [
+            'name' => 'Carlos Snapshot',
+            'number_of_identify' => '001234567LA045',
+            'email' => 'carlos.snap@example.com',
+            'phone' => '923111222',
+            'gender' => 'Masculino',
+            'course_id' => $course->id,
+            'shift' => 'Manhã',
+        ])->assertRedirect(route('enrollment.index'));
+
+        $enrollment = Enrollment::where('email', 'carlos.snap@example.com')->firstOrFail();
+
+        // Alteração posterior do preço do curso para 35.000 Kz NÃO afecta a inscrição antiga
+        $course->update(['value' => 35000.00]);
+        $enrollment->refresh()->load('course');
+        $this->assertSame(20000.0, $enrollment->effectiveCourseFee());
+        $this->assertSame(20000.0, $enrollment->remainingBalance());
+
+        // Editor não pode alterar desconto nem valor contratado
+        $this->actingAs($editor)->put(route('enrollment.update', $enrollment->id), [
+            'name' => $enrollment->name,
+            'number_of_identify' => $enrollment->number_of_identify,
+            'email' => $enrollment->email,
+            'phone' => $enrollment->phone,
+            'gender' => 'Masculino',
+            'course_id' => $course->id,
+            'shift' => 'Manhã',
+            'status' => 'Pendente',
+            'discount_amount' => 5000.00,
+        ])->assertSessionHasErrors('discount_amount');
+
+        // Admin não pode aplicar desconto superior ao valor contratado
+        $this->actingAs($admin)->put(route('enrollment.update', $enrollment->id), [
+            'name' => $enrollment->name,
+            'number_of_identify' => $enrollment->number_of_identify,
+            'email' => $enrollment->email,
+            'phone' => $enrollment->phone,
+            'gender' => 'Masculino',
+            'course_id' => $course->id,
+            'shift' => 'Manhã',
+            'status' => 'Pendente',
+            'course_fee' => 20000.00,
+            'discount_amount' => 25000.00,
+        ])->assertSessionHasErrors('discount_amount');
+
+        // Admin aplica desconto válido de 5.000 Kz -> regista auditoria (fee_updated_by / fee_updated_at)
+        $this->actingAs($admin)->put(route('enrollment.update', $enrollment->id), [
+            'name' => $enrollment->name,
+            'number_of_identify' => $enrollment->number_of_identify,
+            'email' => $enrollment->email,
+            'phone' => $enrollment->phone,
+            'gender' => 'Masculino',
+            'course_id' => $course->id,
+            'shift' => 'Manhã',
+            'status' => 'Pendente',
+            'course_fee' => 20000.00,
+            'discount_amount' => 5000.00,
+            'discount_reason' => 'Bolsa parcial institucional',
+        ])->assertRedirect(route('enrollment.index'));
+
+        $enrollment->refresh();
+        $this->assertSame(15000.0, $enrollment->netCourseFee());
+        $this->assertSame($admin->id, $enrollment->fee_updated_by);
+        $this->assertNotNull($enrollment->fee_updated_at);
     }
 }

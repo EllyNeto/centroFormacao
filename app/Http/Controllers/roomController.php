@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Room\StoreRoomRequest;
+use App\Http\Requests\Room\UpdateRoomRequest;
 use App\Models\Classroom;
 use App\Models\Course;
 use App\Models\Registration;
@@ -9,7 +11,6 @@ use App\Models\Room;
 use App\Models\Teacher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -18,7 +19,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  *
  * Unifica o CRUD das turmas com o controlo operacional das listas de formandos:
  * filtros por curso/turno/estado, contagem de confirmados vs. pendentes,
- * pauta nominal A4 para impressão/PDF e exportação directa em CSV.
+ * lista nominal A4 para impressão/PDF e exportação directa em CSV.
  */
 class roomController extends Controller
 {
@@ -88,31 +89,9 @@ class roomController extends Controller
     /**
      * Guarda uma nova turma herdando automaticamente a capacidade máxima da sala física atribuída.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(StoreRoomRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'course_id' => ['required', 'integer', 'exists:courses,id'],
-            'teacher_id' => ['required', 'integer', 'exists:teachers,id'],
-            'classroom_id' => ['required', 'integer', 'exists:classrooms,id'],
-            'shift' => ['required', Rule::in(['Manhã', 'Tarde', 'Pós-Laboral'])],
-            'start_time' => ['required', 'date_format:H:i'],
-            'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
-            'start_date' => ['nullable', 'date'],
-            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
-            'days_of_week' => ['required', 'array', 'min:1'],
-            'days_of_week.*' => [
-                'string',
-                Rule::in([
-                    'Segunda-feira',
-                    'Terça-feira',
-                    'Quarta-feira',
-                    'Quinta-feira',
-                    'Sexta-feira',
-                    'Sábado',
-                ]),
-            ],
-        ]);
+        $validated = $request->validated();
 
         $conflict = $this->findScheduleConflict($validated);
         if ($conflict !== null) {
@@ -129,7 +108,7 @@ class roomController extends Controller
         Room::create($validated);
 
         return redirect()->route('room.index')
-            ->with('success', 'Turma criada com sucesso.');
+            ->with('success', 'Turma cadastrada com sucesso.');
     }
 
     /**
@@ -143,7 +122,7 @@ class roomController extends Controller
     }
 
     /**
-     * Renderiza a Pauta / Lista Nominal da turma formatada em A4 para impressão ou Guardar em PDF.
+     * Renderiza a Lista Nominal da turma formatada em A4 para impressão ou Guardar em PDF.
      *
      * Por defeito (`filter=confirmados`), lista apenas formandos com matrícula confirmada
      * (pagamento validado). O parâmetro `?filter=todos` permite incluir também os pendentes.
@@ -216,6 +195,7 @@ class roomController extends Controller
                 'Nº Estudante',
                 'Código Matrícula',
                 'Nome Completo',
+                'Género',
                 'BI / Identificação',
                 'Telefone',
                 'Email',
@@ -231,6 +211,7 @@ class roomController extends Controller
                     $registration->student_number ?? '-',
                     $registration->formattedCode(),
                     $registration->enrollment?->name ?? 'N/A',
+                    $registration->enrollment?->gender ?? 'Não especificado',
                     $registration->enrollment?->number_of_identify ?? '-',
                     $registration->enrollment?->phone ?? '-',
                     $registration->enrollment?->email ?? '-',
@@ -266,34 +247,10 @@ class roomController extends Controller
     /**
      * Actualiza os dados da turma e sincroniza `max_capacity` com a sala física seleccionada.
      */
-    public function update(Request $request, int $id): RedirectResponse
+    public function update(UpdateRoomRequest $request, int $id): RedirectResponse
     {
         $room = Room::findOrFail($id);
-
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'course_id' => ['required', 'integer', 'exists:courses,id'],
-            'teacher_id' => ['required', 'integer', 'exists:teachers,id'],
-            'classroom_id' => ['required', 'integer', 'exists:classrooms,id'],
-            'status' => ['required', Rule::in(['Aberta', 'Em curso', 'Concluída'])],
-            'shift' => ['required', Rule::in(['Manhã', 'Tarde', 'Pós-Laboral'])],
-            'start_time' => ['required', 'date_format:H:i'],
-            'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
-            'start_date' => ['nullable', 'date'],
-            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
-            'days_of_week' => ['required', 'array', 'min:1'],
-            'days_of_week.*' => [
-                'string',
-                Rule::in([
-                    'Segunda-feira',
-                    'Terça-feira',
-                    'Quarta-feira',
-                    'Quinta-feira',
-                    'Sexta-feira',
-                    'Sábado',
-                ]),
-            ],
-        ]);
+        $validated = $request->validated();
 
         if ($validated['status'] !== 'Concluída') {
             $conflict = $this->findScheduleConflict($validated, $room->id);
@@ -404,7 +361,7 @@ class roomController extends Controller
     }
 
     /**
-     * Carrega a turma com todas as relações necessárias para detalhes, pauta e exportação.
+     * Carrega a turma com todas as relações necessárias para detalhes, lista nominal e exportação.
      */
     private function findRoomWithRelations(int $id): Room
     {

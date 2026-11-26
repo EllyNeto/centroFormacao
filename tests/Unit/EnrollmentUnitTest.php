@@ -24,11 +24,17 @@ class EnrollmentUnitTest extends TestCase
             'email',
             'phone',
             'number_of_identify',
+            'gender',
             'image',
             'shift',
             'status',
             'date',
             'course_id',
+            'course_fee',
+            'discount_amount',
+            'discount_reason',
+            'fee_updated_by',
+            'fee_updated_at',
         ], $enrollment->getFillable());
     }
 

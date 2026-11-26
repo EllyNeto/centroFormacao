@@ -5,7 +5,7 @@
 --}}
 @extends('layout.main')
 
-@section('title', 'Adicionar Nova Sala')
+@section('title', 'Cadastrar Nova Sala')
 
 @section('content')
 {{-- Estrutura principal da página --}}

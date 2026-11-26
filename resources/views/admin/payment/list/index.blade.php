@@ -72,7 +72,7 @@
                         <h4 class="card-title mb-0">Pagamentos</h4>
                         @if (Auth::user()?->canEdit())
                             <a href="{{ route('payment.create') }}" class="btn btn-primary btn-sm" aria-label="Registar pagamento">
-                                <i class="fa fa-plus me-1"></i> Novo<span class="d-none d-sm-inline"> Pagamento</span>
+                                <i class="fa fa-plus me-1"></i> Registar<span class="d-none d-sm-inline"> Pagamento</span>
                             </a>
                         @endif
                     </div>
@@ -94,11 +94,22 @@
 
                         {{-- Barra de Filtros --}}
                         <form action="{{ route('payment.index') }}" method="GET" class="row g-2 align-items-end mb-4 p-3 border rounded bg-light">
-                            <div class="col-12 col-md-6 col-lg-4">
+                            <div class="col-12 col-md-6 col-lg-3">
                                 <label for="search" class="form-label small font-w600 text-muted mb-1">Pesquisar</label>
-                                <input type="text" name="search" id="search" class="form-control form-control-sm" value="{{ $search }}" placeholder="Nº Factura, referência, candidato ou BI...">
+                                <input type="text" name="search" id="search" class="form-control form-control-sm" value="{{ $search }}" placeholder="Factura, recibo, candidato ou BI...">
                             </div>
-                            <div class="col-12 col-sm-6 col-md-3 col-lg-3">
+                            <div class="col-12 col-sm-6 col-md-3 col-lg-2">
+                                <label for="type_filter" class="form-label small font-w600 text-muted mb-1">Tipo</label>
+                                <select name="payment_type" id="type_filter" class="form-control form-control-sm select2-select">
+                                    <option value="">Todos os Tipos</option>
+                                    @foreach ($types as $typeOption)
+                                        <option value="{{ $typeOption }}" {{ ($typeFilter ?? '') === $typeOption ? 'selected' : '' }}>
+                                            {{ $typeOption }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-12 col-sm-6 col-md-3 col-lg-2">
                                 <label for="status_filter" class="form-label small font-w600 text-muted mb-1">Estado</label>
                                 <select name="status" id="status_filter" class="form-control form-control-sm select2-select">
                                     <option value="">Todos os Estados</option>
@@ -124,7 +135,7 @@
                                 <button type="submit" class="btn btn-primary btn-sm flex-grow-1">
                                     <i class="fa fa-filter me-1"></i> Filtrar
                                 </button>
-                                @if ($search !== '' || $statusFilter !== '' || $methodFilter !== '')
+                                @if ($search !== '' || $statusFilter !== '' || $methodFilter !== '' || ($typeFilter ?? '') !== '')
                                     <a href="{{ route('payment.index') }}" class="btn btn-outline-secondary btn-sm" title="Limpar filtros">
                                         <i class="fa fa-times"></i>
                                     </a>
@@ -154,7 +165,10 @@
                                                     <a href="{{ route('payment.show', $payment->id) }}" class="badge light badge-primary font-w600 text-decoration-none d-inline-block mb-1">
                                                         {{ $payment->invoice_number }}
                                                     </a>
-                                                    <small class="d-block text-muted">{{ $payment->reference }}</small>
+                                                    @if ($payment->hasReceipt())
+                                                        <small class="d-block text-success font-w600">{{ $payment->receipt_number }}</small>
+                                                    @endif
+                                                    <small class="d-block text-muted">{{ $payment->payment_type ?: \App\Models\Payment::TYPE_TUITION }}</small>
                                                 </div>
                                             </td>
 
@@ -213,9 +227,14 @@
                                                         <a class="dropdown-item" href="{{ route('payment.show', $payment->id) }}">
                                                             <i class="fa fa-eye me-2 text-primary"></i> Ver Detalhes
                                                         </a>
-                                                        <a class="dropdown-item" href="{{ route('payment.invoice', $payment->id) }}" target="_blank">
-                                                            <i class="fa fa-print me-2 text-info"></i> Imprimir Factura
+                                                        <a class="dropdown-item" href="{{ route('payment.invoice', $payment->id) }}" target="_blank" data-no-pjax="true">
+                                                            <i class="fa fa-file-text-o me-2 text-info"></i> Imprimir Factura
                                                         </a>
+                                                        @if ($payment->isConfirmed() || $payment->hasReceipt())
+                                                            <a class="dropdown-item" href="{{ route('payment.receipt', $payment->id) }}" target="_blank" data-no-pjax="true">
+                                                                <i class="fa fa-print me-2 text-success"></i> Imprimir Recibo
+                                                            </a>
+                                                        @endif
                                                         @if (Auth::user()?->canEdit())
                                                             @if ($payment->isPending())
                                                                 <form action="{{ route('payment.confirm', $payment->id) }}" method="POST" class="d-inline">

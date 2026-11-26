@@ -17,13 +17,21 @@ return new class extends Migration
             $table->string('email');
             $table->string('phone', 30);
             $table->string('number_of_identify', 50);
+            $table->string('gender', 20)->nullable();
             $table->string('image')->nullable();
             $table->string('shift', 30);
             $table->string('status', 30)->default('Pendente');
             $table->dateTime('date')->nullable();
             $table->foreignId('course_id')->constrained('courses')->cascadeOnUpdate()->restrictOnDelete();
+            $table->decimal('course_fee', 12, 2)->nullable();
+            $table->decimal('discount_amount', 12, 2)->default(0);
+            $table->string('discount_reason')->nullable();
+            $table->foreignId('fee_updated_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('fee_updated_at')->nullable();
             $table->timestamps();
             $table->softDeletes();
+
+            $table->index(['gender', 'course_id']);
         });
     }
 

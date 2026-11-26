@@ -1,5 +1,5 @@
 {{--
-    Vista: Pauta / Lista Nominal de Formandos por Turma (admin/room/details/listOfStudents.blade.php)
+    Vista: Lista Nominal de Formandos por Turma (admin/room/details/listOfStudents.blade.php)
     Descrição: Folha A4 oficial para impressão/PDF de presenças da turma.
                Por defeito (`filter=confirmados`) exibe apenas matrículas confirmadas com
                pagamento validado; com `?filter=todos` inclui também matrículas pendentes.
@@ -45,7 +45,7 @@
                 <i class="fa fa-download"></i> CSV
             </a>
             <button type="button" id="btnPrintDocument" class="btn btn-primary">
-                <i class="fa fa-print"></i> Imprimir Pauta
+                <i class="fa fa-print"></i> Imprimir Lista Nominal
             </button>
         </div>
     </div>
@@ -54,7 +54,7 @@
     <div class="sheet">
         <div class="doc-header">
             <h2>Centro de Formação Profissional</h2>
-            <h1>Pauta / Lista Nominal de Formandos</h1>
+            <h1>Lista Nominal de Formandos</h1>
             <p>
                 Ano Lectivo: {{ date('Y') }} &bull;
                 {{ $currentFilter === 'confirmados' ? 'Lista Oficial de Matrículas Confirmadas (Pagamento Validado)' : 'Lista Completa de Matrículas (Confirmadas e Pendentes)' }}
@@ -113,6 +113,7 @@
                         <th class="col-num text-center">Nº</th>
                         <th class="col-code">Nº Estudante</th>
                         <th>Nome Completo do Formando</th>
+                        <th>Género</th>
                         <th class="col-bi">Bilhete de Identidade</th>
                         <th class="col-phone">Telefone</th>
                         @if ($currentFilter === 'todos')
@@ -128,6 +129,7 @@
                                 <td class="text-center">{{ $index + 1 }}</td>
                                 <td>{{ $registration->student_number ?? 'Pendente' }}</td>
                                 <td><strong>{{ $registration->enrollment->name ?? 'N/A' }}</strong></td>
+                                <td>{{ $registration->enrollment->gender ?? '-' }}</td>
                                 <td>{{ $registration->enrollment->number_of_identify ?? '-' }}</td>
                                 <td>{{ $registration->enrollment->phone ?? '-' }}</td>
                                 @if ($currentFilter === 'todos')
@@ -141,6 +143,7 @@
                             <tr>
                                 <td class="text-center">{{ $i }}</td>
                                 <td class="blank-placeholder">&nbsp;</td>
+                                <td>&nbsp;</td>
                                 <td>&nbsp;</td>
                                 <td>&nbsp;</td>
                                 <td>&nbsp;</td>

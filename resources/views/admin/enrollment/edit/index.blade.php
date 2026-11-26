@@ -105,6 +105,22 @@
                                             @enderror
                                         </div>
 
+                                        {{-- Género --}}
+                                        <div class="col-md-6">
+                                            <label for="gender" class="form-label text-primary font-w600">Género</label>
+                                            <select id="gender" name="gender" class="form-control select2-select @error('gender') is-invalid @enderror">
+                                                <option value="">Não especificado</option>
+                                                @foreach (\App\Models\Enrollment::GENDERS as $genderOption)
+                                                    <option value="{{ $genderOption }}" {{ old('gender', $enrollment->gender) === $genderOption ? 'selected' : '' }}>
+                                                        {{ $genderOption }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                            @error('gender')
+                                                <div class="invalid-feedback">{{ $message }}</div>
+                                            @enderror
+                                        </div>
+
                                         {{-- Estado da Candidatura --}}
                                         <div class="col-md-6">
                                             <label for="status" class="form-label text-primary font-w600">Estado <span class="text-danger">*</span></label>
@@ -119,6 +135,38 @@
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
                                         </div>
+
+                                        @if (Auth::user()?->isAdmin())
+                                            <div class="col-12 pt-3 border-top">
+                                                <small class="text-muted text-uppercase font-w700 d-block mb-1">Ajuste Financeiro da Inscrição (Exclusivo Administrador)</small>
+                                                @if ($enrollment->fee_updated_at)
+                                                    <small class="text-muted d-block mb-2">
+                                                        Última alteração: {{ $enrollment->fee_updated_at->format('d/m/Y H:i') }}{{ $enrollment->feeUpdatedBy ? ' por ' . $enrollment->feeUpdatedBy->name : '' }}
+                                                    </small>
+                                                @endif
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label for="course_fee" class="form-label text-primary font-w600">Valor Contratado (Kz)</label>
+                                                <input type="number" step="0.01" min="0" name="course_fee" id="course_fee" class="form-control @error('course_fee') is-invalid @enderror" value="{{ old('course_fee', number_format($enrollment->effectiveCourseFee(), 2, '.', '')) }}">
+                                                @error('course_fee')
+                                                    <div class="invalid-feedback">{{ $message }}</div>
+                                                @enderror
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label for="discount_amount" class="form-label text-primary font-w600">Desconto / Bolsa (Kz)</label>
+                                                <input type="number" step="0.01" min="0" name="discount_amount" id="discount_amount" class="form-control @error('discount_amount') is-invalid @enderror" value="{{ old('discount_amount', number_format($enrollment->effectiveDiscountAmount(), 2, '.', '')) }}">
+                                                @error('discount_amount')
+                                                    <div class="invalid-feedback">{{ $message }}</div>
+                                                @enderror
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label for="discount_reason" class="form-label text-primary font-w600">Motivo do Ajuste / Desconto</label>
+                                                <input type="text" name="discount_reason" id="discount_reason" class="form-control @error('discount_reason') is-invalid @enderror" value="{{ old('discount_reason', $enrollment->discount_reason) }}" maxlength="255">
+                                                @error('discount_reason')
+                                                    <div class="invalid-feedback">{{ $message }}</div>
+                                                @enderror
+                                            </div>
+                                        @endif
                                     </div>
                                 </div>
                             </div>

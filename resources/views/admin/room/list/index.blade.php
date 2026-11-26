@@ -37,7 +37,7 @@
 					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
 						<h4 class="card-title mb-0">Turmas</h4>
 						@if (Auth::user()?->canEdit())
-							<a href="{{ route('room.create') }}" class="btn btn-primary btn-sm" aria-label="Adicionar nova turma">
+							<a href="{{ route('room.create') }}" class="btn btn-primary btn-sm" aria-label="Cadastrar nova turma">
 								<i class="fa fa-plus me-1"></i> Nova<span class="d-none d-sm-inline"> Turma</span>
 							</a>
 						@endif
@@ -167,8 +167,8 @@
 
 											<td data-label="Lista da Turma">
 												<div class="d-flex flex-wrap justify-content-end gap-1">
-													<a href="{{ route('room.printStudents', $room->id) }}" target="_blank" class="btn btn-outline-primary btn-xs" title="Imprimir Pauta Oficial">
-														<i class="fa fa-print me-1"></i> Pauta
+													<a href="{{ route('room.printStudents', $room->id) }}" target="_blank" data-no-pjax="true" class="btn btn-outline-primary btn-xs" title="Imprimir Lista Nominal">
+														<i class="fa fa-print me-1"></i> Lista Nominal
 													</a>
 													<a href="{{ route('room.exportStudents', $room->id) }}" class="btn btn-outline-success btn-xs" title="Exportar Lista em CSV">
 														<i class="fa fa-download"></i> CSV
@@ -193,7 +193,7 @@
 															<i class="fa fa-eye me-2 text-primary"></i> Ver Detalhes
 														</a>
 														<a class="dropdown-item" href="{{ route('room.printStudents', $room->id) }}" target="_blank">
-															<i class="fa fa-print me-2 text-info"></i> Imprimir Pauta
+															<i class="fa fa-print me-2 text-info"></i> Imprimir Lista Nominal
 														</a>
 														<a class="dropdown-item" href="{{ route('room.exportStudents', $room->id) }}">
 															<i class="fa fa-download me-2 text-success"></i> Exportar Lista CSV

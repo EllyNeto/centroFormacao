@@ -22,7 +22,7 @@ class PaymentUnitTest extends TestCase
         $confirmed->id = 7;
 
         $this->assertSame('PAG-0007', $confirmed->formattedCode());
-        $this->assertSame('Factura-Recibo', $confirmed->invoiceTitle());
+        $this->assertSame('Factura', $confirmed->invoiceTitle());
         $this->assertSame('badge-success', $confirmed->statusBadgeClass());
         $this->assertTrue($confirmed->isConfirmed());
 

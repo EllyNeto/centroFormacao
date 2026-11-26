@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Http\Requests\Room;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreRoomRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user()?->canEdit() ?? false;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'min:2', 'max:255'],
+            'course_id' => ['required', 'integer', 'exists:courses,id'],
+            'teacher_id' => ['required', 'integer', 'exists:teachers,id'],
+            'classroom_id' => ['required', 'integer', 'exists:classrooms,id'],
+            'shift' => ['required', Rule::in(['Manhã', 'Tarde', 'Pós-Laboral'])],
+            'start_time' => ['required', 'date_format:H:i'],
+            'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+            'days_of_week' => ['required', 'array', 'min:1'],
+            'days_of_week.*' => [
+                'string',
+                Rule::in([
+                    'Segunda-feira',
+                    'Terça-feira',
+                    'Quarta-feira',
+                    'Quinta-feira',
+                    'Sexta-feira',
+                    'Sábado',
+                ]),
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'end_time.after' => 'A hora de término deve ser posterior à hora de início.',
+            'end_date.after_or_equal' => 'A data de fim deve ser igual ou posterior à data de início.',
+            'days_of_week.min' => 'Seleccione pelo menos um dia da semana.',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'name' => 'nome da turma',
+            'course_id' => 'curso',
+            'teacher_id' => 'formador',
+            'classroom_id' => 'sala',
+            'shift' => 'turno',
+            'start_time' => 'hora de início',
+            'end_time' => 'hora de término',
+            'start_date' => 'data de início',
+            'end_date' => 'data de fim',
+            'days_of_week' => 'dias da semana',
+        ];
+    }
+}
