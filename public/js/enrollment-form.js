@@ -8,18 +8,20 @@
 
     function initEnrollmentForm() {
         var courseSelect = document.getElementById('course_id');
-        if (courseSelect && courseSelect.dataset.cfEnrollmentBound === '1') {
+        if (!courseSelect || document.getElementById('candidatePreviewBox') || document.getElementById('classroom_id')) {
             return;
         }
-        if (courseSelect) {
-            courseSelect.dataset.cfEnrollmentBound = '1';
+        if (courseSelect.dataset.cfEnrollmentBound === '1') {
+            return;
         }
+        courseSelect.dataset.cfEnrollmentBound = '1';
 
         // -------------------------------------------------------------------------
-        // 0. Inicialização do Select2 no campo de selecção de Curso
+        // 0. Inicialização do Select2 isolada ao formulário de Inscrição
         // -------------------------------------------------------------------------
-        if (window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
-            window.jQuery('.select2').each(function () {
+        var form = courseSelect.closest('form');
+        if (form && window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
+            window.jQuery(form).find('.select2').each(function () {
                 var $el = window.jQuery(this);
                 if (!$el.data('select2')) {
                     $el.select2({

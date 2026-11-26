@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -139,5 +140,39 @@ class CourseFeatureTest extends TestCase
         $this->assertSoftDeleted('courses', [
             'id' => $course->id,
         ]);
+    }
+
+    public function test_cannot_delete_course_with_associated_enrollments(): void
+    {
+        $course = $this->createCourse(['name' => 'Curso Protegido']);
+
+        Enrollment::create([
+            'name' => 'Aluno Vinculado',
+            'email' => 'vinculado@example.com',
+            'phone' => '923111222',
+            'number_of_identify' => '001122334LA045',
+            'shift' => 'Manhã',
+            'status' => 'Pendente',
+            'date' => now(),
+            'course_id' => $course->id,
+        ]);
+
+        $this->delete(route('course.destroy', $course->id))
+            ->assertRedirect(route('course.index'))
+            ->assertSessionHas('error');
+
+        $this->assertNotSoftDeleted('courses', ['id' => $course->id]);
+    }
+
+    public function test_cannot_create_duplicate_course_name(): void
+    {
+        $this->createCourse(['name' => 'Curso Único']);
+
+        $this->post(route('course.store'), [
+            'name' => 'Curso Único',
+            'duration' => 30,
+            'status' => 1,
+            'value' => 15000.00,
+        ])->assertSessionHasErrors('name');
     }
 }

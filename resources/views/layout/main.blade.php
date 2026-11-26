@@ -18,6 +18,7 @@
         'registration.create',
         'registration.edit',
         'payment.create',
+        'payment.edit',
         'room.create',
         'room.edit'
     );

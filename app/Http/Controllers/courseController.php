@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Course;
 use App\Models\Room;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 
 class courseController extends Controller
 {
@@ -33,7 +35,7 @@ class courseController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => ['required', 'string', 'max:255', Rule::unique('courses', 'name')->whereNull('deleted_at')],
             'description' => 'nullable|string',
             'duration' => 'required|integer|min:1',
             'status' => 'required|boolean',
@@ -64,7 +66,7 @@ class courseController extends Controller
         $course = Course::findOrFail($id);
 
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => ['required', 'string', 'max:255', Rule::unique('courses', 'name')->whereNull('deleted_at')->ignore($course->id)],
             'description' => 'nullable|string',
             'duration' => 'required|integer|min:1',
             'status' => 'required|boolean',
@@ -94,9 +96,14 @@ class courseController extends Controller
     /**
      * Remove the specified course from storage.
      */
-    public function destroy($id)
+    public function destroy($id): RedirectResponse
     {
         $course = Course::findOrFail($id);
+
+        if ($course->rooms()->exists() || $course->enrollments()->exists()) {
+            return redirect()->route('course.index')
+                ->with('error', 'Não é possível eliminar este curso pois existem turmas ou inscrições associadas.');
+        }
 
         $course->delete();
 

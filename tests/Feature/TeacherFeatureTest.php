@@ -177,4 +177,32 @@ class TeacherFeatureTest extends TestCase
             'id' => $teacher->id,
         ]);
     }
+
+    public function test_normalizes_bi_and_phone_and_handles_soft_deleted_unique_without_sql_exception(): void
+    {
+        $this->post(route('teacher.store'), [
+            'name' => 'Pedro Normalizado',
+            'number_of_identify' => ' 001234567 la 042 ',
+            'email' => 'pedro@example.com',
+            'gender' => 'Masculino',
+            'specialization' => 'Redes',
+            'phone' => '+244 923 111 222',
+        ])->assertRedirect(route('teacher.index'));
+
+        $teacher = Teacher::where('email', 'pedro@example.com')->firstOrFail();
+        $this->assertSame('001234567LA042', $teacher->number_of_identify);
+        $this->assertSame('+244923111222', $teacher->phone);
+
+        // Após SoftDelete, tentar recriar com mesmo BI/email devolve erro de validação (sem erro SQL 500)
+        $teacher->delete();
+
+        $this->post(route('teacher.store'), [
+            'name' => 'Pedro Reenviado',
+            'number_of_identify' => '001234567LA042',
+            'email' => 'pedro@example.com',
+            'gender' => 'Masculino',
+            'specialization' => 'Redes',
+            'phone' => '923111222',
+        ])->assertSessionHasErrors(['number_of_identify', 'email']);
+    }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Classroom;
+use App\Models\Registration;
 use App\Models\Room;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -95,6 +96,23 @@ class classroomController extends Controller
             'description' => 'nullable|string',
         ]);
 
+        if (class_exists(Room::class) && Schema::hasTable('rooms')) {
+            $maxOccupied = (int) $classroom->rooms()
+                ->withCount([
+                    'registrations' => fn ($query) => $query->where('status', '!=', Registration::STATUS_CANCELED),
+                ])
+                ->get()
+                ->max('registrations_count');
+
+            if ((int) $validated['capacity'] < $maxOccupied) {
+                return back()
+                    ->withInput()
+                    ->withErrors([
+                        'capacity' => "Não é possível reduzir a capacidade para {$validated['capacity']} lugar(es): existe uma turma nesta sala com {$maxOccupied} formando(s) matriculado(s).",
+                    ]);
+            }
+        }
+
         $classroom->update($validated);
 
         if ($classroom->wasChanged('capacity') && class_exists(Room::class) && Schema::hasTable('rooms')) {
@@ -112,8 +130,15 @@ class classroomController extends Controller
     {
         $classroom = Classroom::findOrFail($id);
 
-        if (class_exists(Room::class) && Schema::hasTable('rooms') && $classroom->rooms()->exists()) {
-            $classroom->rooms()->update(['classroom_id' => null]);
+        if (class_exists(Room::class) && Schema::hasTable('rooms')) {
+            if ($classroom->rooms()->whereIn('status', ['Aberta', 'Em curso'])->exists()) {
+                return redirect()->route('classroom.index')
+                    ->with('error', 'Não é possível eliminar esta sala pois existem turmas abertas ou em curso associadas.');
+            }
+
+            if ($classroom->rooms()->exists()) {
+                $classroom->rooms()->update(['classroom_id' => null]);
+            }
         }
 
         $classroom->delete();

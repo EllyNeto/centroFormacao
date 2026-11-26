@@ -160,4 +160,73 @@ class EnrollmentFeatureTest extends TestCase
             'id' => $enrollment->id,
         ]);
     }
+
+    public function test_normalizes_and_validates_bi_phone_prevents_duplicates_and_allows_legacy_update(): void
+    {
+        $course = $this->createCourse();
+
+        // 1. BI e telefone inválidos são rejeitados
+        $this->post(route('enrollment.store'), [
+            'name' => 'Teste Inválido',
+            'number_of_identify' => 'BI-INVALIDO',
+            'email' => 'invalido@example.com',
+            'phone' => '12345',
+            'course_id' => $course->id,
+            'shift' => 'Manhã',
+        ])->assertSessionHasErrors(['number_of_identify', 'phone']);
+
+        // 2. BI minúsculo com espaços e telefone com +244 e espaços são normalizados antes de gravar
+        $this->post(route('enrollment.store'), [
+            'name' => 'Joana Normalizada',
+            'number_of_identify' => ' 007654321 la 045 ',
+            'email' => 'joana@example.com',
+            'phone' => '+244 923-456 789',
+            'course_id' => $course->id,
+            'shift' => 'Manhã',
+        ])->assertRedirect(route('enrollment.index'));
+
+        $this->assertDatabaseHas('enrollments', [
+            'email' => 'joana@example.com',
+            'number_of_identify' => '007654321LA045',
+            'phone' => '+244923456789',
+        ]);
+
+        // 3. Mesmo BI no mesmo curso (inscrição activa) é bloqueado
+        $this->post(route('enrollment.store'), [
+            'name' => 'Joana Duplicada',
+            'number_of_identify' => '007654321LA045',
+            'email' => 'joana2@example.com',
+            'phone' => '924111222',
+            'course_id' => $course->id,
+            'shift' => 'Tarde',
+        ])->assertSessionHasErrors('number_of_identify');
+
+        // 4. Registo legado com BI fora do padrão continua editável quando BI/telefone não mudam
+        $legacy = Enrollment::create([
+            'name' => 'Legado Antigo',
+            'email' => 'legado@example.com',
+            'phone' => '00000',
+            'number_of_identify' => 'OLD-123',
+            'shift' => 'Manhã',
+            'status' => 'Pendente',
+            'date' => now(),
+            'course_id' => $course->id,
+        ]);
+
+        $this->put(route('enrollment.update', $legacy->id), [
+            'name' => 'Legado Editado',
+            'number_of_identify' => 'OLD-123',
+            'email' => 'legado@example.com',
+            'phone' => '00000',
+            'course_id' => $course->id,
+            'shift' => 'Tarde',
+            'status' => 'Pendente',
+        ])->assertRedirect(route('enrollment.index'));
+
+        $this->assertDatabaseHas('enrollments', [
+            'id' => $legacy->id,
+            'name' => 'Legado Editado',
+            'shift' => 'Tarde',
+        ]);
+    }
 }

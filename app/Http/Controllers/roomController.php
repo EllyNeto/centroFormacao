@@ -114,6 +114,13 @@ class roomController extends Controller
             ],
         ]);
 
+        $conflict = $this->findScheduleConflict($validated);
+        if ($conflict !== null) {
+            return back()
+                ->withInput()
+                ->withErrors([$conflict['field'] => $conflict['message']]);
+        }
+
         // A lotação máxima da turma acompanha sempre a capacidade física da sala escolhida.
         $classroom = Classroom::findOrFail($validated['classroom_id']);
         $validated['max_capacity'] = $classroom->capacity;
@@ -288,6 +295,15 @@ class roomController extends Controller
             ],
         ]);
 
+        if ($validated['status'] !== 'Concluída') {
+            $conflict = $this->findScheduleConflict($validated, $room->id);
+            if ($conflict !== null) {
+                return back()
+                    ->withInput()
+                    ->withErrors([$conflict['field'] => $conflict['message']]);
+            }
+        }
+
         $classroom = Classroom::findOrFail($validated['classroom_id']);
         $validated['max_capacity'] = $classroom->capacity;
 
@@ -295,6 +311,78 @@ class roomController extends Controller
 
         return redirect()->route('room.index')
             ->with('success', 'Turma actualizada com sucesso.');
+    }
+
+    /**
+     * Verifica conflitos de horário na mesma sala física ou com o mesmo formador.
+     *
+     * Regras:
+     * - Ignora turmas com estado `Concluída` e a própria turma (em edição);
+     * - Exige intersecção de dias da semana, sobreposição estrita de horário
+     *   (adjacência como 08:00–10:00 e 10:00–12:00 não conflita) e sobreposição
+     *   do intervalo de datas `[start_date, end_date]` quando definido.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array{field: string, message: string}|null
+     */
+    private function findScheduleConflict(array $validated, ?int $ignoreRoomId = null): ?array
+    {
+        $classroomId = (int) $validated['classroom_id'];
+        $teacherId = (int) $validated['teacher_id'];
+        $days = array_values((array) ($validated['days_of_week'] ?? []));
+        $startTime = substr((string) $validated['start_time'], 0, 5);
+        $endTime = substr((string) $validated['end_time'], 0, 5);
+        $startDate = ! empty($validated['start_date']) ? (string) $validated['start_date'] : null;
+        $endDate = ! empty($validated['end_date']) ? (string) $validated['end_date'] : null;
+
+        $candidates = Room::query()
+            ->where('status', '!=', 'Concluída')
+            ->when($ignoreRoomId !== null, fn ($query) => $query->where('id', '!=', $ignoreRoomId))
+            ->where(function ($query) use ($classroomId, $teacherId): void {
+                $query->where('classroom_id', $classroomId)
+                    ->orWhere('teacher_id', $teacherId);
+            })
+            ->get(['id', 'name', 'classroom_id', 'teacher_id', 'days_of_week', 'start_time', 'end_time', 'start_date', 'end_date']);
+
+        foreach ($candidates as $other) {
+            $otherDays = is_array($other->days_of_week) ? $other->days_of_week : [];
+            if (empty(array_intersect($days, $otherDays))) {
+                continue;
+            }
+
+            $otherStart = substr((string) $other->start_time, 0, 5);
+            $otherEnd = substr((string) $other->end_time, 0, 5);
+
+            // Sobreposição estrita de horas (adjacência não conflita).
+            if (! ($startTime < $otherEnd && $endTime > $otherStart)) {
+                continue;
+            }
+
+            $otherStartDate = $other->start_date?->format('Y-m-d');
+            $otherEndDate = $other->end_date?->format('Y-m-d');
+
+            // Se ambos os períodos têm datas definidas e não se cruzam, não há conflito.
+            if ($startDate !== null && $otherEndDate !== null && $startDate > $otherEndDate) {
+                continue;
+            }
+            if ($endDate !== null && $otherStartDate !== null && $endDate < $otherStartDate) {
+                continue;
+            }
+
+            if ((int) $other->classroom_id === $classroomId) {
+                return [
+                    'field' => 'classroom_id',
+                    'message' => "Conflito de horário: a sala seleccionada já está ocupada pela turma \"{$other->name}\" ({$otherStart}–{$otherEnd}).",
+                ];
+            }
+
+            return [
+                'field' => 'teacher_id',
+                'message' => "Conflito de horário: o formador seleccionado já está alocado à turma \"{$other->name}\" ({$otherStart}–{$otherEnd}).",
+            ];
+        }
+
+        return null;
     }
 
     /**

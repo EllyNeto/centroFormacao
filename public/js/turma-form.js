@@ -9,9 +9,15 @@
         var classroomSelect = document.getElementById('classroom_id');
         var maxCapacityInput = document.getElementById('max_capacity');
 
-        // 1. Inicialização do Select2 apenas nos campos com pesquisa (.select2)
-        if (window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
-            window.jQuery('.select2').each(function () {
+        if (!classroomSelect || !maxCapacityInput || classroomSelect.dataset.cfTurmaBound === '1') {
+            return;
+        }
+        classroomSelect.dataset.cfTurmaBound = '1';
+
+        // 1. Inicialização do Select2 isolada ao formulário de Turmas
+        var form = classroomSelect.closest('form');
+        if (form && window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
+            window.jQuery(form).find('.select2').each(function () {
                 var $el = window.jQuery(this);
                 if (!$el.data('select2')) {
                     $el.select2({
@@ -24,10 +30,6 @@
         }
 
         // 2. Atualização automática da capacidade máxima com base na sala física selecionada
-        if (!classroomSelect || !maxCapacityInput || classroomSelect.dataset.cfTurmaBound === '1') {
-            return;
-        }
-        classroomSelect.dataset.cfTurmaBound = '1';
 
         function updateCapacity() {
             var selectedOption = classroomSelect.options[classroomSelect.selectedIndex];

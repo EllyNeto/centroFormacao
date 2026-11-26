@@ -285,4 +285,126 @@ class RoomFeatureTest extends TestCase
         $this->assertStringContainsString('Ana Confirmada', $csvContent);
         $this->assertStringNotContainsString('Bruno Pendente', $csvContent);
     }
+
+    public function test_schedule_conflict_detection_for_classroom_and_teacher_respects_boundaries(): void
+    {
+        [$course, $teacherA, $classroomA] = $this->createDependencies();
+
+        $teacherB = Teacher::create([
+            'name' => 'Paula Neves',
+            'number_of_identify' => '000999111LA042',
+            'email' => 'paula@example.com',
+            'gender' => 'Feminino',
+            'specialization' => 'Redes',
+            'phone' => '923000002',
+        ]);
+
+        $classroomB = Classroom::create([
+            'number_of_classroom' => 102,
+            'capacity' => 25,
+            'description' => 'Sala 102',
+        ]);
+
+        // Turma base: Segunda/Quarta 08:00-10:00, 2026-12-01 a 2027-01-31
+        $baseRoom = Room::create([
+            'name' => 'Turma Base',
+            'course_id' => $course->id,
+            'teacher_id' => $teacherA->id,
+            'classroom_id' => $classroomA->id,
+            'max_capacity' => 25,
+            'status' => 'Aberta',
+            'shift' => 'Manhã',
+            'start_time' => '08:00',
+            'end_time' => '10:00',
+            'start_date' => '2026-12-01',
+            'end_date' => '2027-01-31',
+            'days_of_week' => ['Segunda-feira', 'Quarta-feira'],
+        ]);
+
+        // 1. Conflito na mesma sala (outro formador, horário sobreposto 09:00-11:00) -> bloqueado
+        $this->post(route('room.store'), [
+            'name' => 'Conflito Sala',
+            'course_id' => $course->id,
+            'teacher_id' => $teacherB->id,
+            'classroom_id' => $classroomA->id,
+            'shift' => 'Manhã',
+            'start_time' => '09:00',
+            'end_time' => '11:00',
+            'start_date' => '2026-12-10',
+            'end_date' => '2027-01-10',
+            'days_of_week' => ['Segunda-feira'],
+        ])->assertSessionHasErrors('classroom_id');
+
+        // 2. Conflito com o mesmo formador noutra sala -> bloqueado
+        $this->post(route('room.store'), [
+            'name' => 'Conflito Formador',
+            'course_id' => $course->id,
+            'teacher_id' => $teacherA->id,
+            'classroom_id' => $classroomB->id,
+            'shift' => 'Manhã',
+            'start_time' => '08:30',
+            'end_time' => '10:30',
+            'start_date' => '2026-12-10',
+            'end_date' => '2027-01-10',
+            'days_of_week' => ['Quarta-feira'],
+        ])->assertSessionHasErrors('teacher_id');
+
+        // 3. Adjacência exacta (10:00-12:00 logo após 08:00-10:00) -> PERMITIDO
+        $this->post(route('room.store'), [
+            'name' => 'Turma Adjacente',
+            'course_id' => $course->id,
+            'teacher_id' => $teacherA->id,
+            'classroom_id' => $classroomA->id,
+            'shift' => 'Manhã',
+            'start_time' => '10:00',
+            'end_time' => '12:00',
+            'start_date' => '2026-12-01',
+            'end_date' => '2027-01-31',
+            'days_of_week' => ['Segunda-feira'],
+        ])->assertRedirect(route('room.index'));
+
+        // 4. Mesmo horário mas período de datas não sobreposto -> PERMITIDO
+        $this->post(route('room.store'), [
+            'name' => 'Turma Período Seguinte',
+            'course_id' => $course->id,
+            'teacher_id' => $teacherA->id,
+            'classroom_id' => $classroomA->id,
+            'shift' => 'Manhã',
+            'start_time' => '08:00',
+            'end_time' => '10:00',
+            'start_date' => '2027-02-01',
+            'end_date' => '2027-03-31',
+            'days_of_week' => ['Segunda-feira'],
+        ])->assertRedirect(route('room.index'));
+
+        // 5. Actualizar a própria turma sem conflito consigo mesma -> PERMITIDO
+        $this->put(route('room.update', $baseRoom->id), [
+            'name' => 'Turma Base Editada',
+            'course_id' => $course->id,
+            'teacher_id' => $teacherA->id,
+            'classroom_id' => $classroomA->id,
+            'status' => 'Em curso',
+            'shift' => 'Manhã',
+            'start_time' => '08:00',
+            'end_time' => '10:00',
+            'start_date' => '2026-12-01',
+            'end_date' => '2027-01-31',
+            'days_of_week' => ['Segunda-feira', 'Quarta-feira'],
+        ])->assertRedirect(route('room.index'));
+
+        // 6. Quando a turma base passa a Concluída, o horário fica livre -> PERMITIDO
+        $baseRoom->update(['status' => 'Concluída']);
+        $this->post(route('room.store'), [
+            'name' => 'Turma Após Conclusão',
+            'course_id' => $course->id,
+            'teacher_id' => $teacherA->id,
+            'classroom_id' => $classroomA->id,
+            'shift' => 'Manhã',
+            'start_time' => '08:00',
+            'end_time' => '10:00',
+            'start_date' => '2026-12-01',
+            'end_date' => '2027-01-31',
+            'days_of_week' => ['Segunda-feira'],
+        ])->assertRedirect(route('room.index'));
+    }
 }

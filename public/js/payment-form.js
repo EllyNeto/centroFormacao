@@ -144,16 +144,73 @@
             updateCandidatePreview(true);
         });
 
-        // Suporte completo ao plugin Select2 (quando carregado pelo tema).
+        /**
+         * Normaliza texto removendo acentos para pesquisa insensível a diacríticos.
+         */
+        function normalizeSearchText(str) {
+            return String(str || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .trim();
+        }
+
+        // Suporte completo ao plugin Select2 (pesquisa acento-insensível por Nome, BI, Telefone, Código e Curso).
         if (window.jQuery) {
+            var $enrollmentSelect = window.jQuery(enrollmentSelect);
             if (window.jQuery.fn.select2) {
-                window.jQuery(enrollmentSelect).select2({
-                    placeholder: 'Selecione o candidato...',
+                if ($enrollmentSelect.data('select2')) {
+                    $enrollmentSelect.select2('destroy');
+                }
+                $enrollmentSelect.select2({
+                    placeholder: 'Pesquisar aluno por nome, BI, telefone ou curso...',
                     allowClear: true,
-                    width: '100%'
+                    width: '100%',
+                    minimumResultsForSearch: 0,
+                    language: {
+                        noResults: function () {
+                            return 'Nenhum formando encontrado';
+                        },
+                        searching: function () {
+                            return 'A pesquisar...';
+                        }
+                    },
+                    matcher: function (params, data) {
+                        if (!params.term || !params.term.trim()) {
+                            return data;
+                        }
+                        if (!data.element) {
+                            return null;
+                        }
+                        var el = data.element;
+                        var haystack = normalizeSearchText([
+                            data.text,
+                            el.getAttribute('data-name'),
+                            el.getAttribute('data-bi'),
+                            el.getAttribute('data-phone'),
+                            el.getAttribute('data-course')
+                        ].join(' '));
+                        var terms = normalizeSearchText(params.term).split(/\s+/);
+                        for (var i = 0; i < terms.length; i++) {
+                            if (terms[i] && haystack.indexOf(terms[i]) === -1) {
+                                return null;
+                            }
+                        }
+                        return data;
+                    }
+                });
+
+                // Corrige o foco automático no campo de pesquisa (bug conhecido Select2 4.0.x + jQuery 3.6+).
+                $enrollmentSelect.off('select2:open.cfFocus').on('select2:open.cfFocus', function () {
+                    setTimeout(function () {
+                        var searchField = document.querySelector('.select2-container--open .select2-search__field');
+                        if (searchField) {
+                            searchField.focus();
+                        }
+                    }, 0);
                 });
             }
-            window.jQuery(enrollmentSelect).on('change select2:select select2:clear', function () {
+            $enrollmentSelect.off('change.cfPay select2:select.cfPay select2:clear.cfPay').on('change.cfPay select2:select.cfPay select2:clear.cfPay', function () {
                 updateCandidatePreview(true);
             });
         }
