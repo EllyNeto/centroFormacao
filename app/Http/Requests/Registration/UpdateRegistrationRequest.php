@@ -29,14 +29,22 @@ class UpdateRegistrationRequest extends FormRequest
     }
 
     /**
+     * Mensagens de validação em Português apresentadas nos alertas do Laravel.
+     *
      * @return array<string, string>
      */
     public function messages(): array
     {
         return [
+            'enrollment_id.required' => 'Seleccione a inscrição do candidato.',
+            'enrollment_id.exists' => 'A inscrição seleccionada não foi encontrada.',
             'room_id.required' => 'Cadastre uma turma primeiro.',
             'room_id.exists' => 'Cadastre uma turma primeiro.',
+            'academic_year.required' => 'Informe o ano lectivo.',
             'academic_year.regex' => 'O ano lectivo deve estar no formato AAAA ou AAAA/AAAA (ex.: 2026 ou 2026/2027).',
+            'registration_date.required' => 'Informe a data da matrícula.',
+            'registration_date.date' => 'Informe uma data de matrícula válida.',
+            'status.required' => 'Seleccione o estado da matrícula.',
         ];
     }
 

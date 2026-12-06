@@ -39,12 +39,14 @@ class AppServiceProvider extends ServiceProvider
             });
         });
 
-        // Limite de envios de pedidos de acesso ao administrador por IP.
-        RateLimiter::for('access-request', function (Request $request): Limit {
-            return Limit::perMinutes(10, 5)->by((string) $request->ip())->response(function () {
+        // Limite de pedidos de recuperação de palavra-passe por combinação de email + IP.
+        RateLimiter::for('password-reset', function (Request $request): Limit {
+            $throttleKey = Str::transliterate(Str::lower((string) $request->input('email'))).'|'.$request->ip();
+
+            return Limit::perMinutes(10, 5)->by($throttleKey)->response(function () {
                 return back()
-                    ->withErrors(['email' => 'Demasiadas solicitações enviadas. Aguarde alguns minutos antes de tentar novamente.'])
-                    ->onlyInput('name', 'email', 'department_or_role', 'message');
+                    ->withErrors(['email' => 'Demasiados pedidos de recuperação. Aguarde alguns minutos antes de tentar novamente.'])
+                    ->onlyInput('email');
             });
         });
     }

@@ -18,21 +18,13 @@
                         </a>
                     </div>
 
-                    <form action="{{ route('registration.store') }}" method="POST" data-registration-form="1" data-sync-payment-status="1">
+                    {{-- Formulário com novalidate: desactiva balões HTML5 para validar exclusivamente com alertas do Laravel --}}
+                    <form action="{{ route('registration.store') }}" method="POST" data-registration-form="1" data-sync-payment-status="1" novalidate>
                         @csrf
 
                         <div class="card-body p-4">
-                            @if ($errors->any())
-                                <div class="alert alert-danger alert-dismissible fade show mb-4">
-                                    <h6 class="alert-heading font-w600"><i class="fa fa-exclamation-triangle me-2"></i>Por favor corrija os seguintes erros:</h6>
-                                    <ul class="mb-0 ps-3">
-                                        @foreach ($errors->all() as $error)
-                                            <li>{{ $error }}</li>
-                                        @endforeach
-                                    </ul>
-                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                                </div>
-                            @endif
+                            {{-- Alerta centralizado do Laravel para erros de validação dos campos --}}
+                            <x-alerts type="error" :errors="$errors" />
 
                             @if ($rooms->isEmpty())
                                 <div class="alert alert-warning mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">

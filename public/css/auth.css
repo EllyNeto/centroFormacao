@@ -1,9 +1,11 @@
 /**
- * Folha de Estilos de Autenticação — Design System Academia SaaS (public/css/auth.css)
+ * Folha de Estilos de Autenticação — Clean Minimal Academia (public/css/auth.css)
  *
- * Alinhada com a identidade visual Academia (#1D4ED8, #F6F7FB, #FFFFFF),
- * com suporte completo a Desktop (split-card), Mobile compacto, Modo Escuro
- * e animações leves respeitando `prefers-reduced-motion`.
+ * Tudo configurável através das variáveis CSS em `:root`:
+ * - Cores (azul institucional #1D4ED8 apenas nos botões e símbolos, fundo branco limpo)
+ * - Layout e cartão (largura, margens, cantos, borda e sombra)
+ * - Cabeçalho / Logo (logo em cima e letras centralizadas)
+ * - Campos, etiquetas, links e botão principal
  */
 
 *,
@@ -13,19 +15,104 @@
 }
 
 :root {
-    --auth-purple: #1D4ED8;
-    --auth-purple-hover: #1E40AF;
-    --auth-purple-soft: #EFF6FF;
-    --auth-canvas: #F6F7FB;
-    --auth-surface: #FFFFFF;
-    --auth-input-bg: #F3F4F9;
-    --auth-border: #E6E9F4;
-    --auth-ink: #0F172A;
-    --auth-ink-soft: #475569;
-    --auth-muted: #64748B;
+    /* === Cores principais (azul institucional apenas em botões e símbolos) === */
+    --auth-primary: #1D4ED8;
+    --auth-primary-hover: #1E40AF;
+    --auth-primary-active: #1E3A8A;
+    --auth-primary-ring: rgba(29, 78, 216, 0.14);
+
+    /* === Superfície e fundo === */
+    --auth-bg: #FFFFFF;
+    --auth-card-bg: #FFFFFF;
+    --auth-card-border: none;
+    --auth-card-shadow: none;
+    --auth-card-radius: 12px;
+    --auth-card-padding: 0;
+    --auth-card-max-width: 470px;
+    --auth-scene-padding: 2rem 1.25rem;
+
+    /* === Símbolo / Logo (em cima e centralizado) === */
+    --auth-brand-direction: column;
+    --auth-brand-align: center;
+    --auth-brand-text-align: center;
+    --auth-brand-gap: 0.75rem;
+    --auth-brand-margin-bottom: 2.25rem;
+    --auth-emblem-size: 52px;
+    --auth-emblem-icon-size: 26px;
+    --auth-emblem-radius: 14px;
+    --auth-emblem-bg: var(--auth-primary);
+    --auth-emblem-color: #FFFFFF;
+    --auth-emblem-shadow: 0 8px 20px rgba(29, 78, 216, 0.22);
+
+    /* === Tipografia e cores de texto === */
+    --auth-font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --auth-brand-name-size: 1.35rem;
+    --auth-brand-name-weight: 700;
+    --auth-brand-name-color: #0F172A;
+    --auth-brand-tagline-size: 0.82rem;
+    --auth-brand-tagline-weight: 400;
+    --auth-brand-tagline-color: #64748B;
+    --auth-title-size: 1.35rem;
+    --auth-title-weight: 600;
+    --auth-title-color: #0F172A;
+    --auth-title-align: center;
+    --auth-subtitle-size: 0.875rem;
+    --auth-subtitle-color: #64748B;
+    --auth-subtitle-align: center;
+
+    /* === Campos de formulário e etiquetas === */
+    --auth-field-gap: 1.45rem;
+    --auth-label-size: 0.875rem;
+    --auth-label-weight: 500;
+    --auth-label-color: #0F172A;
+    --auth-label-margin-bottom: 0.65rem;
+    --auth-input-height: 52px;
+    --auth-input-padding-x: 1.2rem;
+    --auth-input-radius: 8px;
+    --auth-input-bg: #FFFFFF;
+    --auth-input-border-width: 1px;
+    --auth-input-border-color: #DDDDDD;
+    --auth-input-border-hover: #C4C7D6;
+    --auth-input-border-focus: #94A3B8;
+    --auth-input-focus-ring: rgba(15, 23, 42, 0.08);
+    --auth-input-text-size: 0.95rem;
+    --auth-input-text-color: #1E293B;
+    --auth-input-placeholder-color: #94A3B8;
+
+    /* === Links e ícones de apoio === */
+    --auth-row-justify: flex-end;
+    --auth-row-margin: -0.15rem 0 2rem;
+    --auth-link-size: 0.9rem;
+    --auth-link-weight: 500;
+    --auth-link-color: #475569;
+    --auth-link-hover-color: var(--auth-primary);
+    --auth-icon-color: var(--auth-primary);
+
+    /* === Botão principal === */
+    --auth-btn-height: 48px;
+    --auth-btn-radius: 8px;
+    --auth-btn-bg: var(--auth-primary);
+    --auth-btn-bg-hover: var(--auth-primary-hover);
+    --auth-btn-bg-active: var(--auth-primary-active);
+    --auth-btn-color: #FFFFFF;
+    --auth-btn-size: 0.95rem;
+    --auth-btn-weight: 500;
+    --auth-btn-shadow: none;
+
+    /* === Alertas e validação === */
+    --auth-alert-radius: 8px;
     --auth-danger: #DC2626;
-    --auth-success: #16A34A;
+    --auth-danger-bg: #FEF2F2;
+    --auth-danger-border: #FECACA;
+    --auth-danger-text: #B91C1C;
+    --auth-danger-ring: rgba(220, 38, 38, 0.12);
+    --auth-success-bg: #F0FDF4;
+    --auth-success-border: #BBF7D0;
+    --auth-success-text: #15803D;
+
+    /* === Animações === */
     --auth-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --auth-transition: 0.18s ease;
 }
 
 html,
@@ -33,465 +120,270 @@ body {
     margin: 0;
     padding: 0;
     min-height: 100%;
-    font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background-color: var(--auth-canvas);
-    color: var(--auth-ink);
+    font-family: var(--auth-font-family);
+    background-color: var(--auth-bg);
+    color: var(--auth-label-color);
     -webkit-font-smoothing: antialiased;
 }
 
 /* ==========================================================================
-   1. FUNDO AMBIENTE E CONTENTOR SPLIT-CARD
+   1. CONTENTOR PRINCIPAL CENTRALIZADO EM FUNDO BRANCO LIMPO
    ========================================================================== */
-.cf-auth-page {
-    position: relative;
+.cf-auth-scene {
     min-height: 100vh;
+    width: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 1.5rem 1rem;
-    overflow: hidden;
-    background: radial-gradient(circle at 8% 12%, rgba(29, 78, 216, 0.14) 0%, transparent 40%),
-                radial-gradient(circle at 92% 88%, rgba(124, 111, 247, 0.16) 0%, transparent 42%),
-                var(--auth-canvas);
+    padding: var(--auth-scene-padding);
+    background-color: var(--auth-bg);
 }
 
-.cf-auth-shell {
-    position: relative;
-    z-index: 1;
+.cf-auth-container {
     width: 100%;
-    max-width: 920px;
-    display: grid;
-    grid-template-columns: 0.95fr 1.15fr;
-    background: var(--auth-surface);
-    border: 1px solid var(--auth-border);
-    border-radius: 24px;
-    box-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.14), 0 4px 16px rgba(15, 23, 42, 0.04);
-    overflow: hidden;
-    animation: cfAuthEnter 0.45s var(--auth-ease) both;
+    max-width: var(--auth-card-max-width);
+    padding: var(--auth-card-padding);
+    border-radius: var(--auth-card-radius);
+    border: var(--auth-card-border);
+    background: var(--auth-card-bg);
+    box-shadow: var(--auth-card-shadow);
+    animation: cfAuthEnter 0.32s var(--auth-ease) both;
 }
 
 /* ==========================================================================
-   2. PAINEL DE MARCA (ESQUERDA EM DESKTOP / TOPO COMPACTO EM MOBILE)
+   2. IDENTIDADE CENTRALIZADA COM LOGO EM CIMA
    ========================================================================== */
 .cf-auth-brand {
-    position: relative;
-    background: linear-gradient(145deg, #1E40AF 0%, #1D4ED8 52%, #3B82F6 100%);
-    color: #FFFFFF;
-    padding: 2.75rem 2.35rem;
     display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    overflow: hidden;
+    flex-direction: var(--auth-brand-direction);
+    align-items: var(--auth-brand-align);
+    justify-content: center;
+    gap: var(--auth-brand-gap);
+    margin-bottom: var(--auth-brand-margin-bottom);
+    text-align: var(--auth-brand-text-align);
 }
 
-.cf-auth-brand::before,
-.cf-auth-brand::after {
-    content: "";
-    position: absolute;
-    border-radius: 50%;
-    pointer-events: none;
-}
-
-.cf-auth-brand::before {
-    width: 260px;
-    height: 260px;
-    top: -90px;
-    right: -85px;
-    background: rgba(255, 255, 255, 0.1);
-}
-
-.cf-auth-brand::after {
-    width: 210px;
-    height: 210px;
-    bottom: -85px;
-    left: -70px;
-    background: rgba(255, 255, 255, 0.08);
-}
-
-.cf-auth-brand-top {
-    position: relative;
-    z-index: 1;
-}
-
-.cf-auth-logo {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 2rem;
-    text-decoration: none;
-    color: #FFFFFF;
-}
-
-.cf-auth-logo-mark {
-    width: 46px;
-    height: 46px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.2);
-    border: 1px solid rgba(255, 255, 255, 0.32);
+.cf-auth-emblem {
+    width: var(--auth-emblem-size);
+    height: var(--auth-emblem-size);
+    border-radius: var(--auth-emblem-radius);
+    background-color: var(--auth-emblem-bg);
+    color: var(--auth-emblem-color);
+    box-shadow: var(--auth-emblem-shadow);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
     flex-shrink: 0;
 }
 
-.cf-auth-logo-text {
-    font-size: 1.55rem;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    line-height: 1;
+.cf-auth-emblem-icon {
+    width: var(--auth-emblem-icon-size);
+    height: var(--auth-emblem-icon-size);
+    display: block;
 }
 
-.cf-auth-headline {
-    font-size: 1.5rem;
-    font-weight: 700;
-    line-height: 1.28;
-    margin: 0 0 0.75rem;
+.cf-auth-brand-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: var(--auth-brand-align);
+    text-align: var(--auth-brand-text-align);
+}
+
+.cf-auth-brand-name {
+    font-size: var(--auth-brand-name-size);
+    font-weight: var(--auth-brand-name-weight);
     letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--auth-brand-name-color);
 }
 
-.cf-auth-lead {
-    font-size: 0.88rem;
-    color: rgba(255, 255, 255, 0.84);
+.cf-auth-brand-tagline {
+    font-size: var(--auth-brand-tagline-size);
+    font-weight: var(--auth-brand-tagline-weight);
+    color: var(--auth-brand-tagline-color);
+    margin-top: 0.2rem;
+}
+
+.cf-auth-title {
+    margin: 0 0 0.45rem;
+    text-align: var(--auth-title-align);
+    font-size: var(--auth-title-size);
+    font-weight: var(--auth-title-weight);
+    letter-spacing: -0.015em;
+    color: var(--auth-title-color);
+    line-height: 1.25;
+}
+
+.cf-auth-subtitle {
+    margin: 0 0 1.65rem;
+    text-align: var(--auth-subtitle-align);
+    font-size: var(--auth-subtitle-size);
     line-height: 1.55;
-    margin: 0 0 1.75rem;
-}
-
-.cf-auth-features {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.78rem;
-}
-
-.cf-auth-features li {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    font-size: 0.86rem;
-    font-weight: 500;
-    color: rgba(255, 255, 255, 0.95);
-}
-
-.cf-auth-check {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.2);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.68rem;
-    flex-shrink: 0;
-}
-
-.cf-auth-brand-badge {
-    position: relative;
-    z-index: 1;
-    margin-top: 2rem;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.55rem;
-    padding: 0.55rem 0.95rem;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.16);
-    border: 1px solid rgba(255, 255, 255, 0.26);
-    font-size: 0.76rem;
-    font-weight: 600;
-    color: #FFFFFF;
-    width: fit-content;
+    color: var(--auth-subtitle-color);
 }
 
 /* ==========================================================================
-   3. PAINEL DO FORMULÁRIO
+   3. ALERTAS DE ESTADO E VALIDAÇÃO
    ========================================================================== */
-.cf-auth-form-pane {
-    position: relative;
-    padding: 2.5rem 2.6rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-}
-
-.cf-auth-topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 1.65rem;
-}
-
-.cf-auth-restricted-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.4rem 0.85rem;
-    border-radius: 999px;
-    background: var(--auth-purple-soft);
-    color: var(--auth-purple);
-    font-size: 0.76rem;
-    font-weight: 700;
-}
-
-.cf-auth-theme-btn {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    border: 1px solid var(--auth-border);
-    background: var(--auth-input-bg);
-    color: var(--auth-ink-soft);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease, transform 0.18s var(--auth-ease);
-}
-
-.cf-auth-theme-btn:hover {
-    background: var(--auth-purple-soft);
-    color: var(--auth-purple);
-    transform: translateY(-1px);
-}
-
-.cf-auth-theme-btn #icon-light {
-    display: none;
-    color: #F59E0B;
-}
-
-.cf-auth-theme-btn #icon-dark {
-    display: inline-block;
-}
-
-[data-theme-version="dark"] .cf-auth-theme-btn #icon-light {
-    display: inline-block;
-}
-
-[data-theme-version="dark"] .cf-auth-theme-btn #icon-dark {
-    display: none;
-}
-
-.cf-auth-heading {
-    font-size: 1.48rem;
-    font-weight: 800;
-    color: var(--auth-ink);
-    margin: 0 0 0.25rem;
-    letter-spacing: -0.025em;
-}
-
-.cf-auth-desc {
-    font-size: 0.86rem;
-    color: var(--auth-muted);
-    margin: 0 0 1.5rem;
-}
-
-/* Alertas de Erro / Estado */
 .cf-auth-alert {
     display: flex;
     align-items: flex-start;
     gap: 0.65rem;
-    padding: 0.78rem 0.95rem;
-    border-radius: 12px;
-    font-size: 0.82rem;
+    padding: 0.8rem 1rem;
+    border-radius: var(--auth-alert-radius);
+    font-size: 0.85rem;
     font-weight: 500;
-    margin-bottom: 1.2rem;
     line-height: 1.45;
+    margin-bottom: 1.35rem;
+}
+
+.cf-auth-alert i {
+    margin-top: 0.18rem;
+    flex-shrink: 0;
 }
 
 .cf-auth-alert-error {
-    background: #FEF2F2;
-    border: 1px solid #FECACA;
-    color: #B91C1C;
-    animation: cfShake 0.38s var(--auth-ease);
+    background-color: var(--auth-danger-bg);
+    border: 1px solid var(--auth-danger-border);
+    color: var(--auth-danger-text);
+    animation: cfShake 0.34s var(--auth-ease);
 }
 
 .cf-auth-alert-success {
-    background: #F0FDF4;
-    border: 1px solid #BBF7D0;
-    color: #15803D;
+    background-color: var(--auth-success-bg);
+    border: 1px solid var(--auth-success-border);
+    color: var(--auth-success-text);
 }
 
-/* Campos do Formulário */
+/* ==========================================================================
+   4. CAMPOS COM ETIQUETA ACIMA E CONTORNO SUBTIL
+   ========================================================================== */
 .cf-field {
-    margin-bottom: 1.05rem;
+    margin-bottom: var(--auth-field-gap);
 }
 
 .cf-field-label {
     display: block;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--auth-ink);
-    margin-bottom: 0.4rem;
-}
-
-.cf-input-wrap {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.cf-input-icon {
-    position: absolute;
-    left: 0.95rem;
-    color: #94A3B8;
-    font-size: 0.9rem;
-    pointer-events: none;
-    transition: color 0.18s ease;
+    margin-bottom: var(--auth-label-margin-bottom);
+    font-size: var(--auth-label-size);
+    font-weight: var(--auth-label-weight);
+    line-height: 1.3;
+    color: var(--auth-label-color);
 }
 
 .cf-auth-input {
+    display: block;
     width: 100%;
-    height: 46px;
-    border-radius: 12px;
-    border: 1.5px solid transparent;
+    height: var(--auth-input-height);
+    padding: 0 var(--auth-input-padding-x);
+    border-radius: var(--auth-input-radius);
+    border: var(--auth-input-border-width) solid var(--auth-input-border-color);
     background-color: var(--auth-input-bg);
-    color: var(--auth-ink);
+    color: var(--auth-input-text-color);
     font-family: inherit;
-    font-size: 0.88rem;
-    font-weight: 500;
-    padding: 0.6rem 2.7rem 0.6rem 2.65rem;
+    font-size: var(--auth-input-text-size);
+    font-weight: 400;
     outline: none;
-    transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    transition: border-color var(--auth-transition), box-shadow var(--auth-transition);
+}
+
+.cf-auth-input[type="password"] {
+    letter-spacing: 0.08em;
 }
 
 .cf-auth-input::placeholder {
-    color: #94A3B8;
+    color: var(--auth-input-placeholder-color);
     font-weight: 400;
+    letter-spacing: normal;
+}
+
+.cf-auth-input:hover:not(:focus):not(.is-invalid) {
+    border-color: var(--auth-input-border-hover);
 }
 
 .cf-auth-input:focus {
-    background-color: var(--auth-surface);
-    border-color: var(--auth-purple);
-    box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.12);
-}
-
-.cf-auth-input:focus ~ .cf-input-icon,
-.cf-input-wrap:focus-within .cf-input-icon {
-    color: var(--auth-purple);
+    border-color: var(--auth-input-border-focus);
+    box-shadow: 0 0 0 3px var(--auth-input-focus-ring);
 }
 
 .cf-auth-input.is-invalid {
     border-color: var(--auth-danger);
-    background-color: #FFF5F5;
 }
 
 .cf-auth-input.is-invalid:focus {
-    box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.12);
+    border-color: var(--auth-danger);
+    box-shadow: 0 0 0 3px var(--auth-danger-ring);
 }
 
-.cf-password-toggle {
-    position: absolute;
-    right: 0.6rem;
-    width: 34px;
-    height: 34px;
-    border: none;
-    background: transparent;
-    color: #94A3B8;
-    border-radius: 8px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: color 0.18s ease, background-color 0.18s ease;
-}
-
-.cf-password-toggle:hover {
-    color: var(--auth-purple);
-    background: var(--auth-purple-soft);
+.cf-auth-input:-webkit-autofill,
+.cf-auth-input:-webkit-autofill:hover,
+.cf-auth-input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--auth-input-text-color);
+    -webkit-box-shadow: 0 0 0 1000px var(--auth-input-bg) inset;
+    transition: background-color 9999s ease-in-out 0s;
+    caret-color: var(--auth-input-text-color);
 }
 
 .cf-field-error {
     display: block;
-    margin-top: 0.35rem;
-    font-size: 0.76rem;
+    margin-top: 0.4rem;
+    font-size: 0.78rem;
     font-weight: 500;
     color: var(--auth-danger);
 }
 
-/* Medidor de Força da Palavra-Passe (Registo) */
-.cf-strength-meter {
-    margin-top: 0.5rem;
-}
-
-.cf-strength-bars {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 5px;
-    margin-bottom: 0.3rem;
-}
-
-.cf-strength-bar {
-    height: 4px;
-    border-radius: 999px;
-    background: var(--auth-border);
-    transition: background-color 0.22s ease;
-}
-
-.cf-strength-meter[data-level="1"] .cf-strength-bar:nth-child(1) { background: #EF4444; }
-.cf-strength-meter[data-level="2"] .cf-strength-bar:nth-child(-n+2) { background: #F59E0B; }
-.cf-strength-meter[data-level="3"] .cf-strength-bar:nth-child(-n+3) { background: #38BDF8; }
-.cf-strength-meter[data-level="4"] .cf-strength-bar { background: #22C55E; }
-
-.cf-strength-label {
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--auth-muted);
-}
-
-/* Linha de Lembrar Sessão */
+/* ==========================================================================
+   5. LINK DE RECUPERAÇÃO ALINHADO À DIREITA
+   ========================================================================== */
 .cf-auth-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    margin: 0.35rem 0 1.25rem;
+    justify-content: var(--auth-row-justify);
+    margin: var(--auth-row-margin);
 }
 
-.cf-checkbox-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.82rem;
-    font-weight: 500;
-    color: var(--auth-ink-soft);
-    cursor: pointer;
-    user-select: none;
+.cf-auth-link {
+    font-size: var(--auth-link-size);
+    font-weight: var(--auth-link-weight);
+    color: var(--auth-link-color);
+    text-decoration: none;
+    transition: color var(--auth-transition);
 }
 
-.cf-checkbox {
-    width: 17px;
-    height: 17px;
-    accent-color: var(--auth-purple);
-    border-radius: 4px;
-    cursor: pointer;
+.cf-auth-link:hover {
+    color: var(--auth-link-hover-color);
+    text-decoration: underline;
 }
 
-/* Botão Principal CTA */
+/* ==========================================================================
+   6. BOTÃO PRINCIPAL AZUL INSTITUCIONAL E RODAPÉ DE REGRESSO
+   ========================================================================== */
 .cf-auth-submit {
     width: 100%;
-    height: 48px;
-    border-radius: 12px;
+    height: var(--auth-btn-height);
+    border-radius: var(--auth-btn-radius);
     border: none;
-    background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%);
-    color: #FFFFFF;
+    background-color: var(--auth-btn-bg);
+    color: var(--auth-btn-color);
     font-family: inherit;
-    font-size: 0.92rem;
-    font-weight: 600;
+    font-size: var(--auth-btn-size);
+    font-weight: var(--auth-btn-weight);
+    box-shadow: var(--auth-btn-shadow);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
     cursor: pointer;
-    box-shadow: 0 10px 22px -6px rgba(29, 78, 216, 0.45);
-    transition: transform 0.18s var(--auth-ease), box-shadow 0.2s ease, opacity 0.2s ease;
+    transition: background-color var(--auth-transition), transform 0.12s var(--auth-ease), opacity var(--auth-transition);
 }
 
 .cf-auth-submit:hover:not(:disabled) {
-    transform: translateY(-1px);
-    box-shadow: 0 14px 28px -6px rgba(29, 78, 216, 0.55);
+    background-color: var(--auth-btn-bg-hover);
 }
 
 .cf-auth-submit:active:not(:disabled) {
-    transform: scale(0.98);
+    background-color: var(--auth-btn-bg-active);
+    transform: scale(0.992);
 }
 
 .cf-auth-submit:disabled {
@@ -499,292 +391,69 @@ body {
     cursor: wait;
 }
 
-.cf-auth-admin-notice {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.6rem;
-    margin-top: 1.4rem;
-    padding: 0.85rem 1rem;
-    border-radius: 12px;
-    background: var(--auth-input-bg);
-    border: 1px solid var(--auth-border);
-    font-size: 0.8rem;
-    line-height: 1.48;
-    color: var(--auth-ink-soft);
-}
-
-.cf-auth-admin-notice i {
-    color: var(--auth-purple);
-    margin-top: 0.15rem;
-    flex-shrink: 0;
-}
-
-.cf-auth-admin-notice strong {
-    color: var(--auth-ink);
-    font-weight: 600;
-}
-
-.cf-auth-notice-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    color: var(--auth-purple);
-    font-weight: 700;
-    text-decoration: none;
-    margin-left: 0.2rem;
-    transition: color 0.18s ease, transform 0.18s var(--auth-ease);
-}
-
-.cf-auth-notice-link:hover {
-    color: var(--auth-purple-hover);
-    text-decoration: underline;
-}
-
-.cf-auth-notice-link i {
-    font-size: 0.72rem;
-    margin-top: 0;
-    transition: transform 0.18s var(--auth-ease);
-}
-
-.cf-auth-notice-link:hover i {
-    transform: translateX(3px);
-}
-
-.cf-optional-tag {
-    font-weight: 400;
-    color: var(--auth-muted);
-    font-size: 0.74rem;
-}
-
-.cf-auth-textarea {
-    height: auto;
-    min-height: 82px;
-    padding: 0.7rem 0.95rem;
-    resize: vertical;
-    line-height: 1.5;
-}
-
-.cf-auth-back-wrap {
+.cf-auth-footer {
+    margin-top: 1.5rem;
     text-align: center;
-    margin-top: 1.25rem;
-    padding-top: 1.1rem;
-    border-top: 1px solid var(--auth-border);
+    font-size: 0.875rem;
+    color: var(--auth-subtitle-color);
 }
 
-.cf-auth-back-link {
+.cf-auth-footer a {
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    font-size: 0.84rem;
-    font-weight: 600;
-    color: var(--auth-purple);
+    color: var(--auth-link-color);
+    font-weight: var(--auth-link-weight);
     text-decoration: none;
-    transition: color 0.18s ease;
+    transition: color var(--auth-transition);
 }
 
-.cf-auth-back-link:hover {
-    color: var(--auth-purple-hover);
+.cf-auth-footer a i {
+    color: var(--auth-icon-color);
+}
+
+.cf-auth-footer a:hover {
+    color: var(--auth-link-hover-color);
     text-decoration: underline;
 }
 
-/* Foco Acessível */
+/* Foco acessível */
 a:focus-visible,
 button:focus-visible,
 input:focus-visible {
-    outline: 2px solid var(--auth-purple);
+    outline: 2px solid var(--auth-primary);
     outline-offset: 2px;
 }
 
 /* ==========================================================================
-   4. RESPONSIVIDADE TABLET & MOBILE
+   7. RESPONSIVIDADE E ANIMAÇÕES
    ========================================================================== */
-@media (max-width: 991.98px) {
-    .cf-auth-shell {
-        grid-template-columns: 1fr;
-        max-width: 470px;
+@media (max-width: 479.98px) {
+    :root {
+        --auth-scene-padding: 1.5rem 1.1rem;
+        --auth-brand-margin-bottom: 1.75rem;
+        --auth-input-height: 48px;
+        --auth-input-padding-x: 1rem;
+        --auth-row-margin: -0.15rem 0 1.65rem;
     }
-
-    .cf-auth-brand {
-        padding: 1.65rem 1.75rem;
-    }
-
-    .cf-auth-logo {
-        margin-bottom: 0.6rem;
-    }
-
-    .cf-auth-headline {
-        font-size: 1.15rem;
-        margin-bottom: 0;
-    }
-
-    .cf-auth-lead,
-    .cf-auth-features,
-    .cf-auth-brand-badge {
-        display: none;
-    }
-
-    .cf-auth-form-pane {
-        padding: 1.75rem;
-    }
-}
-
-@media (max-width: 575.98px) {
-    .cf-auth-page {
-        padding: 0;
-        align-items: stretch;
-        background: var(--auth-surface);
-    }
-
-    .cf-auth-shell {
-        max-width: 100%;
-        border-radius: 0;
-        border: none;
-        box-shadow: none;
-        min-height: 100vh;
-        grid-template-rows: auto 1fr;
-    }
-
-    .cf-auth-brand {
-        padding: 1.5rem 1.35rem 1.8rem;
-        border-radius: 0 0 24px 24px;
-    }
-
-    .cf-auth-form-pane {
-        padding: 1.5rem 1.35rem 2rem;
-        justify-content: flex-start;
-    }
-
-    .cf-auth-heading {
-        font-size: 1.3rem;
-    }
-
-    .cf-auth-desc {
-        display: none;
-    }
-
-    .cf-auth-heading {
-        margin-bottom: 1.15rem;
-    }
-}
-
-/* ==========================================================================
-   5. MODO ESCURO (DARK MODE)
-   ========================================================================== */
-[data-theme-version="dark"] body,
-html[data-theme-version="dark"] body,
-[data-theme-version="dark"] .cf-auth-page {
-    background-color: #0D101D;
-    color: #F8FAFC;
-}
-
-[data-theme-version="dark"] .cf-auth-page {
-    background: radial-gradient(circle at 8% 12%, rgba(29, 78, 216, 0.22) 0%, transparent 42%),
-                radial-gradient(circle at 92% 88%, rgba(124, 111, 247, 0.18) 0%, transparent 42%),
-                #0D101D;
-}
-
-[data-theme-version="dark"] .cf-auth-shell {
-    background: #15192B;
-    border-color: #262C47;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-}
-
-[data-theme-version="dark"] .cf-auth-heading,
-[data-theme-version="dark"] .cf-field-label {
-    color: #F8FAFC;
-}
-
-[data-theme-version="dark"] .cf-auth-desc,
-[data-theme-version="dark"] .cf-checkbox-label,
-[data-theme-version="dark"] .cf-auth-footer {
-    color: #94A3B8;
-}
-
-[data-theme-version="dark"] .cf-auth-restricted-pill {
-    background: rgba(29, 78, 216, 0.22);
-    color: #A5B4FC;
-}
-
-[data-theme-version="dark"] .cf-auth-theme-btn,
-[data-theme-version="dark"] .cf-auth-input,
-[data-theme-version="dark"] .cf-auth-admin-notice {
-    background-color: #1E243B;
-    color: #CBD5E1;
-    border-color: #2E3554;
-}
-
-[data-theme-version="dark"] .cf-auth-input {
-    color: #F8FAFC;
-}
-
-[data-theme-version="dark"] .cf-auth-admin-notice i {
-    color: #A5B4FC;
-}
-
-[data-theme-version="dark"] .cf-auth-admin-notice strong {
-    color: #F8FAFC;
-}
-
-[data-theme-version="dark"] .cf-auth-notice-link,
-[data-theme-version="dark"] .cf-auth-back-link {
-    color: #A5B4FC;
-}
-
-[data-theme-version="dark"] .cf-auth-back-wrap {
-    border-top-color: #262C47;
-}
-
-[data-theme-version="dark"] .cf-auth-input:focus {
-    background-color: #0F1324;
-    border-color: #60A5FA;
-    box-shadow: 0 0 0 4px rgba(129, 140, 248, 0.18);
-}
-
-[data-theme-version="dark"] .cf-auth-input.is-invalid {
-    border-color: #F87171;
-    background-color: rgba(239, 68, 68, 0.1);
-}
-
-[data-theme-version="dark"] .cf-auth-footer {
-    border-top-color: #262C47;
-}
-
-[data-theme-version="dark"] .cf-auth-footer a {
-    color: #A5B4FC;
-}
-
-[data-theme-version="dark"] .cf-strength-bar {
-    background: #262C47;
-}
-
-[data-theme-version="dark"] .cf-auth-alert-error {
-    background: rgba(239, 68, 68, 0.14);
-    border-color: rgba(248, 113, 113, 0.35);
-    color: #FCA5A5;
-}
-
-[data-theme-version="dark"] .cf-auth-alert-success {
-    background: rgba(34, 197, 94, 0.14);
-    border-color: rgba(74, 222, 128, 0.35);
-    color: #86EFAC;
 }
 
 @keyframes cfAuthEnter {
     from {
         opacity: 0;
-        transform: translateY(14px) scale(0.99);
+        transform: translateY(8px);
     }
     to {
         opacity: 1;
-        transform: translateY(0) scale(1);
+        transform: translateY(0);
     }
 }
 
 @keyframes cfShake {
     0%, 100% { transform: translateX(0); }
-    20% { transform: translateX(-5px); }
+    20% { transform: translateX(-4px); }
     45% { transform: translateX(4px); }
-    70% { transform: translateX(-3px); }
+    70% { transform: translateX(-2px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -19,38 +19,18 @@
                         </a>
                     </div>
 
-                    <form action="{{ route('user.store') }}" method="POST">
+                    {{-- Formulário com novalidate: desactiva balões HTML5 para validar exclusivamente com alertas do Laravel --}}
+                    <form action="{{ route('user.store') }}" method="POST" novalidate>
                         @csrf
-                        @if ($accessRequest)
-                            <input type="hidden" name="access_request_id" value="{{ $accessRequest->id }}">
-                        @endif
 
                         <div class="card-body p-4">
-                            @if ($accessRequest)
-                                <div class="alert alert-info py-2 px-3 mb-4">
-                                    <i class="fa fa-envelope me-2"></i>
-                                    A aprovar pedido de acesso de <strong>{{ $accessRequest->name }}</strong>
-                                    @if ($accessRequest->department_or_role)
-                                        ({{ $accessRequest->department_or_role }})
-                                    @endif
-                                </div>
-                            @endif
-
-                            @if ($errors->any())
-                                <div class="alert alert-danger alert-dismissible fade show mb-4">
-                                    <ul class="mb-0 ps-3">
-                                        @foreach ($errors->all() as $error)
-                                            <li>{{ $error }}</li>
-                                        @endforeach
-                                    </ul>
-                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
-                                </div>
-                            @endif
+                            {{-- Alerta centralizado do Laravel para erros de validação dos campos --}}
+                            <x-alerts type="error" :errors="$errors" />
 
                             <div class="row g-3">
                                 <div class="col-md-6">
                                     <label for="name" class="form-label text-primary font-w600">Nome Completo <span class="text-danger">*</span></label>
-                                    <input type="text" name="name" id="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name', $accessRequest?->name) }}" placeholder="Ex: Maria de Castro" required minlength="3" maxlength="120">
+                                    <input type="text" name="name" id="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" placeholder="Ex: Maria de Castro" required minlength="3" maxlength="120">
                                     @error('name')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
@@ -58,7 +38,7 @@
 
                                 <div class="col-md-6">
                                     <label for="email" class="form-label text-primary font-w600">Email <span class="text-danger">*</span></label>
-                                    <input type="email" name="email" id="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email', $accessRequest?->email) }}" placeholder="utilizador@academia.ao" required maxlength="255">
+                                    <input type="email" name="email" id="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email') }}" placeholder="utilizador@academia.ao" required maxlength="255">
                                     @error('email')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
@@ -68,13 +48,13 @@
                                     <label for="role" class="form-label text-primary font-w600">Nível de Acesso <span class="text-danger">*</span></label>
                                     <select name="role" id="role" class="form-control select2-select @error('role') is-invalid @enderror" required>
                                         <option value="{{ \App\Models\User::ROLE_ADMIN }}" {{ old('role') === \App\Models\User::ROLE_ADMIN ? 'selected' : '' }}>
-                                            Administrador — Acesso total e gestão de utilizadores
+                                            Administrador
                                         </option>
                                         <option value="{{ \App\Models\User::ROLE_EDITOR }}" {{ old('role', \App\Models\User::ROLE_EDITOR) === \App\Models\User::ROLE_EDITOR ? 'selected' : '' }}>
-                                            Editor — Criar, editar e gerir dados académicos e financeiros
+                                            Editor 
                                         </option>
                                         <option value="{{ \App\Models\User::ROLE_VIEWER }}" {{ old('role') === \App\Models\User::ROLE_VIEWER ? 'selected' : '' }}>
-                                            Visualizador — Apenas visualização, relatórios e impressão
+                                            Visualizador 
                                         </option>
                                     </select>
                                     @error('role')

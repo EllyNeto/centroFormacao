@@ -77,7 +77,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Indica se o utilizador pode gerir contas e aprovar pedidos de acesso.
+     * Indica se o utilizador pode gerir contas de utilizadores.
      */
     public function canManageUsers(): bool
     {

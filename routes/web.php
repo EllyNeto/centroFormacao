@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\classroomController;
 use App\Http\Controllers\courseController;
 use App\Http\Controllers\dashboardController;
@@ -19,23 +20,29 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 |
 | Controlo de acesso por níveis:
-| - `admin`  (Administrador): acesso total + gestão de utilizadores e pedidos de acesso.
+| - `admin`  (Administrador): acesso total + gestão de utilizadores.
 | - `editor` (Editor): visualização + criação, edição, confirmação e eliminação operacional.
 | - `viewer` (Visualizador): apenas leitura, relatórios, impressão A4 e exportação CSV.
 |
 */
 
-// Rotas de Autenticação (login + solicitação de acesso ao administrador)
+// Rotas de Autenticação e Recuperação de Palavra-passe
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])
         ->middleware('throttle:login')
         ->name('login.store');
 
-    Route::get('/solicitar-acesso', [AuthController::class, 'showAccessRequestForm'])->name('access-request.create');
-    Route::post('/solicitar-acesso', [AuthController::class, 'storeAccessRequest'])
-        ->middleware('throttle:access-request')
-        ->name('access-request.store');
+    Route::get('/recuperar-palavra-passe', [PasswordResetController::class, 'showLinkRequestForm'])
+        ->name('password.request');
+    Route::post('/recuperar-palavra-passe', [PasswordResetController::class, 'sendResetLinkEmail'])
+        ->middleware('throttle:password-reset')
+        ->name('password.email');
+    Route::get('/redefinir-palavra-passe/{token}', [PasswordResetController::class, 'showResetForm'])
+        ->name('password.reset');
+    Route::post('/redefinir-palavra-passe', [PasswordResetController::class, 'reset'])
+        ->middleware('throttle:password-reset')
+        ->name('password.update');
 });
 
 // Rotas Protegidas do Painel Administrativo
@@ -133,7 +140,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/relatorios/adesao-cursos/imprimir', [ReportController::class, 'printCourseAdoption'])->name('report.courseAdoption.print');
     Route::get('/relatorios/adesao-cursos/exportar', [ReportController::class, 'exportCourseAdoption'])->name('report.courseAdoption.export');
 
-    // Gestão de Utilizadores e Pedidos de Acesso (exclusivo para Administrador)
+    // Gestão de Utilizadores (exclusivo para Administrador)
     Route::middleware('role:admin')->group(function (): void {
         Route::get('/utilizadores/listar', [UserController::class, 'index'])->name('user.index');
         Route::get('/utilizadores/adicionar', [UserController::class, 'create'])->name('user.create');
@@ -141,6 +148,5 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/utilizadores/edit/{id}', [UserController::class, 'edit'])->name('user.edit');
         Route::put('/utilizadores/update/{id}', [UserController::class, 'update'])->name('user.update');
         Route::delete('/utilizadores/{id}', [UserController::class, 'destroy'])->name('user.destroy');
-        Route::post('/utilizadores/pedidos/{id}/rejeitar', [UserController::class, 'rejectAccessRequest'])->name('user.rejectAccessRequest');
     });
 });

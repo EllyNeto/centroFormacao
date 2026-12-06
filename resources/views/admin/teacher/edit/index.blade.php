@@ -16,23 +16,13 @@
 						</a>
 					</div>
 
-					{{-- Formulário de Edição --}}
-					<form action="{{ route('teacher.update', $teacher->id) }}" method="POST">
+					{{-- Formulário de Edição com novalidate para validação via alertas do Laravel --}}
+					<form action="{{ route('teacher.update', $teacher->id) }}" method="POST" novalidate>
 						@csrf
 						@method('PUT')
 						<div class="akademi-card-body">
-							{{-- Exibição de Alertas de Erros de Validação --}}
-							@if ($errors->any())
-								<div class="alert alert-danger alert-dismissible fade show mb-4 teacher-form-alert">
-									<h6 class="alert-heading font-w600"><i class="fa fa-exclamation-triangle me-2"></i>Por favor corrija os seguintes erros:</h6>
-									<ul class="mb-0 ps-3">
-										@foreach ($errors->all() as $error)
-											<li>{{ $error }}</li>
-										@endforeach
-									</ul>
-									<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-								</div>
-							@endif
+							{{-- Alerta centralizado do Laravel para erros de validação dos campos --}}
+							<x-alerts type="error" :errors="$errors" class="teacher-form-alert" />
 
 							<div class="row">
 								{{-- Dados do Formador --}}

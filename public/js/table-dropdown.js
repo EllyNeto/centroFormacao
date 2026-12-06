@@ -3,7 +3,7 @@
  *
  * Resolve o corte de menus dropdown dentro de tabelas responsivas (.table-responsive)
  * anexando o menu ao <body> e posicionando-o dentro dos limites seguros do ecrã
- * em telemóveis, tablets e desktops.
+ * em telemóveis, tablets e desktops, sem conflito com o Popper.js do Bootstrap 5.
  */
 document.addEventListener('DOMContentLoaded', function () {
     if (typeof jQuery === 'undefined') {
@@ -12,19 +12,21 @@ document.addEventListener('DOMContentLoaded', function () {
 
     var $ = jQuery;
 
-    function closeAllFloatingMenus() {
-        $('body > .dropdown-menu.table-action-dropdown').css({
-            display: 'none',
-            top: '',
-            left: '',
-            position: '',
-            'z-index': ''
-        });
-    }
+    /**
+     * Garante `data-bs-display="static"` antes de o Bootstrap 5 instanciar o Popper
+     * em qualquer menu de acções de tabela (evita que o Popper sobrescreva top/left com inset/transform).
+     */
+    document.addEventListener('click', function (e) {
+        var trigger = e.target.closest('.action-cell [data-bs-toggle="dropdown"], td .dropdown [data-bs-toggle="dropdown"]');
+        if (!trigger || trigger.closest('.bootstrap-select') || trigger.closest('.dataTables_length')) {
+            return;
+        }
+        if (trigger.getAttribute('data-bs-display') !== 'static') {
+            trigger.setAttribute('data-bs-display', 'static');
+        }
+    }, true);
 
-    $(document).on('show.bs.dropdown', '.action-cell .dropdown, td .dropdown', function () {
-        var $dropdown = $(this);
-
+    function positionFloatingMenu($dropdown) {
         if ($dropdown.hasClass('bootstrap-select') || $dropdown.closest('.dataTables_length').length) {
             return;
         }
@@ -43,8 +45,26 @@ document.addEventListener('DOMContentLoaded', function () {
             $dropdown.data('menu-el', $menu);
         }
 
+        // Caso o Bootstrap tenha criado uma instância Popper, destrói-a para não competir com o posicionamento manual
+        if (window.bootstrap && window.bootstrap.Dropdown) {
+            var instance = window.bootstrap.Dropdown.getInstance($btn[0]);
+            if (instance && instance._popper) {
+                instance._popper.destroy();
+                instance._popper = null;
+            }
+        }
+
         // Mostra temporariamente fora de vista para medir largura e altura reais
-        $menu.css({ visibility: 'hidden', display: 'block', position: 'absolute' });
+        $menu.css({
+            position: 'absolute',
+            inset: 'auto',
+            right: 'auto',
+            bottom: 'auto',
+            margin: '0',
+            transform: 'none',
+            visibility: 'hidden',
+            display: 'block'
+        });
 
         var btnOffset = $btn.offset();
         var btnHeight = $btn.outerHeight();
@@ -68,25 +88,64 @@ document.addEventListener('DOMContentLoaded', function () {
 
         $menu.css({
             position: 'absolute',
+            inset: 'auto',
+            right: 'auto',
+            bottom: 'auto',
+            margin: '0',
+            transform: 'none',
             top: topPos + 'px',
             left: leftPos + 'px',
-            'z-index': '99999',
+            'z-index': '999999',
             visibility: 'visible',
             display: 'block'
         });
+    }
+
+    function resetFloatingMenu($menu) {
+        if (!$menu || !$menu.length) {
+            return;
+        }
+        $menu.css({
+            display: '',
+            top: '',
+            left: '',
+            right: '',
+            bottom: '',
+            inset: '',
+            margin: '',
+            transform: '',
+            position: '',
+            visibility: '',
+            'z-index': ''
+        });
+    }
+
+    function closeAllFloatingMenus() {
+        document.querySelectorAll('.action-cell [data-bs-toggle="dropdown"].show, td .dropdown [data-bs-toggle="dropdown"].show').forEach(function (btn) {
+            if (window.bootstrap && window.bootstrap.Dropdown) {
+                var instance = window.bootstrap.Dropdown.getInstance(btn);
+                if (instance) {
+                    instance.hide();
+                    return;
+                }
+            }
+            btn.classList.remove('show');
+            btn.setAttribute('aria-expanded', 'false');
+        });
+
+        $('body > .dropdown-menu.table-action-dropdown').each(function () {
+            var $el = $(this);
+            $el.removeClass('show');
+            resetFloatingMenu($el);
+        });
+    }
+
+    $(document).on('show.bs.dropdown shown.bs.dropdown', '.action-cell .dropdown, td .dropdown', function () {
+        positionFloatingMenu($(this));
     });
 
-    $(document).on('hide.bs.dropdown', '.action-cell .dropdown, td .dropdown', function () {
-        var $menu = $(this).data('menu-el');
-        if ($menu) {
-            $menu.css({
-                display: 'none',
-                top: '',
-                left: '',
-                position: '',
-                'z-index': ''
-            });
-        }
+    $(document).on('hide.bs.dropdown hidden.bs.dropdown', '.action-cell .dropdown, td .dropdown', function () {
+        resetFloatingMenu($(this).data('menu-el'));
     });
 
     $(window).on('resize', closeAllFloatingMenus);

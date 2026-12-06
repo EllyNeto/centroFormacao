@@ -21,31 +21,18 @@
                         </a>
                     </div>
 
-                    <form action="{{ route('course.store') }}" method="POST">
+                    {{-- Formulário com novalidate: desactiva balões HTML5 para validar exclusivamente com alertas do Laravel --}}
+                    <form action="{{ route('course.store') }}" method="POST" novalidate>
                         @csrf
                         
                         <div class="card-body p-4">
-                            @if ($errors->any())
-                                <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
-                                    <div class="d-flex align-items-center">
-                                        <i class="fa fa-exclamation-circle me-2 fs-18"></i>
-                                        <div>
-                                            <strong>Corrija os erros assinalados:</strong>
-                                            <ul class="mb-0 mt-1 ps-3 small">
-                                                @foreach ($errors->all() as $error)
-                                                    <li>{{ $error }}</li>
-                                                @endforeach
-                                            </ul>
-                                        </div>
-                                    </div>
-                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
-                                </div>
-                            @endif
+                            {{-- Alerta centralizado do Laravel para erros de validação dos campos --}}
+                            <x-alerts type="error" :errors="$errors" />
 
                             <div class="row">
                                 <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
                                     <label for="name" class="form-label text-primary fw-semibold">
-                                        Nome do Curso <span class="text-danger">*</span>
+                                        Nome do Curso 
                                     </label>
                                     <input type="text" name="name" id="name" 
                                            class="form-control @error('name') is-invalid @enderror"
@@ -59,7 +46,7 @@
 
                                 <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
                                     <label for="duration" class="form-label text-primary fw-semibold">
-                                        Carga Horária <span class="text-danger">*</span>
+                                        Carga Horária
                                     </label>
                                     <div class="input-group">
                                         <input type="number" name="duration" id="duration" 
@@ -77,7 +64,7 @@
 
                                 <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
                                     <label for="value" class="form-label text-primary fw-semibold">
-                                        Preço do Curso<span class="text-danger">*</span>
+                                        Preço do Curs
                                     </label>
                                     <div class="input-group">
                                         <input type="number" name="value" id="value" 
@@ -95,7 +82,7 @@
 
                                 <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
                                     <label for="status" class="form-label text-primary fw-semibold">
-                                        Estado <span class="text-danger">*</span>
+                                        Estado 
                                     </label>
                                     <select name="status" id="status" class="form-select select2-select @error('status') is-invalid @enderror" required>
                                         <option value="1" {{ old('status', '1') == '1' ? 'selected' : '' }}>Activo</option>

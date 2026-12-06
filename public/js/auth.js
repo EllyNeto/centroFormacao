@@ -1,5 +1,5 @@
 /**
- * Interactividade do Ecrã de Login — Academia SaaS (public/js/auth.js)
+ * Interactividade dos Ecrãs de Autenticação — Academia (public/js/auth.js)
  *
  * Responsabilidades:
  * 1. Alternar visibilidade da palavra-passe com acessibilidade (`aria-pressed`).
@@ -10,6 +10,9 @@
 
     function initPasswordToggles() {
         document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
+            var icon = btn.querySelector('i');
+            var hiddenIcon = icon && icon.classList.contains('fa-lock') ? 'fa-lock' : 'fa-eye';
+
             btn.addEventListener('click', function () {
                 var targetId = btn.getAttribute('data-toggle-password');
                 var input = document.getElementById(targetId);
@@ -21,9 +24,8 @@
                 btn.setAttribute('aria-pressed', showing ? 'false' : 'true');
                 btn.setAttribute('title', showing ? 'Mostrar palavra-passe' : 'Ocultar palavra-passe');
 
-                var icon = btn.querySelector('i');
                 if (icon) {
-                    icon.classList.toggle('fa-eye', showing);
+                    icon.classList.toggle(hiddenIcon, showing);
                     icon.classList.toggle('fa-eye-slash', !showing);
                 }
             });
@@ -43,12 +45,20 @@
             var btn = form.querySelector('button[type="submit"]');
             if (btn && !btn.disabled) {
                 btn.setAttribute('data-cf-original-html', btn.innerHTML);
-                var loadingText = btn.getAttribute('data-loading-text') || 'A entrar...';
+                var loadingText = btn.getAttribute('data-loading-text') || 'A processar...';
                 setTimeout(function () {
                     btn.disabled = true;
-                    btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i><span>' + loadingText + '</span>';
+                    btn.innerHTML = '<i class="fa fa-spinner fa-spin" aria-hidden="true"></i><span>' + loadingText + '</span>';
                 }, 10);
             }
+        });
+
+        window.addEventListener('pageshow', function () {
+            document.querySelectorAll('button[data-cf-original-html]').forEach(function (btn) {
+                btn.disabled = false;
+                btn.innerHTML = btn.getAttribute('data-cf-original-html');
+                btn.removeAttribute('data-cf-original-html');
+            });
         });
     }
 

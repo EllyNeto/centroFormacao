@@ -4,25 +4,22 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\User\StoreUserRequest;
 use App\Http\Requests\User\UpdateUserRequest;
-use App\Models\AccessRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
- * Controlador de Gestão Interna de Utilizadores e Pedidos de Acesso (`UserController`).
+ * Controlador de Gestão Interna de Utilizadores (`UserController`).
  *
  * Exclusivo para Administradores (`role:admin`). Permite definir o nível de cada conta
- * (`Administrador`, `Editor` ou `Visualizador`), editar contas existentes, aprovar
- * automaticamente pedidos de acesso pendentes e gerir acessos com segurança.
+ * (`Administrador`, `Editor` ou `Visualizador`), editar contas existentes e gerir
+ * acessos com segurança.
  */
 class UserController extends Controller
 {
     /**
-     * Lista todos os utilizadores registados e as solicitações de acesso pendentes.
+     * Lista todos os utilizadores registados e o resumo por nível de acesso.
      */
     public function index(): View
     {
@@ -30,71 +27,50 @@ class UserController extends Controller
             ->latest('id')
             ->paginate(10);
 
-        $pendingRequests = AccessRequest::query()
-            ->where('status', AccessRequest::STATUS_PENDING)
-            ->latest('id')
-            ->get();
+        $roleCounts = User::query()
+            ->selectRaw('role, COUNT(*) as total')
+            ->groupBy('role')
+            ->pluck('total', 'role');
 
-        $totalUsersCount = User::count();
-        $pendingRequestsCount = $pendingRequests->count();
+        $totalUsersCount = (int) $roleCounts->sum();
+        $adminsCount = (int) ($roleCounts[User::ROLE_ADMIN] ?? 0);
+        $editorsCount = (int) ($roleCounts[User::ROLE_EDITOR] ?? 0);
+        $viewersCount = (int) ($roleCounts[User::ROLE_VIEWER] ?? 0);
 
         return view('admin.user.list.index', compact(
             'users',
-            'pendingRequests',
             'totalUsersCount',
-            'pendingRequestsCount',
+            'adminsCount',
+            'editorsCount',
+            'viewersCount',
         ));
     }
 
     /**
-     * Exibe o formulário para cadastrar um novo utilizador (com pré-preenchimento opcional de pedido de acesso).
+     * Exibe o formulário para cadastrar um novo utilizador.
      */
-    public function create(Request $request): View
+    public function create(): View
     {
-        $accessRequest = null;
-
-        if ($request->filled('access_request_id')) {
-            $accessRequest = AccessRequest::query()
-                ->where('id', (int) $request->input('access_request_id'))
-                ->where('status', AccessRequest::STATUS_PENDING)
-                ->first();
-        }
-
         $roles = User::ROLES;
 
-        return view('admin.user.create.index', compact('accessRequest', 'roles'));
+        return view('admin.user.create.index', compact('roles'));
     }
 
     /**
-     * Regista o novo utilizador com o nível escolhido e aprova automaticamente qualquer pedido pendente associado.
+     * Regista o novo utilizador com o nível de acesso escolhido.
      */
     public function store(StoreUserRequest $request): RedirectResponse
     {
         $validated = $request->validated();
         $normalizedEmail = mb_strtolower(trim((string) $validated['email']));
 
-        DB::transaction(function () use ($validated, $normalizedEmail): void {
-            User::create([
-                'name' => trim((string) $validated['name']),
-                'email' => $normalizedEmail,
-                'role' => (string) $validated['role'],
-                'password' => (string) $validated['password'],
-                'email_verified_at' => now(),
-            ]);
-
-            AccessRequest::query()
-                ->where('status', AccessRequest::STATUS_PENDING)
-                ->where(function ($query) use ($validated, $normalizedEmail): void {
-                    $query->where('email', $normalizedEmail);
-                    if (! empty($validated['access_request_id'])) {
-                        $query->orWhere('id', (int) $validated['access_request_id']);
-                    }
-                })
-                ->update([
-                    'status' => AccessRequest::STATUS_APPROVED,
-                    'reviewed_at' => now(),
-                ]);
-        });
+        User::create([
+            'name' => trim((string) $validated['name']),
+            'email' => $normalizedEmail,
+            'role' => (string) $validated['role'],
+            'password' => (string) $validated['password'],
+            'email_verified_at' => now(),
+        ]);
 
         return redirect()
             ->route('user.index')
@@ -176,22 +152,5 @@ class UserController extends Controller
         return redirect()
             ->route('user.index')
             ->with('success', 'Utilizador eliminado com sucesso.');
-    }
-
-    /**
-     * Rejeita uma solicitação de acesso pendente.
-     */
-    public function rejectAccessRequest(int $id): RedirectResponse
-    {
-        $accessRequest = AccessRequest::findOrFail($id);
-
-        $accessRequest->update([
-            'status' => AccessRequest::STATUS_REJECTED,
-            'reviewed_at' => now(),
-        ]);
-
-        return redirect()
-            ->route('user.index')
-            ->with('success', 'Solicitação de acesso rejeitada.');
     }
 }

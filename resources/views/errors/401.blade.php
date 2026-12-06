@@ -21,7 +21,4 @@
         </svg>
         <span>Iniciar Sessão</span>
     </a>
-    <a href="{{ route('access-request.create') }}" class="cf-error-btn cf-error-btn-secondary">
-        <span>Solicitar Acesso</span>
-    </a>
 @endsection

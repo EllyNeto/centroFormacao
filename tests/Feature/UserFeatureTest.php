@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\AccessRequest;
 use App\Models\Classroom;
 use App\Models\Course;
 use App\Models\Enrollment;
@@ -16,8 +15,7 @@ use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 /**
- * Testes de Funcionalidade para Gestão Interna de Utilizadores, Níveis de Acesso (RBAC)
- * e Aprovação de Pedidos de Acesso.
+ * Testes de Funcionalidade para Gestão Interna de Utilizadores e Níveis de Acesso (RBAC).
  */
 class UserFeatureTest extends TestCase
 {
@@ -35,17 +33,10 @@ class UserFeatureTest extends TestCase
         $this->actingAs($this->admin);
     }
 
-    public function test_admin_can_list_users_with_roles_and_pending_access_requests(): void
+    public function test_admin_can_list_users_with_roles(): void
     {
         User::factory()->editor()->create(['name' => 'Carla Editora', 'email' => 'carla@academia.ao']);
         User::factory()->viewer()->create(['name' => 'Diogo Visualizador', 'email' => 'diogo@academia.ao']);
-
-        AccessRequest::create([
-            'name' => 'Bruno Candidato',
-            'email' => 'bruno@academia.ao',
-            'department_or_role' => 'Tesouraria',
-            'status' => AccessRequest::STATUS_PENDING,
-        ]);
 
         $this->get(route('user.index'))
             ->assertStatus(200)
@@ -54,33 +45,22 @@ class UserFeatureTest extends TestCase
             ->assertSee('Editor')
             ->assertSee('Diogo Visualizador')
             ->assertSee('Visualizador')
-            ->assertSee('Bruno Candidato');
+            ->assertDontSee('Pedidos de Acesso');
     }
 
-    public function test_admin_can_create_users_with_admin_editor_or_viewer_role_and_approve_request(): void
+    public function test_admin_can_create_users_with_admin_editor_or_viewer_role(): void
     {
-        $accessRequest = AccessRequest::create([
-            'name' => 'Sofia Mendes',
-            'email' => 'sofia@academia.ao',
-            'department_or_role' => 'Secretaria',
-            'status' => AccessRequest::STATUS_PENDING,
-        ]);
-
         $this->post(route('user.store'), [
             'name' => 'Sofia Mendes',
             'email' => 'sofia@academia.ao',
             'role' => User::ROLE_EDITOR,
             'password' => 'Academia@2026',
             'password_confirmation' => 'Academia@2026',
-            'access_request_id' => $accessRequest->id,
         ])->assertRedirect(route('user.index'));
 
         $editor = User::where('email', 'sofia@academia.ao')->firstOrFail();
         $this->assertSame(User::ROLE_EDITOR, $editor->role);
         $this->assertTrue(Hash::check('Academia@2026', $editor->password));
-
-        $accessRequest->refresh();
-        $this->assertSame(AccessRequest::STATUS_APPROVED, $accessRequest->status);
 
         // Também pode criar Visualizador e outro Administrador
         $this->post(route('user.store'), [
@@ -203,21 +183,6 @@ class UserFeatureTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertDatabaseMissing('users', ['id' => $other->id]);
-    }
-
-    public function test_admin_can_reject_pending_access_request(): void
-    {
-        $accessRequest = AccessRequest::create([
-            'name' => 'Pedido Inválido',
-            'email' => 'invalido@example.com',
-            'status' => AccessRequest::STATUS_PENDING,
-        ]);
-
-        $this->post(route('user.rejectAccessRequest', $accessRequest->id))
-            ->assertRedirect(route('user.index'))
-            ->assertSessionHas('success');
-
-        $this->assertSame(AccessRequest::STATUS_REJECTED, $accessRequest->fresh()->status);
     }
 
     public function test_viewer_does_not_see_write_actions_on_any_detail_page_and_gets_403_on_write_routes(): void

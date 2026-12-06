@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Support\AmountInWords;
+use Database\Factories\PaymentFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -19,7 +21,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class Payment extends Model
 {
-    use SoftDeletes;
+    /** @use HasFactory<PaymentFactory> */
+    use HasFactory, SoftDeletes;
 
     /** Pagamento registado mas ainda por validar (gera Factura Pró-Forma). */
     public const STATUS_PENDING = 'Pendente';

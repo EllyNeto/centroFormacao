@@ -27,13 +27,22 @@ class StoreCourseRequest extends FormRequest
     }
 
     /**
+     * Mensagens de validação em Português apresentadas nos alertas do Laravel.
+     *
      * @return array<string, string>
      */
     public function messages(): array
     {
         return [
+            'name.required' => 'Informe o nome do curso.',
+            'name.min' => 'O nome do curso deve ter pelo menos 2 caracteres.',
             'name.unique' => 'Já existe um curso cadastrado com este nome.',
+            'duration.required' => 'Informe a carga horária do curso.',
+            'duration.integer' => 'A carga horária deve ser um número inteiro em horas.',
             'duration.min' => 'A carga horária deve ser de pelo menos 1 hora.',
+            'status.required' => 'Seleccione o estado do curso.',
+            'value.required' => 'Informe o valor da propina do curso.',
+            'value.numeric' => 'O valor da propina deve ser um montante numérico válido.',
             'value.min' => 'O valor da propina não pode ser negativo.',
         ];
     }

@@ -53,6 +53,16 @@
     color: #dc3545;
 }
 
+.payment-icon-info {
+    background-color: rgba(14, 165, 233, 0.12);
+    color: #0284c7;
+}
+
+.payment-icon-secondary {
+    background-color: rgba(100, 116, 139, 0.12);
+    color: #475569;
+}
+
 /* ==========================================================================
    2. Caixa de Pré-visualização do Candidato no Formulário
    ========================================================================== */

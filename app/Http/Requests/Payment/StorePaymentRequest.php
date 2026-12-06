@@ -46,13 +46,24 @@ class StorePaymentRequest extends FormRequest
     }
 
     /**
+     * Mensagens de validação em Português apresentadas nos alertas do Laravel.
+     *
      * @return array<string, string>
      */
     public function messages(): array
     {
         return [
+            'enrollment_id.required' => 'Seleccione a inscrição do candidato.',
+            'enrollment_id.exists' => 'A inscrição seleccionada não foi encontrada.',
+            'payment_type.required' => 'Seleccione o tipo de pagamento.',
             'description.required' => 'Indique a descrição para o valor adicional.',
+            'amount.required' => 'Informe o montante do pagamento.',
+            'amount.numeric' => 'O montante do pagamento deve ser um valor numérico válido.',
             'amount.gt' => 'O montante do pagamento deve ser superior a zero.',
+            'payment_method.required' => 'Seleccione o método de pagamento.',
+            'payment_date.required' => 'Informe a data do pagamento.',
+            'payment_date.date' => 'Informe uma data de pagamento válida.',
+            'status.required' => 'Seleccione o estado do pagamento.',
             'reference.unique' => 'Esta referência de pagamento já foi utilizada.',
         ];
     }

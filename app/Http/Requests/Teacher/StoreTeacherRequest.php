@@ -37,14 +37,26 @@ class StoreTeacherRequest extends FormRequest
     }
 
     /**
+     * Mensagens de validação em Português apresentadas nos alertas do Laravel.
+     *
      * @return array<string, string>
      */
     public function messages(): array
     {
         return [
+            'name.required' => 'Informe o nome completo do formador.',
+            'name.min' => 'O nome do formador deve ter pelo menos 3 caracteres.',
+            'number_of_identify.required' => 'Informe o número do Bilhete de Identidade.',
             'number_of_identify.regex' => 'O número do BI deve seguir o formato angolano (ex.: 007654321LA045).',
             'number_of_identify.unique' => 'Já existe um formador cadastrado (ou arquivado) com este número de BI.',
+            'email.required' => 'Informe o endereço de email do formador.',
+            'email.email' => 'Informe um endereço de email válido.',
             'email.unique' => 'Já existe um formador cadastrado (ou arquivado) com este endereço de email.',
+            'gender.required' => 'Seleccione o género do formador.',
+            'gender.in' => 'O género deve ser Masculino ou Feminino.',
+            'specialization.required' => 'Informe a área de especialização do formador.',
+            'specialization.min' => 'A especialização deve ter pelo menos 2 caracteres.',
+            'phone.required' => 'Informe o número de telefone do formador.',
             'phone.regex' => 'O número de telefone deve ser um contacto angolano válido (ex.: 923123456 ou +244923123456).',
         ];
     }

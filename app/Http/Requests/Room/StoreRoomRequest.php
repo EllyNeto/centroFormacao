@@ -43,13 +43,24 @@ class StoreRoomRequest extends FormRequest
     }
 
     /**
+     * Mensagens de validação em Português apresentadas nos alertas do Laravel.
+     *
      * @return array<string, string>
      */
     public function messages(): array
     {
         return [
+            'name.required' => 'Informe o nome da turma.',
+            'name.min' => 'O nome da turma deve ter pelo menos 2 caracteres.',
+            'course_id.required' => 'Seleccione o curso associado à turma.',
+            'teacher_id.required' => 'Seleccione o formador responsável pela turma.',
+            'classroom_id.required' => 'Seleccione a sala de aula para a turma.',
+            'shift.required' => 'Seleccione o turno da turma.',
+            'start_time.required' => 'Informe a hora de início das aulas.',
+            'end_time.required' => 'Informe a hora de término das aulas.',
             'end_time.after' => 'A hora de término deve ser posterior à hora de início.',
             'end_date.after_or_equal' => 'A data de fim deve ser igual ou posterior à data de início.',
+            'days_of_week.required' => 'Seleccione pelo menos um dia da semana.',
             'days_of_week.min' => 'Seleccione pelo menos um dia da semana.',
         ];
     }

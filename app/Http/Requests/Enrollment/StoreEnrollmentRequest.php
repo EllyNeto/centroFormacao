@@ -92,15 +92,26 @@ class StoreEnrollmentRequest extends FormRequest
     }
 
     /**
+     * Mensagens de validação em Português apresentadas nos alertas do Laravel.
+     *
      * @return array<string, string>
      */
     public function messages(): array
     {
         return [
+            'name.required' => 'Informe o nome completo do candidato.',
+            'name.min' => 'O nome completo deve ter pelo menos 3 caracteres.',
+            'number_of_identify.required' => 'Informe o número do Bilhete de Identidade.',
             'number_of_identify.regex' => 'O número do BI deve seguir o formato angolano (ex.: 007654321LA045).',
+            'email.required' => 'Informe o endereço de email do candidato.',
+            'email.email' => 'Informe um endereço de email válido.',
+            'phone.required' => 'Informe o número de telefone do candidato.',
             'phone.regex' => 'O número de telefone deve ser um contacto angolano válido (ex.: 923123456 ou +244923123456).',
             'gender.required' => 'Seleccione o género do formando.',
             'gender.in' => 'O género deve ser Masculino ou Feminino.',
+            'course_id.required' => 'Seleccione o curso pretendido.',
+            'course_id.exists' => 'O curso seleccionado não foi encontrado.',
+            'shift.required' => 'Seleccione o turno pretendido.',
         ];
     }
 

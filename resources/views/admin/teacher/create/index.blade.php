@@ -16,22 +16,12 @@
 						</a>
 					</div>
 
-					{{-- Formulário de Registo de Formador --}}
-					<form action="{{ route('teacher.store') }}" method="POST">
+					{{-- Formulário de Registo de Formador com novalidate para validação via alertas do Laravel --}}
+					<form action="{{ route('teacher.store') }}" method="POST" novalidate>
 						@csrf
 						<div class="akademi-card-body">
-							{{-- Exibição de Alertas de Erro de Validação --}}
-							@if ($errors->any())
-								<div class="alert alert-danger alert-dismissible fade show mb-4 teacher-form-alert">
-									<h6 class="alert-heading font-w600"><i class="fa fa-exclamation-triangle me-2"></i>Por favor corrija os seguintes erros:</h6>
-									<ul class="mb-0 ps-3">
-										@foreach ($errors->all() as $error)
-											<li>{{ $error }}</li>
-										@endforeach
-									</ul>
-									<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-								</div>
-							@endif
+							{{-- Alerta centralizado do Laravel para erros de validação dos campos --}}
+							<x-alerts type="error" :errors="$errors" class="teacher-form-alert" />
 
 							<div class="row">
 								{{-- Dados Pessoais e Profissionais do Formador --}}

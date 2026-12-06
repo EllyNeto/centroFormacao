@@ -2,13 +2,16 @@
 
 namespace Tests\Feature;
 
-use App\Models\AccessRequest;
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Tests\TestCase;
 
 /**
- * Testes de Funcionalidade para Autenticação, Acesso Restrito e Solicitação de Acesso ao Administrador.
+ * Testes de Funcionalidade para Autenticação, Acesso Restrito e Recuperação de Palavra-passe.
  */
 class AuthFeatureTest extends TestCase
 {
@@ -21,22 +24,29 @@ class AuthFeatureTest extends TestCase
         $this->get(route('payment.index'))->assertRedirect(route('login'));
     }
 
-    public function test_login_page_shows_link_to_request_access_without_public_signup(): void
+    public function test_login_page_shows_password_recovery_without_public_signup_or_access_request(): void
     {
         $this->get(route('login'))
             ->assertStatus(200)
             ->assertViewIs('auth.login')
-            ->assertSee('Bem-vindo de volta')
-            ->assertSee('Solicitar acesso ao administrador')
-            ->assertSee(route('access-request.create'))
+            ->assertSee('Login')
+            ->assertSee('Esqueceu a palavra-passe?')
+            ->assertSee(route('password.request'))
+            ->assertDontSee('Solicitar acesso')
             ->assertDontSee('Criar conta')
-            ->assertDontSee('Criar Conta');
+            ->assertDontSee('Criar Conta')
+            ->assertDontSee('Register');
     }
 
-    public function test_public_registration_endpoints_are_disabled(): void
+    public function test_public_registration_and_access_request_endpoints_are_disabled(): void
     {
         $this->get('/registar')->assertStatus(404);
         $this->get('/register')->assertStatus(404);
+        $this->get('/solicitar-acesso')->assertStatus(404);
+        $this->post('/solicitar-acesso', [
+            'name' => 'Intruso',
+            'email' => 'intruso@example.com',
+        ])->assertStatus(404);
         $this->post('/registar', [
             'name' => 'Intruso',
             'email' => 'intruso@example.com',
@@ -45,51 +55,6 @@ class AuthFeatureTest extends TestCase
         ])->assertStatus(404);
 
         $this->assertDatabaseMissing('users', ['email' => 'intruso@example.com']);
-    }
-
-    public function test_guest_can_view_and_submit_access_request_with_email(): void
-    {
-        $this->get(route('access-request.create'))
-            ->assertStatus(200)
-            ->assertViewIs('auth.request-access')
-            ->assertSee('Solicitar acesso');
-
-        $response = $this->post(route('access-request.store'), [
-            'name' => 'Ana Paula Silva',
-            'email' => 'Ana.Paula@Academia.ao',
-            'department_or_role' => 'Secretaria',
-            'message' => 'Necessito de acesso para gerir inscrições e matrículas.',
-        ]);
-
-        $response->assertRedirect(route('access-request.create'));
-        $response->assertSessionHas('status');
-
-        $this->assertDatabaseHas('access_requests', [
-            'name' => 'Ana Paula Silva',
-            'email' => 'ana.paula@academia.ao',
-            'department_or_role' => 'Secretaria',
-            'status' => AccessRequest::STATUS_PENDING,
-        ]);
-    }
-
-    public function test_access_request_rejects_duplicate_pending_email_and_existing_user_email(): void
-    {
-        User::factory()->create(['email' => 'activo@academia.ao']);
-        AccessRequest::create([
-            'name' => 'Pedro João',
-            'email' => 'pendente@academia.ao',
-            'status' => AccessRequest::STATUS_PENDING,
-        ]);
-
-        $this->post(route('access-request.store'), [
-            'name' => 'Utilizador Activo',
-            'email' => 'activo@academia.ao',
-        ])->assertSessionHasErrors('email');
-
-        $this->post(route('access-request.store'), [
-            'name' => 'Pedro Repetido',
-            'email' => 'pendente@academia.ao',
-        ])->assertSessionHasErrors('email');
     }
 
     public function test_user_can_login_with_valid_credentials(): void
@@ -126,12 +91,88 @@ class AuthFeatureTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_guest_can_request_password_reset_link(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->create([
+            'email' => 'recuperar@academia.ao',
+        ]);
+
+        $this->get(route('password.request'))
+            ->assertStatus(200)
+            ->assertViewIs('auth.forgot-password')
+            ->assertSee('Recuperar Palavra-passe');
+
+        $this->from(route('password.request'))
+            ->post(route('password.email'), [
+                'email' => 'recuperar@academia.ao',
+            ])
+            ->assertRedirect(route('password.request'))
+            ->assertSessionHas('status');
+
+        Notification::assertSentTo($user, ResetPassword::class);
+    }
+
+    public function test_guest_can_reset_password_with_valid_token_and_login(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'redefinir@academia.ao',
+            'password' => 'Antiga@2026',
+        ]);
+
+        $token = Password::broker()->createToken($user);
+
+        $this->get(route('password.reset', ['token' => $token, 'email' => $user->email]))
+            ->assertStatus(200)
+            ->assertViewIs('auth.reset-password')
+            ->assertSee('Nova Palavra-passe');
+
+        $this->post(route('password.update'), [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'NovaSenha@2026',
+            'password_confirmation' => 'NovaSenha@2026',
+        ])
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('status');
+
+        $user->refresh();
+        $this->assertTrue(Hash::check('NovaSenha@2026', $user->password));
+
+        $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'NovaSenha@2026',
+        ])->assertRedirect(route('dashboard.index'));
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_password_reset_rejects_invalid_token(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'token-invalido@academia.ao',
+            'password' => 'Original@2026',
+        ]);
+
+        $this->from(route('password.reset', ['token' => 'invalido']))
+            ->post(route('password.update'), [
+                'token' => 'invalido',
+                'email' => $user->email,
+                'password' => 'NovaSenha@2026',
+                'password_confirmation' => 'NovaSenha@2026',
+            ])
+            ->assertSessionHasErrors('email');
+
+        $this->assertTrue(Hash::check('Original@2026', $user->fresh()->password));
+    }
+
     public function test_authenticated_user_is_redirected_away_from_guest_auth_pages(): void
     {
         $user = User::factory()->create();
 
         $this->actingAs($user)->get(route('login'))->assertRedirect();
-        $this->actingAs($user)->get(route('access-request.create'))->assertRedirect();
+        $this->actingAs($user)->get(route('password.request'))->assertRedirect();
     }
 
     public function test_authenticated_user_can_logout(): void

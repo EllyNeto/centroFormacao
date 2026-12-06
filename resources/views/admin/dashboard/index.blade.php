@@ -225,7 +225,7 @@
                             <span class="cf-section-icon-mini">
                                 <i class="fa fa-calendar"></i>
                             </span>
-                            <h5 class="card-title mb-0">Agenda / Turmas</h5>
+                            <h5 class="card-title mb-0">Turmas</h5>
                         </div>
                         <a href="{{ route('room.index') }}" class="cf-link-inline">
                             Ver todas <i class="fa fa-arrow-right ms-1"></i>

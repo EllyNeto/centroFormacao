@@ -24,13 +24,21 @@ class StoreClassroomRequest extends FormRequest
     }
 
     /**
+     * Mensagens de validação em Português apresentadas nos alertas do Laravel.
+     *
      * @return array<string, string>
      */
     public function messages(): array
     {
         return [
+            'number_of_classroom.required' => 'Informe o número da sala.',
+            'number_of_classroom.integer' => 'O número da sala deve ser um valor inteiro.',
+            'number_of_classroom.min' => 'O número da sala deve ser igual ou superior a 1.',
             'number_of_classroom.unique' => 'Já existe uma sala cadastrada (ou arquivada) com este número.',
+            'capacity.required' => 'Informe a capacidade da sala.',
+            'capacity.integer' => 'A capacidade da sala deve ser um número inteiro.',
             'capacity.min' => 'A capacidade da sala deve ser de pelo menos 1 lugar.',
+            'capacity.max' => 'A capacidade da sala não pode exceder 500 lugares.',
         ];
     }
 

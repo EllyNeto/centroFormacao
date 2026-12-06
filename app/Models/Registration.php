@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Database\Factories\RegistrationFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,7 +19,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class Registration extends Model
 {
-    use SoftDeletes;
+    /** @use HasFactory<RegistrationFactory> */
+    use HasFactory, SoftDeletes;
 
     /** Matrícula pré-registada aguardando confirmação do pagamento (sem nº de estudante). */
     public const STATUS_PENDING = 'Pendente';

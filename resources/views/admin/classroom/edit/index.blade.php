@@ -23,23 +23,14 @@
                         </a>
                     </div>
                     
-                    {{-- Formulário de envio PUT para a rota classroom.update --}}
-                    <form action="{{ route('classroom.update', $classroom->id) }}" method="POST">
+                    {{-- Formulário de envio PUT com novalidate: a validação é feita pelo Laravel e apresentada em alertas --}}
+                    <form action="{{ route('classroom.update', $classroom->id) }}" method="POST" novalidate>
                         @csrf
                         @method('PUT')
                         
                         <div class="card-body">
-                            {{-- Apresentação global de erros de validação caso existam --}}
-                            @if ($errors->any())
-                                <div class="alert alert-danger alert-dismissible fade show mb-4">
-                                    <ul class="mb-0 ps-3">
-                                        @foreach ($errors->all() as $error)
-                                            <li>{{ $error }}</li>
-                                        @endforeach
-                                    </ul>
-                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                                </div>
-                            @endif
+                            {{-- Alerta centralizado do Laravel para erros de validação dos campos --}}
+                            <x-alerts type="error" :errors="$errors" />
 
                             <div class="row">
                                 {{-- Campo: Número da Sala --}}

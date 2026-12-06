@@ -22,16 +22,8 @@
             </div>
         @endif
 
-        @if ($errors->any())
-            <div class="alert alert-danger alert-dismissible fade show mb-4 no-print">
-                <ul class="mb-0 ps-3">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
-            </div>
-        @endif
+        {{-- Alerta centralizado do Laravel para erros de validação da anulação --}}
+        <x-alerts type="error" :errors="$errors" class="no-print" />
 
         {{-- Barra de Acções --}}
         <div class="card mb-4 no-print">
@@ -252,7 +244,8 @@
                     <p class="text-muted small mb-3">
                         Pagamentos confirmados são imutáveis. Caso exista erro contabilístico ou estorno bancário, anule o registo indicando o motivo obrigatório. Os números <strong>{{ $payment->invoice_number }}</strong>{{ $payment->hasReceipt() ? ' e ' . $payment->receipt_number : '' }} permanecem reservados no histórico.
                     </p>
-                    <form action="{{ route('payment.annul', $payment->id) }}" method="POST" class="row g-3 align-items-end">
+                    {{-- Formulário com novalidate: desactiva balões HTML5 para validar exclusivamente com alertas do Laravel --}}
+                    <form action="{{ route('payment.annul', $payment->id) }}" method="POST" class="row g-3 align-items-end" novalidate>
                         @csrf
                         <div class="col-md-9">
                             <label for="cancellation_reason" class="form-label font-w600">Motivo da Anulação <span class="text-danger">*</span></label>

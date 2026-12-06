@@ -113,9 +113,9 @@
                                         <span><strong>Adesão aos Cursos</strong><small>Relatório analítico e exportação</small></span>
                                     </a>
                                     @if (Auth::user()?->canManageUsers())
-                                        <a href="{{ route('user.index') }}" class="cf-search-result-item" data-keywords="utilizadores usuarios contas acessos pedidos administrador">
+                                        <a href="{{ route('user.index') }}" class="cf-search-result-item" data-keywords="utilizadores usuarios contas acessos administrador">
                                             <span class="cf-search-item-icon"><i class="fa fa-shield"></i></span>
-                                            <span><strong>Utilizadores</strong><small>Contas e pedidos de acesso</small></span>
+                                            <span><strong>Utilizadores</strong><small>Contas e níveis de acesso</small></span>
                                         </a>
                                         <a href="{{ route('user.create') }}" class="cf-search-result-item" data-keywords="novo utilizador cadastrar usuario criar conta">
                                             <span class="cf-search-item-icon"><i class="fa fa-user-plus"></i></span>

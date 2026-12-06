@@ -21,27 +21,14 @@
                         </a>
                     </div>
 
-                    <form action="{{ route('course.update', $course->id) }}" method="POST">
+                    {{-- Formulário com novalidate: desactiva balões HTML5 para validar exclusivamente com alertas do Laravel --}}
+                    <form action="{{ route('course.update', $course->id) }}" method="POST" novalidate>
                         @csrf
                         @method('PUT')
                         
                         <div class="card-body p-4">
-                            @if ($errors->any())
-                                <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
-                                    <div class="d-flex align-items-center">
-                                        <i class="fa fa-exclamation-circle me-2 fs-18"></i>
-                                        <div>
-                                            <strong>Corrija os erros assinalados:</strong>
-                                            <ul class="mb-0 mt-1 ps-3 small">
-                                                @foreach ($errors->all() as $error)
-                                                    <li>{{ $error }}</li>
-                                                @endforeach
-                                            </ul>
-                                        </div>
-                                    </div>
-                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
-                                </div>
-                            @endif
+                            {{-- Alerta centralizado do Laravel para erros de validação dos campos --}}
+                            <x-alerts type="error" :errors="$errors" />
 
                             <div class="row">
                                 <div class="col-lg-6 col-md-6 col-sm-12 mb-3">

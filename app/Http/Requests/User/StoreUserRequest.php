@@ -32,7 +32,6 @@ class StoreUserRequest extends FormRequest
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class, 'email')],
             'role' => ['required', 'string', Rule::in(array_keys(User::ROLES))],
             'password' => ['required', 'string', 'confirmed', Password::min(8)],
-            'access_request_id' => ['nullable', 'integer', 'exists:access_requests,id'],
         ];
     }
 
