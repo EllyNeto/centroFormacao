@@ -8,6 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * Modelo de Sala Física (`Classroom`).
+ *
+ * Representa as salas de aula disponíveis no centro (número, capacidade e descrição).
+ */
 class Classroom extends Model
 {
     /** @use HasFactory<ClassroomFactory> */

@@ -33,7 +33,7 @@ class EnrollmentFactory extends Factory
             ),
             'gender' => fake()->randomElement(Enrollment::GENDERS),
             'image' => null,
-            'shift' => fake()->randomElement(['Manhã', 'Tarde', 'Pós-Laboral']),
+            'shift' => fake()->randomElement(['Manhã', 'Tarde', 'Noite']),
             'status' => 'Pendente',
             'date' => now(),
             'course_id' => Course::factory(),

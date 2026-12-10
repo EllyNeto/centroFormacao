@@ -1,3 +1,4 @@
+{{-- Página de Erro HTTP 503 — Sistema Temporariamente em Manutenção --}}
 @extends('errors.layout')
 
 @section('code', '503')

@@ -1,5 +1,5 @@
 /**
- * Teacher Form Image Preview Handler
+ * Pré-visualização imediata da fotografia do formador antes do envio do formulário.
  */
 function previewTeacherImage(event) {
 	const file = event.target.files[0];

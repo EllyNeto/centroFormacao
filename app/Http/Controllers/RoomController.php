@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Room\StoreRoomRequest;
 use App\Http\Requests\Room\UpdateRoomRequest;
+use App\Models\ActivityLog;
 use App\Models\Classroom;
 use App\Models\Course;
 use App\Models\Registration;
 use App\Models\Room;
 use App\Models\Teacher;
+use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -21,8 +23,12 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * filtros por curso/turno/estado, contagem de confirmados vs. pendentes,
  * lista nominal A4 para impressão/PDF e exportação directa em CSV.
  */
-class roomController extends Controller
+class RoomController extends Controller
 {
+    public function __construct(
+        private readonly ActivityLogger $activityLogger,
+    ) {}
+
     /**
      * Lista as turmas com filtros combinados e contagens de formandos confirmados e pendentes.
      */
@@ -49,7 +55,7 @@ class roomController extends Controller
             $query->where('status', $statusFilter);
         }
 
-        if ($shiftFilter !== '' && in_array($shiftFilter, ['Manhã', 'Tarde', 'Pós-Laboral'], true)) {
+        if ($shiftFilter !== '' && in_array($shiftFilter, ['Manhã', 'Tarde', 'Noite'], true)) {
             $query->where('shift', $shiftFilter);
         }
 
@@ -105,7 +111,15 @@ class roomController extends Controller
         $validated['max_capacity'] = $classroom->capacity;
         $validated['status'] = 'Aberta';
 
-        Room::create($validated);
+        $room = Room::create($validated);
+
+        $this->activityLogger->log(
+            action: 'room.created',
+            module: ActivityLog::MODULE_ROOMS,
+            description: "Registou a turma \"{$room->name}\" (turno {$room->shift}).",
+            subject: $room,
+            subjectLabel: $room->name,
+        );
 
         return redirect()->route('room.index')
             ->with('success', 'Turma cadastrada com sucesso.');
@@ -266,6 +280,14 @@ class roomController extends Controller
 
         $room->update($validated);
 
+        $this->activityLogger->log(
+            action: 'room.updated',
+            module: ActivityLog::MODULE_ROOMS,
+            description: "Actualizou a turma \"{$room->name}\" (estado: {$room->status}).",
+            subject: $room,
+            subjectLabel: $room->name,
+        );
+
         return redirect()->route('room.index')
             ->with('success', 'Turma actualizada com sucesso.');
     }
@@ -354,7 +376,16 @@ class roomController extends Controller
                 ->with('error', 'Não é possível eliminar esta turma pois existem matrículas associadas.');
         }
 
+        $roomName = $room->name;
         $room->delete();
+
+        $this->activityLogger->log(
+            action: 'room.deleted',
+            module: ActivityLog::MODULE_ROOMS,
+            description: "Eliminou a turma \"{$roomName}\".",
+            subject: $room,
+            subjectLabel: $roomName,
+        );
 
         return redirect()->route('room.index')
             ->with('success', 'Turma eliminada com sucesso.');

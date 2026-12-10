@@ -8,13 +8,25 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
+/**
+ * Validação da actualização de inscrição existente (`UpdateEnrollmentRequest`).
+ *
+ * Mantém compatibilidade com registos legados caso BI/telefone não sejam alterados,
+ * evita inscrições activas duplicadas e restringe alterações financeiras ao Administrador.
+ */
 class UpdateEnrollmentRequest extends FormRequest
 {
+    /**
+     * Apenas administradores e editores podem actualizar inscrições.
+     */
     public function authorize(): bool
     {
         return $this->user()?->canEdit() ?? false;
     }
 
+    /**
+     * Normaliza o BI (sem espaços e em maiúsculas) e o telefone (sem espaços ou traços).
+     */
     protected function prepareForValidation(): void
     {
         $this->merge([
@@ -24,6 +36,8 @@ class UpdateEnrollmentRequest extends FormRequest
     }
 
     /**
+     * Regras de validação; só exige regex estrito no BI/telefone quando estes campos são alterados.
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
@@ -49,7 +63,7 @@ class UpdateEnrollmentRequest extends FormRequest
             'phone' => $phoneRules,
             'gender' => ['nullable', Rule::in(Enrollment::GENDERS)],
             'course_id' => ['required', 'integer', 'exists:courses,id'],
-            'shift' => ['required', Rule::in(['Manhã', 'Tarde', 'Pós-Laboral'])],
+            'shift' => ['required', Rule::in(['Manhã', 'Tarde', 'Noite'])],
             'status' => ['required', Rule::in(['Pendente', 'Pago', 'Matriculado', 'Lista de Espera', 'Cancelado'])],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'course_fee' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
@@ -59,6 +73,8 @@ class UpdateEnrollmentRequest extends FormRequest
     }
 
     /**
+     * Validações de negócio pós-regras: duplicidade de BI e permissões/limites financeiros.
+     *
      * @return list<callable(Validator): void>
      */
     public function after(): array
@@ -70,57 +86,76 @@ class UpdateEnrollmentRequest extends FormRequest
                     return;
                 }
 
-                if ($this->input('status') !== 'Cancelado' && ! $validator->errors()->hasAny(['number_of_identify', 'course_id'])) {
-                    $duplicateExists = Enrollment::where('id', '!=', $enrollment->id)
-                        ->where('number_of_identify', $this->input('number_of_identify'))
-                        ->where('course_id', $this->integer('course_id'))
-                        ->where('status', '!=', 'Cancelado')
-                        ->exists();
-
-                    if ($duplicateExists) {
-                        $validator->errors()->add(
-                            'number_of_identify',
-                            'Já existe outra inscrição activa para este número de BI no curso seleccionado.'
-                        );
-                    }
-                }
-
-                $currentFeeCents = $enrollment->courseValueCents();
-                $currentDiscountCents = $enrollment->discountCents();
-
-                $feeChanged = $this->filled('course_fee')
-                    && Enrollment::toCents($this->input('course_fee')) !== $currentFeeCents;
-                $discountChanged = $this->has('discount_amount')
-                    && $this->input('discount_amount') !== null
-                    && $this->input('discount_amount') !== ''
-                    && Enrollment::toCents($this->input('discount_amount')) !== $currentDiscountCents;
-
-                if (($feeChanged || $discountChanged) && ! $this->user()?->isAdmin()) {
-                    $field = $feeChanged ? 'course_fee' : 'discount_amount';
-                    $validator->errors()->add($field, 'Apenas o Administrador pode alterar o valor contratado ou o desconto.');
-
-                    return;
-                }
-
-                if (! $validator->errors()->hasAny(['course_fee', 'discount_amount', 'course_id'])) {
-                    $targetCourse = Course::find($this->integer('course_id'));
-                    $effectiveFeeCents = $this->filled('course_fee')
-                        ? Enrollment::toCents($this->input('course_fee'))
-                        : ($enrollment->course_fee !== null ? $currentFeeCents : Enrollment::toCents($targetCourse?->value ?? 0));
-
-                    $targetDiscountCents = $this->filled('discount_amount')
-                        ? Enrollment::toCents($this->input('discount_amount'))
-                        : $currentDiscountCents;
-
-                    if ($targetDiscountCents > $effectiveFeeCents) {
-                        $validator->errors()->add(
-                            'discount_amount',
-                            'O desconto não pode ser superior ao valor contratado do curso.'
-                        );
-                    }
-                }
+                $this->validateNoDuplicateEnrollment($validator, $enrollment);
+                $this->validateFinancialUpdate($validator, $enrollment);
             },
         ];
+    }
+
+    /**
+     * Verifica se existe outra inscrição activa com o mesmo BI no curso seleccionado.
+     */
+    private function validateNoDuplicateEnrollment(Validator $validator, Enrollment $enrollment): void
+    {
+        if ($this->input('status') === 'Cancelado' || $validator->errors()->hasAny(['number_of_identify', 'course_id'])) {
+            return;
+        }
+
+        $duplicateExists = Enrollment::where('id', '!=', $enrollment->id)
+            ->where('number_of_identify', $this->input('number_of_identify'))
+            ->where('course_id', $this->integer('course_id'))
+            ->where('status', '!=', 'Cancelado')
+            ->exists();
+
+        if ($duplicateExists) {
+            $validator->errors()->add(
+                'number_of_identify',
+                'Já existe outra inscrição activa para este número de BI no curso seleccionado.'
+            );
+        }
+    }
+
+    /**
+     * Garante que apenas administradores alteram valor contratado/desconto e que o desconto não excede o valor.
+     */
+    private function validateFinancialUpdate(Validator $validator, Enrollment $enrollment): void
+    {
+        $currentFeeCents = $enrollment->courseValueCents();
+        $currentDiscountCents = $enrollment->discountCents();
+
+        $feeChanged = $this->filled('course_fee')
+            && Enrollment::toCents($this->input('course_fee')) !== $currentFeeCents;
+        $discountChanged = $this->has('discount_amount')
+            && $this->input('discount_amount') !== null
+            && $this->input('discount_amount') !== ''
+            && Enrollment::toCents($this->input('discount_amount')) !== $currentDiscountCents;
+
+        if (($feeChanged || $discountChanged) && ! $this->user()?->isAdmin()) {
+            $field = $feeChanged ? 'course_fee' : 'discount_amount';
+            $validator->errors()->add($field, 'Apenas o Administrador pode alterar o valor contratado ou o desconto.');
+
+            return;
+        }
+
+        if ($validator->errors()->hasAny(['course_fee', 'discount_amount', 'course_id'])) {
+            return;
+        }
+
+        $targetCourse = Course::find($this->integer('course_id'));
+        $effectiveFeeCents = $this->filled('course_fee')
+            ? Enrollment::toCents($this->input('course_fee'))
+            : ($enrollment->course_fee !== null ? $currentFeeCents : Enrollment::toCents($targetCourse?->value ?? 0));
+
+        $targetDiscountCents = $this->filled('discount_amount')
+            ? Enrollment::toCents($this->input('discount_amount'))
+            : $currentDiscountCents;
+
+        if ($targetDiscountCents > $effectiveFeeCents) {
+            $validator->errors()->add(
+                'discount_amount',
+                'O desconto não pode ser superior ao valor contratado do curso.'
+            );
+        }
     }
 
     /**
@@ -148,6 +183,8 @@ class UpdateEnrollmentRequest extends FormRequest
     }
 
     /**
+     * Nomes legíveis dos atributos para as mensagens do Laravel.
+     *
      * @return array<string, string>
      */
     public function attributes(): array

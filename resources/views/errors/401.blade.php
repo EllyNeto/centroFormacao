@@ -1,3 +1,4 @@
+{{-- Página de Erro HTTP 401 — Autenticação Necessária --}}
 @extends('errors.layout')
 
 @section('code', '401')

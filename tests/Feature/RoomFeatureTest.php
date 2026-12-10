@@ -187,7 +187,7 @@ class RoomFeatureTest extends TestCase
             'teacher_id' => $room->teacher_id,
             'classroom_id' => $newClassroom->id,
             'status' => 'Em curso',
-            'shift' => 'Pós-Laboral',
+            'shift' => 'Noite',
             'start_time' => '18:00',
             'end_time' => '20:30',
             'start_date' => '2026-12-01',
@@ -202,7 +202,7 @@ class RoomFeatureTest extends TestCase
             'classroom_id' => $newClassroom->id,
             'max_capacity' => 40,
             'status' => 'Em curso',
-            'shift' => 'Pós-Laboral',
+            'shift' => 'Noite',
         ]);
     }
 

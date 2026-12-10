@@ -5,14 +5,22 @@ namespace App\Http\Requests\Room;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Validação da criação de uma nova turma (`StoreRoomRequest`).
+ */
 class StoreRoomRequest extends FormRequest
 {
+    /**
+     * Apenas administradores e editores podem cadastrar turmas.
+     */
     public function authorize(): bool
     {
         return $this->user()?->canEdit() ?? false;
     }
 
     /**
+     * Regras de validação da turma, horário e dias da semana.
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
@@ -22,7 +30,7 @@ class StoreRoomRequest extends FormRequest
             'course_id' => ['required', 'integer', 'exists:courses,id'],
             'teacher_id' => ['required', 'integer', 'exists:teachers,id'],
             'classroom_id' => ['required', 'integer', 'exists:classrooms,id'],
-            'shift' => ['required', Rule::in(['Manhã', 'Tarde', 'Pós-Laboral'])],
+            'shift' => ['required', Rule::in(['Manhã', 'Tarde', 'Noite'])],
             'start_time' => ['required', 'date_format:H:i'],
             'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
             'start_date' => ['nullable', 'date'],
@@ -66,6 +74,8 @@ class StoreRoomRequest extends FormRequest
     }
 
     /**
+     * Nomes legíveis dos atributos para as mensagens do Laravel.
+     *
      * @return array<string, string>
      */
     public function attributes(): array

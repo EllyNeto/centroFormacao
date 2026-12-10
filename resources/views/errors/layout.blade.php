@@ -1,3 +1,8 @@
+{{--
+    Layout Base de Páginas de Erro HTTP (errors/layout.blade.php)
+    Descrição: Apresenta mensagens de erro amigáveis com suporte a tema claro/escuro
+               e navegação segura de retorno conforme o estado de autenticação.
+--}}
 @php
     $assetUrl = static function (string $relativePath): string {
         $fullPath = public_path($relativePath);

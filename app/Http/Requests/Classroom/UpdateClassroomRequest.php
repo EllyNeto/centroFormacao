@@ -10,14 +10,24 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
+/**
+ * Validação da actualização de uma sala física (`UpdateClassroomRequest`).
+ *
+ * Impede reduzir a capacidade para um valor inferior à ocupação actual de qualquer turma na sala.
+ */
 class UpdateClassroomRequest extends FormRequest
 {
+    /**
+     * Apenas administradores e editores podem editar salas.
+     */
     public function authorize(): bool
     {
         return $this->user()?->canEdit() ?? false;
     }
 
     /**
+     * Regras de validação da sala (ignora a própria sala na unicidade do número).
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
@@ -38,6 +48,8 @@ class UpdateClassroomRequest extends FormRequest
     }
 
     /**
+     * Validações adicionais após as regras base: garante que a nova capacidade comporta as turmas existentes.
+     *
      * @return list<callable(Validator): void>
      */
     public function after(): array
@@ -95,6 +107,8 @@ class UpdateClassroomRequest extends FormRequest
     }
 
     /**
+     * Nomes legíveis dos atributos para as mensagens do Laravel.
+     *
      * @return array<string, string>
      */
     public function attributes(): array

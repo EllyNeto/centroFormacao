@@ -79,7 +79,7 @@
                                     <div id="noRoomForCourseAlert" class="alert alert-warning mt-2 mb-0 py-2 px-3 small d-none">
                                         <i class="fa fa-exclamation-triangle me-1"></i>
                                         <strong>Cadastre uma turma primeiro.</strong>
-                                        <a href="{{ route('room.create') }}" class="alert-link ms-1">Criar turma agora</a>
+                                        <a href="{{ route('room.create') }}" class="alert-link jms-1">Criar turma agora</a>
                                     </div>
                                     @error('room_id')
                                         <div class="invalid-feedback d-block">{{ $message }}</div>

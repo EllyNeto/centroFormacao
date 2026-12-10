@@ -5,14 +5,22 @@ namespace App\Http\Requests\Room;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Validação da actualização de uma turma existente (`UpdateRoomRequest`).
+ */
 class UpdateRoomRequest extends FormRequest
 {
+    /**
+     * Apenas administradores e editores podem actualizar turmas.
+     */
     public function authorize(): bool
     {
         return $this->user()?->canEdit() ?? false;
     }
 
     /**
+     * Regras de validação da turma, estado, horário e dias da semana.
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
@@ -23,7 +31,7 @@ class UpdateRoomRequest extends FormRequest
             'teacher_id' => ['required', 'integer', 'exists:teachers,id'],
             'classroom_id' => ['required', 'integer', 'exists:classrooms,id'],
             'status' => ['required', Rule::in(['Aberta', 'Em curso', 'Concluída'])],
-            'shift' => ['required', Rule::in(['Manhã', 'Tarde', 'Pós-Laboral'])],
+            'shift' => ['required', Rule::in(['Manhã', 'Tarde', 'Noite'])],
             'start_time' => ['required', 'date_format:H:i'],
             'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
             'start_date' => ['nullable', 'date'],
@@ -68,6 +76,8 @@ class UpdateRoomRequest extends FormRequest
     }
 
     /**
+     * Nomes legíveis dos atributos para as mensagens do Laravel.
+     *
      * @return array<string, string>
      */
     public function attributes(): array

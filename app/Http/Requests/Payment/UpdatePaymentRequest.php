@@ -6,13 +6,22 @@ use App\Models\Payment;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Validação da actualização de um pagamento pendente (`UpdatePaymentRequest`).
+ */
 class UpdatePaymentRequest extends FormRequest
 {
+    /**
+     * Apenas administradores e editores podem editar pagamentos pendentes.
+     */
     public function authorize(): bool
     {
         return $this->user()?->canEdit() ?? false;
     }
 
+    /**
+     * Mantém o tipo de pagamento actual caso o formulário não o reenvie.
+     */
     protected function prepareForValidation(): void
     {
         if (! $this->filled('payment_type')) {
@@ -22,6 +31,8 @@ class UpdatePaymentRequest extends FormRequest
     }
 
     /**
+     * Regras de validação da actualização do pagamento (ignora o próprio registo na referência única).
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
@@ -69,6 +80,8 @@ class UpdatePaymentRequest extends FormRequest
     }
 
     /**
+     * Nomes legíveis dos atributos para as mensagens do Laravel.
+     *
      * @return array<string, string>
      */
     public function attributes(): array

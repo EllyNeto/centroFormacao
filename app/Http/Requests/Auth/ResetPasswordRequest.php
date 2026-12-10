@@ -10,12 +10,17 @@ use Illuminate\Validation\Rules\Password;
  */
 class ResetPasswordRequest extends FormRequest
 {
+    /**
+     * Qualquer visitante com token válido pode submeter a nova palavra-passe.
+     */
     public function authorize(): bool
     {
         return true;
     }
 
     /**
+     * Regras de validação da redefinição de palavra-passe.
+     *
      * @return array<string, list<mixed>>
      */
     public function rules(): array
@@ -28,6 +33,8 @@ class ResetPasswordRequest extends FormRequest
     }
 
     /**
+     * Mensagens de validação em Português.
+     *
      * @return array<string, string>
      */
     public function messages(): array

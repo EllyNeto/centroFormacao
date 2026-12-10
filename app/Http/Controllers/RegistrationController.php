@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Registration\StoreRegistrationRequest;
 use App\Http\Requests\Registration\UpdateRegistrationRequest;
+use App\Models\ActivityLog;
 use App\Models\Enrollment;
 use App\Models\Payment;
 use App\Models\Registration;
 use App\Models\Room;
+use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,8 +22,12 @@ use Illuminate\View\View;
  * a regra central de negócio: a confirmação da matrícula (`Activa` / `Concluída`)
  * só é permitida quando o pagamento da inscrição se encontra confirmado.
  */
-class registrationController extends Controller
+class RegistrationController extends Controller
 {
+    public function __construct(
+        private readonly ActivityLogger $activityLogger,
+    ) {}
+
     /**
      * Lista as matrículas com filtros por estado, turma e ano lectivo, além dos
      * indicadores de matrículas confirmadas vs. pendentes de pagamento.
@@ -175,6 +181,15 @@ class registrationController extends Controller
             return $registration;
         });
 
+        $this->activityLogger->log(
+            action: 'registration.created',
+            module: ActivityLog::MODULE_REGISTRATIONS,
+            description: "Registou a matrícula {$registration->formattedCode()} para {$enrollment->name} na turma {$room->name} ({$registration->status}).",
+            subject: $registration,
+            subjectLabel: $registration->formattedCode(),
+            properties: ['status' => $registration->status, 'student_number' => $registration->student_number],
+        );
+
         $message = $registration->isConfirmed()
             ? 'Matrícula registada e confirmada com sucesso.'
             : 'Matrícula registada como Pendente. A confirmação será efectuada após a confirmação do pagamento.';
@@ -290,6 +305,15 @@ class registrationController extends Controller
             }
         });
 
+        $this->activityLogger->log(
+            action: 'registration.updated',
+            module: ActivityLog::MODULE_REGISTRATIONS,
+            description: "Actualizou a matrícula {$registration->formattedCode()} de {$enrollment->name} (estado: {$registration->status}).",
+            subject: $registration,
+            subjectLabel: $registration->formattedCode(),
+            properties: ['status' => $registration->status, 'student_number' => $registration->student_number],
+        );
+
         return redirect()->route('registration.index')
             ->with('success', 'Matrícula actualizada com sucesso.');
     }
@@ -326,6 +350,15 @@ class registrationController extends Controller
             }
         });
 
+        $this->activityLogger->log(
+            action: 'registration.confirmed',
+            module: ActivityLog::MODULE_REGISTRATIONS,
+            description: "Confirmou a matrícula {$registration->formattedCode()} de {$registration->enrollment->name} (n.º {$registration->displayStudentNumber()}).",
+            subject: $registration,
+            subjectLabel: $registration->formattedCode(),
+            properties: ['student_number' => $registration->student_number],
+        );
+
         return redirect()->route('registration.show', $registration->id)
             ->with('success', 'Matrícula confirmada com sucesso com base no pagamento validado.');
     }
@@ -336,7 +369,16 @@ class registrationController extends Controller
     public function destroy(int $id): RedirectResponse
     {
         $registration = Registration::findOrFail($id);
+        $code = $registration->formattedCode();
         $registration->delete();
+
+        $this->activityLogger->log(
+            action: 'registration.deleted',
+            module: ActivityLog::MODULE_REGISTRATIONS,
+            description: "Eliminou a matrícula {$code}.",
+            subject: $registration,
+            subjectLabel: $code,
+        );
 
         return redirect()->route('registration.index')
             ->with('success', 'Matrícula eliminada com sucesso.');

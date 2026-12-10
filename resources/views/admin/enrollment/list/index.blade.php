@@ -18,9 +18,59 @@
 						<h4 class="card-title mb-0">Inscrições</h4>
 						@if (Auth::user()?->canEdit())
 							<a href="{{ route('enrollment.create') }}" class="btn btn-primary btn-sm" aria-label="Registar nova inscrição">
-								<i class="fa fa-plus me-1"></i> Registar<span class="d-none d-sm-inline"> Inscrição</span>
+								Registar<span class="d-none d-sm-inline"> Inscrição</span>
 							</a>
 						@endif
+						{{-- Barra de Filtros 
+                        <form action="{{ route('payment.index') }}" method="GET" class="row g-2 align-items-end mb-4 p-3 border rounded bg-light">
+                            <div class="col-12 col-md-6 col-lg-3">
+                                <label for="search" class="form-label small font-w600 text-muted mb-1">Pesquisar</label>
+                                <input type="text" name="search" id="search" class="form-control form-control-sm" value="{{ $search }}" placeholder="Factura, recibo, candidato ou BI...">
+                            </div>
+                            <div class="col-12 col-sm-6 col-md-3 col-lg-2">
+                                <label for="type_filter" class="form-label small font-w600 text-muted mb-1">Tipo</label>
+                                <select name="payment_type" id="type_filter" class="form-control form-control-sm select2-select">
+                                    <option value="">Todos os Tipos</option>
+                                    @foreach ($types as $typeOption)
+                                        <option value="{{ $typeOption }}" {{ ($typeFilter ?? '') === $typeOption ? 'selected' : '' }}>
+                                            {{ $typeOption }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-12 col-sm-6 col-md-3 col-lg-2">
+                                <label for="status_filter" class="form-label small font-w600 text-muted mb-1">Estado</label>
+                                <select name="status" id="status_filter" class="form-control form-control-sm select2-select">
+                                    <option value="">Todos os Estados</option>
+                                    @foreach ($statuses as $statusOption)
+                                        <option value="{{ $statusOption }}" {{ $statusFilter === $statusOption ? 'selected' : '' }}>
+                                            {{ $statusOption }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-12 col-sm-6 col-md-3 col-lg-3">
+                                <label for="method_filter" class="form-label small font-w600 text-muted mb-1">Método</label>
+                                <select name="payment_method" id="method_filter" class="form-control form-control-sm select2-select">
+                                    <option value="">Todos os Métodos</option>
+                                    @foreach ($methods as $methodOption)
+                                        <option value="{{ $methodOption }}" {{ $methodFilter === $methodOption ? 'selected' : '' }}>
+                                            {{ $methodOption }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-12 col-lg-2 d-flex gap-2">
+                                <button type="submit" class="btn btn-primary btn-sm flex-grow-1">
+                                    <i class="fa fa-filter me-1"></i> Filtrar
+                                </button>
+                                @if ($search !== '' || $statusFilter !== '' || $methodFilter !== '' || ($typeFilter ?? '') !== '')
+                                    <a href="{{ route('payment.index') }}" class="btn btn-outline-secondary btn-sm" title="Limpar filtros">
+                                        <i class="fa fa-times"></i>
+                                    </a>
+                                @endif
+                            </div>
+                        </form>--}}
 					</div>
 
 					<div class="card-body p-4">

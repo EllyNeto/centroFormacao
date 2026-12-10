@@ -75,7 +75,7 @@
 								<label for="shift" class="form-label small font-w600 text-muted mb-1">Turno</label>
 								<select name="shift" id="shift" class="form-control form-control-sm select2-select">
 									<option value="">Todos os Turnos</option>
-									@foreach (['Manhã', 'Tarde', 'Pós-Laboral'] as $shiftOption)
+									@foreach (['Manhã', 'Tarde', 'Noite'] as $shiftOption)
 										<option value="{{ $shiftOption }}" {{ $shiftFilter === $shiftOption ? 'selected' : '' }}>
 											{{ $shiftOption }}
 										</option>

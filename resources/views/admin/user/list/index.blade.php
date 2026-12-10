@@ -75,9 +75,14 @@
         <div class="card">
             <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
                 <h4 class="card-title mb-0">Utilizadores</h4>
-                <a href="{{ route('user.create') }}" class="btn btn-primary btn-sm" aria-label="Cadastrar novo utilizador">
-                    <i class="fa fa-plus me-1"></i> Novo<span class="d-none d-sm-inline"> Utilizador</span>
-                </a>
+                <div class="d-flex align-items-center gap-2">
+                    <a href="{{ route('activity-log.index') }}" class="btn btn-outline-secondary btn-sm" aria-label="Ver histórico de actividade">
+                        <i class="fa fa-history me-1"></i> Logs<span class="d-none d-sm-inline"> de Actividade</span>
+                    </a>
+                    <a href="{{ route('user.create') }}" class="btn btn-primary btn-sm" aria-label="Cadastrar novo utilizador">
+                        <i class="fa fa-plus me-1"></i> Novo<span class="d-none d-sm-inline"> Utilizador</span>
+                    </a>
+                </div>
             </div>
 
             <div class="card-body p-4">

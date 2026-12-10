@@ -1,3 +1,4 @@
+{{-- Página de Erro HTTP 404 — Recurso ou Rota Não Encontrada --}}
 @extends('errors.layout')
 
 @section('code', '404')

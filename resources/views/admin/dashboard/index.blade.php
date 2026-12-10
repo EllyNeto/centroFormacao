@@ -36,12 +36,6 @@
         {{-- 1. Cabeçalho de Boas-Vindas (foco na Gestão Académica) --}}
         <div class="cf-greeting-bar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 cf-animate-in">
             <div>
-                <h2 class="cf-greeting-title mb-0">
-                    {{ $greeting }}!
-                </h2>
-                <p class="cf-greeting-subtitle cf-mobile-hide mb-0 mt-1">
-                    Painel de gestão académica e operacional do centro de formação.
-                </p>
             </div>
             @if (Auth::user()?->canEdit())
                 <div class="cf-greeting-actions d-flex flex-wrap gap-2">

@@ -32,8 +32,8 @@
                                     <div class="row g-3">
                                         {{-- Nome Completo --}}
                                         <div class="col-md-6">
-                                            <label for="name" class="form-label text-primary font-w600">Nome Completo <span class="text-danger">*</span></label>
-                                            <input type="text" name="name" id="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" placeholder="Ex: António Manuel Silva" required>
+                                            <label for="name" class="form-label text-primary font-w600">Nome Completo </label>
+                                            <input type="text" name="name" id="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" required>
                                             @error('name')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -41,8 +41,8 @@
 
                                         {{-- Número do BI --}}
                                         <div class="col-md-6">
-                                            <label for="number_of_identify" class="form-label text-primary font-w600">Número do Bilhete de Identidade <span class="text-danger">*</span></label>
-                                            <input type="text" name="number_of_identify" id="number_of_identify" class="form-control @error('number_of_identify') is-invalid @enderror" value="{{ old('number_of_identify') }}" placeholder="Ex: 007654321LA045" required>
+                                            <label for="number_of_identify" class="form-label text-primary font-w600">Número do Bilhete de Identidade </label>
+                                            <input type="text" name="number_of_identify" id="number_of_identify" class="form-control @error('number_of_identify') is-invalid @enderror" value="{{ old('number_of_identify') }}" required>
                                             @error('number_of_identify')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -50,17 +50,17 @@
 
                                         {{-- Email --}}
                                         <div class="col-md-6">
-                                            <label for="email" class="form-label text-primary font-w600">Endereço de Email <span class="text-danger">*</span></label>
-                                            <input type="email" name="email" id="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email') }}" placeholder="candidato@email.com" required>
+                                            <label for="email" class="form-label text-primary font-w600">Endereço de Email </label>
+                                            <input type="email" name="email" id="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email') }}" required>
                                             @error('email')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
                                         </div>
 
-                                        {{-- Telefone --}}
+                                        {{-- Contacto --}}
                                         <div class="col-md-6">
-                                            <label for="phone" class="form-label text-primary font-w600">Telefone <span class="text-danger">*</span></label>
-                                            <input type="text" name="phone" id="phone" class="form-control @error('phone') is-invalid @enderror" value="{{ old('phone') }}" placeholder="Ex: 923 123 456" required>
+                                            <label for="phone" class="form-label text-primary font-w600">Contacto </label>
+                                            <input type="text" name="phone" id="phone" class="form-control @error('phone') is-invalid @enderror" value="{{ old('phone') }}" required>
                                             @error('phone')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -68,7 +68,7 @@
 
                                         {{-- Género --}}
                                         <div class="col-md-4">
-                                            <label for="gender" class="form-label text-primary font-w600">Género <span class="text-danger">*</span></label>
+                                            <label for="gender" class="form-label text-primary font-w600">Género </label>
                                             <select id="gender" name="gender" class="form-control select2-select @error('gender') is-invalid @enderror" required>
                                                 <option value="">Seleccione o género...</option>
                                                 @foreach (\App\Models\Enrollment::GENDERS as $genderOption)
@@ -84,13 +84,12 @@
 
                                         {{-- Curso --}}
                                         <div class="col-md-4">
-                                            <label for="course_id" class="form-label text-primary font-w600">Curso <span class="text-danger">*</span></label>
+                                            <label for="course_id" class="form-label text-primary font-w600">Curso </label>
                                             <select id="course_id" name="course_id" class="form-control select2 @error('course_id') is-invalid @enderror" required>
                                                 <option value="">Selecione o Curso...</option>
                                                 @foreach ($courses as $course)
                                                     <option value="{{ $course->id }}" {{ old('course_id') == $course->id ? 'selected' : '' }}>
-                                                        {{ $course->name }} ({{ number_format((float) $course->value, 2, ',', '.') }} Kz)
-                                                    </option>
+                                                        {{ $course->name }} </option>
                                                 @endforeach
                                             </select>
                                             @error('course_id')
@@ -100,11 +99,11 @@
 
                                         {{-- Turno --}}
                                         <div class="col-md-4">
-                                            <label for="shift" class="form-label text-primary font-w600">Turno <span class="text-danger">*</span></label>
+                                            <label for="shift" class="form-label text-primary font-w600">Turno </label>
                                             <select id="shift" name="shift" class="form-control select2-select @error('shift') is-invalid @enderror" required>
                                                 <option value="Manhã" {{ old('shift', 'Manhã') == 'Manhã' ? 'selected' : '' }}>Manhã</option>
                                                 <option value="Tarde" {{ old('shift') == 'Tarde' ? 'selected' : '' }}>Tarde</option>
-                                                <option value="Pós-Laboral" {{ old('shift') == 'Pós-Laboral' ? 'selected' : '' }}>Pós-Laboral</option>
+                                                <option value="Noite" {{ old('shift') == 'Noite' ? 'selected' : '' }}>Noite</option>
                                             </select>
                                             @error('shift')
                                                 <div class="invalid-feedback">{{ $message }}</div>

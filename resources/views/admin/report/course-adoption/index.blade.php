@@ -13,7 +13,7 @@
         {{-- 1. Cabeçalho e Barra de Filtros --}}
         <div class="card mb-4">
             <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2 border-bottom">
-                <h4 class="card-title mb-0">Relatório de Matrículas e Adesão aos Cursos</h4>
+                <h4 class="card-title mb-0">Relatórios</h4>
                 <div class="d-flex flex-wrap gap-2">
                     <a href="{{ route('report.courseAdoption.print', request()->query()) }}" target="_blank" class="btn btn-outline-primary btn-sm" aria-label="Imprimir relatório">
                         <i class="fa fa-print me-1"></i> Imprimir

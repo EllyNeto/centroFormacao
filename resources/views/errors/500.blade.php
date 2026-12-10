@@ -1,3 +1,4 @@
+{{-- Página de Erro HTTP 500 — Erro Interno Inesperado do Servidor --}}
 @extends('errors.layout')
 
 @section('code', '500')

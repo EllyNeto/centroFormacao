@@ -110,7 +110,7 @@ Todas as tabelas de negócio usam **SoftDeletes** (exclusão lógica) e timestam
 | `classroom_id` | foreignId → classrooms, nullable | Sala física atribuída |
 | `max_capacity` | unsignedInteger | Lotação máxima (herdada da sala) |
 | `status` | string(30), default `Aberta` | `Aberta`, `Em curso`, `Concluída` |
-| `shift` | string(30) | `Manhã`, `Tarde`, `Pós-Laboral` |
+| `shift` | string(30) | `Manhã`, `Tarde`, `Noite` |
 | `start_time`, `end_time` | time | Horário |
 | `start_date`, `end_date` | date, nullable | Datas |
 | `days_of_week` | json | Dias da semana (array) |
@@ -272,7 +272,7 @@ Abaixo, cada feature em detalhe.
 * **Modelo:** `app/Models/Room.php`
 * **Rotas (escrita — admin/editor):** `turma/adicionar`, `turma`, `turma/edit/{id}`, `turma/update/{id}`, `turma/{id}`
 * **Rotas (leitura — todos):** `turma/listar`, `turma/{id}`, `turma/{id}/imprimir-formandos`, `turma/{id}/exportar-lista`
-* **Listagem (`index`):** filtros combinados por curso, estado (`Aberta`/`Em curso`/`Concluída`) e turno (`Manhã`/`Tarde`/`Pós-Laboral`); contagens de registos confirmados e pendentes via `withCount` (evita N+1)
+* **Listagem (`index`):** filtros combinados por curso, estado (`Aberta`/`Em curso`/`Concluída`) e turno (`Manhã`/`Tarde`/`Noite`); contagens de registos confirmados e pendentes via `withCount` (evita N+1)
 * **Criação (`store`):** valida dias da semana (array, mínimo 1, valores fixos segunda–sábado); `end_time` deve ser após `start_time`; `max_capacity` é herdado automaticamente da sala física escolhida; `status` inicia como `Aberta`
 * **Detalhe (`show`):** carrega curso, formador, sala, matrículas com inscrições e pagamentos
 * **Impressão de pauta (`printStudents`):** view A4 pronta para imprimir/Guardar em PDF. Filtro por `confirmados` (default) ou `todos`. Ordena alfabeticamente pelo nome do formando; ignora matrículas canceladas. Conta confirmados vs. pendentes
@@ -284,7 +284,7 @@ Abaixo, cada feature em detalhe.
 * **Modelo:** `app/Models/Enrollment.php`
 * **Rotas (escrita — admin/editor):** `inscricao/adicionar`, `inscricao`, `inscricao/edit/{id}`, `inscricao/update/{id}`, `inscricao/{id}`
 * **Rotas (leitura — todos):** `inscricao/listar`, `inscricao/{id}`
-* **Validação:** `name`, `number_of_identify`, `email` (email), `phone`, `course_id` (existe), `shift` (Manhã/Tarde/Pós-Laboral), `image` (imagem ≤ 4MB)
+* **Validação:** `name`, `number_of_identify`, `email` (email), `phone`, `course_id` (existe), `shift` (Manhã/Tarde/Noite), `image` (imagem ≤ 4MB)
 * **Estado inicial:** toda inscrição nova fica com `status = Pendente` e `date = now()`
 * **Upload de imagem:** disco `public/enrollments`
 * **Bloqueio de eliminação:** não permite eliminar inscrição que tenha matrículas ou pagamentos associados

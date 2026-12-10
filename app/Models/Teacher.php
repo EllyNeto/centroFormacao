@@ -8,6 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * Modelo de Formador (`Teacher`).
+ *
+ * Representa os docentes/formadores do centro e as turmas que leccionam.
+ */
 class Teacher extends Model
 {
     /** @use HasFactory<TeacherFactory> */

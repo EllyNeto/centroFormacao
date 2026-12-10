@@ -5,13 +5,22 @@ namespace App\Http\Requests\Teacher;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Validação do cadastro de novo formador (`StoreTeacherRequest`).
+ */
 class StoreTeacherRequest extends FormRequest
 {
+    /**
+     * Apenas administradores e editores podem cadastrar formadores.
+     */
     public function authorize(): bool
     {
         return $this->user()?->canEdit() ?? false;
     }
 
+    /**
+     * Normaliza o BI (sem espaços e em maiúsculas) e o telefone (sem espaços ou traços).
+     */
     protected function prepareForValidation(): void
     {
         $this->merge([
@@ -21,6 +30,8 @@ class StoreTeacherRequest extends FormRequest
     }
 
     /**
+     * Regras de validação dos dados do formador.
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
@@ -62,6 +73,8 @@ class StoreTeacherRequest extends FormRequest
     }
 
     /**
+     * Nomes legíveis dos atributos para as mensagens do Laravel.
+     *
      * @return array<string, string>
      */
     public function attributes(): array

@@ -1,3 +1,4 @@
+{{-- Página de Erro HTTP 419 — Sessão ou Token CSRF Expirado --}}
 @extends('errors.layout')
 
 @section('code', '419')

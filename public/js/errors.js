@@ -9,6 +9,7 @@
     'use strict';
 
     document.addEventListener('DOMContentLoaded', function () {
+        // Volta à página anterior apenas se a origem pertencer ao mesmo domínio; caso contrário usa o fallback.
         document.querySelectorAll('[data-error-back]').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 var fallback = btn.getAttribute('data-fallback-url') || '/';
@@ -20,6 +21,7 @@
             });
         });
 
+        // Recarrega a página actual quando solicitado nos erros 419/429/500/503.
         document.querySelectorAll('[data-error-reload]').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 window.location.reload();

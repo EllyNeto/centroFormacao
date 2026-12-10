@@ -1,3 +1,4 @@
+{{-- Página de Erro HTTP 429 — Limite de Tentativas Excedido (Rate Limit) --}}
 @extends('errors.layout')
 
 @section('code', '429')

@@ -6,13 +6,22 @@ use App\Models\Payment;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Validação do registo de novo pagamento (`StorePaymentRequest`).
+ */
 class StorePaymentRequest extends FormRequest
 {
+    /**
+     * Apenas administradores e editores podem registar pagamentos.
+     */
     public function authorize(): bool
     {
         return $this->user()?->canEdit() ?? false;
     }
 
+    /**
+     * Define `Propina do Curso` como tipo predefinido quando não enviado.
+     */
     protected function prepareForValidation(): void
     {
         if (! $this->filled('payment_type')) {
@@ -21,6 +30,8 @@ class StorePaymentRequest extends FormRequest
     }
 
     /**
+     * Regras de validação dos campos do pagamento.
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
@@ -69,6 +80,8 @@ class StorePaymentRequest extends FormRequest
     }
 
     /**
+     * Nomes legíveis dos atributos para as mensagens do Laravel.
+     *
      * @return array<string, string>
      */
     public function attributes(): array

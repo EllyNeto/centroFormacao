@@ -4,14 +4,22 @@ namespace App\Http\Requests\Classroom;
 
 use Illuminate\Foundation\Http\FormRequest;
 
+/**
+ * Validação da criação de uma nova sala física (`StoreClassroomRequest`).
+ */
 class StoreClassroomRequest extends FormRequest
 {
+    /**
+     * Apenas administradores e editores podem cadastrar salas.
+     */
     public function authorize(): bool
     {
         return $this->user()?->canEdit() ?? false;
     }
 
     /**
+     * Regras de validação dos campos da sala.
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
@@ -43,6 +51,8 @@ class StoreClassroomRequest extends FormRequest
     }
 
     /**
+     * Nomes legíveis dos atributos para as mensagens do Laravel.
+     *
      * @return array<string, string>
      */
     public function attributes(): array

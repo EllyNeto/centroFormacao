@@ -1,3 +1,8 @@
+{{--
+    Componente Blade: Botão Reutilizável de Eliminação (components/delete-button.blade.php)
+    Descrição: Envolve um formulário POST com método spoofed (DELETE por omissão) e
+               pedido de confirmação via atributo `data-confirm`.
+--}}
 @props([
     'url' => '#',
     'label' => 'Excluir',

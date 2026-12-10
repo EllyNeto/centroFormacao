@@ -9,6 +9,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * Modelo de Turma (`Room`).
+ *
+ * Associa um curso, um formador e uma sala física num turno e horário definidos,
+ * expondo cálculos de lotação ocupada, vagas disponíveis e percentagem de ocupação.
+ */
 class Room extends Model
 {
     /** @use HasFactory<RoomFactory> */
@@ -101,6 +107,8 @@ class Room extends Model
 
     /**
      * Número total de vagas ocupadas na turma.
+     *
+     * Dá prioridade a contagens pré-carregadas (`withCount`) para evitar consultas N+1.
      */
     public function occupiedSeats(): int
     {

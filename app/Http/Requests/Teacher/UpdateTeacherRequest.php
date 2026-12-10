@@ -6,13 +6,22 @@ use App\Models\Teacher;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Validação da actualização de um formador existente (`UpdateTeacherRequest`).
+ */
 class UpdateTeacherRequest extends FormRequest
 {
+    /**
+     * Apenas administradores e editores podem actualizar formadores.
+     */
     public function authorize(): bool
     {
         return $this->user()?->canEdit() ?? false;
     }
 
+    /**
+     * Normaliza o BI (sem espaços e em maiúsculas) e o telefone (sem espaços ou traços).
+     */
     protected function prepareForValidation(): void
     {
         $this->merge([
@@ -22,6 +31,8 @@ class UpdateTeacherRequest extends FormRequest
     }
 
     /**
+     * Regras de validação; só exige regex estrito de BI/telefone se estes valores forem alterados.
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
@@ -89,6 +100,8 @@ class UpdateTeacherRequest extends FormRequest
     }
 
     /**
+     * Nomes legíveis dos atributos para as mensagens do Laravel.
+     *
      * @return array<string, string>
      */
     public function attributes(): array

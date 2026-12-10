@@ -5,14 +5,22 @@ namespace App\Http\Requests\Course;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Validação da actualização de um curso existente (`UpdateCourseRequest`).
+ */
 class UpdateCourseRequest extends FormRequest
 {
+    /**
+     * Apenas administradores e editores podem actualizar cursos.
+     */
     public function authorize(): bool
     {
         return $this->user()?->canEdit() ?? false;
     }
 
     /**
+     * Regras de validação (ignora o próprio curso na verificação de unicidade do nome).
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
@@ -56,6 +64,8 @@ class UpdateCourseRequest extends FormRequest
     }
 
     /**
+     * Nomes legíveis dos atributos para as mensagens do Laravel.
+     *
      * @return array<string, string>
      */
     public function attributes(): array

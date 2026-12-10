@@ -20,11 +20,11 @@ class RoomFactory extends Factory
      */
     public function definition(): array
     {
-        $shift = fake()->randomElement(['Manhã', 'Tarde', 'Pós-Laboral']);
+        $shift = fake()->randomElement(['Manhã', 'Tarde', 'Noite']);
 
         [$startTime, $endTime] = match ($shift) {
             'Tarde' => ['14:00', '17:00'],
-            'Pós-Laboral' => ['18:00', '20:30'],
+            'Noite' => ['18:00', '20:30'],
             default => ['08:00', '11:00'],
         };
 

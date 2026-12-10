@@ -119,7 +119,7 @@
                                         <select id="shift" name="shift" class="form-control select2-select @error('shift') is-invalid @enderror" required>
                                             <option value="Manhã" {{ old('shift', $room->shift) == 'Manhã' ? 'selected' : '' }}>Manhã</option>
                                             <option value="Tarde" {{ old('shift', $room->shift) == 'Tarde' ? 'selected' : '' }}>Tarde</option>
-                                            <option value="Pós-Laboral" {{ old('shift', $room->shift) == 'Pós-Laboral' ? 'selected' : '' }}>Pós-Laboral</option>
+                                            <option value="Noite" {{ old('shift', $room->shift) == 'Noite' ? 'selected' : '' }}>Noite</option>
                                         </select>
                                         @error('shift')
                                             <div class="invalid-feedback">{{ $message }}</div>

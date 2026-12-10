@@ -6,14 +6,22 @@ use App\Models\Registration;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Validação da actualização de uma matrícula existente (`UpdateRegistrationRequest`).
+ */
 class UpdateRegistrationRequest extends FormRequest
 {
+    /**
+     * Apenas administradores e editores podem actualizar matrículas.
+     */
     public function authorize(): bool
     {
         return $this->user()?->canEdit() ?? false;
     }
 
     /**
+     * Regras de validação da matrícula.
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
@@ -49,6 +57,8 @@ class UpdateRegistrationRequest extends FormRequest
     }
 
     /**
+     * Nomes legíveis dos atributos para as mensagens do Laravel.
+     *
      * @return array<string, string>
      */
     public function attributes(): array

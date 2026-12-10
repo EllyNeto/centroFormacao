@@ -58,9 +58,9 @@
                                             @enderror
                                         </div>
 
-                                        {{-- Telefone --}}
+                                        {{-- Contacto --}}
                                         <div class="col-md-6">
-                                            <label for="phone" class="form-label text-primary font-w600">Telefone <span class="text-danger">*</span></label>
+                                            <label for="phone" class="form-label text-primary font-w600">Contacto <span class="text-danger">*</span></label>
                                             <input type="text" name="phone" id="phone" class="form-control @error('phone') is-invalid @enderror" value="{{ old('phone', $enrollment->phone) }}" required>
                                             @error('phone')
                                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -89,7 +89,7 @@
                                             <select id="shift" name="shift" class="form-control select2-select @error('shift') is-invalid @enderror" required>
                                                 <option value="Manhã" {{ old('shift', $enrollment->shift) == 'Manhã' ? 'selected' : '' }}>Manhã</option>
                                                 <option value="Tarde" {{ old('shift', $enrollment->shift) == 'Tarde' ? 'selected' : '' }}>Tarde</option>
-                                                <option value="Pós-Laboral" {{ old('shift', $enrollment->shift) == 'Pós-Laboral' ? 'selected' : '' }}>Pós-Laboral</option>
+                                                <option value="Noite" {{ old('shift', $enrollment->shift) == 'Noite' ? 'selected' : '' }}>Noite</option>
                                             </select>
                                             @error('shift')
                                                 <div class="invalid-feedback">{{ $message }}</div>

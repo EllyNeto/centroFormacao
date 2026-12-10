@@ -10,21 +10,28 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 
+/**
+ * Provedor principal de serviços da aplicação (`AppServiceProvider`).
+ *
+ * Configura a prevenção de lazy loading fora de produção, a paginação Bootstrap 5
+ * e os limitadores de taxa (`RateLimiter`) para autenticação e recuperação de senha.
+ */
 class AppServiceProvider extends ServiceProvider
 {
     /**
-     * Register any application services.
+     * Regista serviços adicionais no contentor da aplicação.
      */
     public function register(): void
     {
-        //
+        // Sem registos adicionais necessários neste momento.
     }
 
     /**
-     * Bootstrap any application services.
+     * Inicializa definições globais da aplicação após o arranque dos serviços.
      */
     public function boot(): void
     {
+        // Bloqueia lazy loading em desenvolvimento/testes para detectar consultas N+1 cedo.
         Model::preventLazyLoading(! $this->app->isProduction());
         Paginator::useBootstrapFive();
 

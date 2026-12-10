@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
+use App\Models\ActivityLog;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +23,10 @@ use Illuminate\View\View;
  */
 class PasswordResetController extends Controller
 {
+    public function __construct(
+        private readonly ActivityLogger $activityLogger,
+    ) {}
+
     /**
      * Exibe o formulário para solicitar o link de recuperação de palavra-passe.
      */
@@ -76,16 +82,32 @@ class PasswordResetController extends Controller
             'password_confirmation' => (string) $request->input('password_confirmation'),
         ];
 
-        $status = Password::reset($credentials, function (User $user, string $password): void {
+        $resetUser = null;
+
+        $status = Password::reset($credentials, function (User $user, string $password) use (&$resetUser): void {
             $user->forceFill([
                 'password' => $password,
                 'remember_token' => Str::random(60),
             ])->save();
 
+            $resetUser = $user;
+
             event(new PasswordReset($user));
         });
 
         if ($status === Password::PASSWORD_RESET) {
+            if ($resetUser instanceof User) {
+                $this->activityLogger->log(
+                    action: 'auth.password_reset',
+                    module: ActivityLog::MODULE_AUTH,
+                    description: 'Redefiniu a palavra-passe através da recuperação por email.',
+                    subject: $resetUser,
+                    subjectLabel: $resetUser->email,
+                    actor: $resetUser,
+                    request: $request,
+                );
+            }
+
             return redirect()
                 ->route('login')
                 ->with('status', 'Palavra-passe redefinida com sucesso! Já pode iniciar sessão.');

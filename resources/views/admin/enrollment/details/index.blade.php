@@ -86,7 +86,7 @@
                                             <span class="fs-6 font-w500">{{ $enrollment->email }}</span>
                                         </div>
                                         <div class="col-sm-6">
-                                            <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Telefone</small>
+                                            <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Contacto</small>
                                             <span class="fs-6 font-w500">{{ $enrollment->phone }}</span>
                                         </div>
                                         <div class="col-sm-6">

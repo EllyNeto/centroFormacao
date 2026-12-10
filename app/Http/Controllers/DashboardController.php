@@ -21,7 +21,7 @@ use Illuminate\View\View;
  * matrículas confirmadas vs. pendentes, receita real confirmada,
  * distribuição por curso, estado dos pagamentos e gráficos semestrais.
  */
-class dashboardController extends Controller
+class DashboardController extends Controller
 {
     /**
      * Carrega todos os KPIs, listas recentes e séries para os gráficos do Dashboard.
@@ -351,7 +351,7 @@ class dashboardController extends Controller
         }
 
         // Distribuição de turmas por turno (mantido para retrocompatibilidade).
-        $shiftLabels = ['Manhã', 'Tarde', 'Pós-Laboral'];
+        $shiftLabels = ['Manhã', 'Tarde', 'Noite'];
         $shiftCounts = Room::selectRaw('shift, COUNT(*) as total')
             ->groupBy('shift')
             ->pluck('total', 'shift');

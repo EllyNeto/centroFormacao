@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\ActivityLog;
+use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,6 +19,10 @@ use Illuminate\View\View;
  */
 class AuthController extends Controller
 {
+    public function __construct(
+        private readonly ActivityLogger $activityLogger,
+    ) {}
+
     /**
      * Exibe o ecrã de início de sessão.
      */
@@ -43,6 +49,19 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
+        $user = $request->user();
+        if ($user !== null) {
+            $this->activityLogger->log(
+                action: 'auth.login',
+                module: ActivityLog::MODULE_AUTH,
+                description: 'Iniciou sessão no sistema.',
+                subject: $user,
+                subjectLabel: $user->email,
+                actor: $user,
+                request: $request,
+            );
+        }
+
         return redirect()->intended(route('dashboard.index'));
     }
 
@@ -51,6 +70,20 @@ class AuthController extends Controller
      */
     public function logout(Request $request): RedirectResponse
     {
+        $user = $request->user();
+
+        if ($user !== null) {
+            $this->activityLogger->log(
+                action: 'auth.logout',
+                module: ActivityLog::MODULE_AUTH,
+                description: 'Terminou sessão no sistema.',
+                subject: $user,
+                subjectLabel: $user->email,
+                actor: $user,
+                request: $request,
+            );
+        }
+
         Auth::logout();
 
         $request->session()->invalidate();

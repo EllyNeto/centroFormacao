@@ -1,3 +1,8 @@
+{{--
+    Layout de Autenticação (layout/auth.blade.php)
+    Descrição: Estrutura minimalista dos ecrãs públicos de Login, Recuperação e
+               Redefinição de Palavra-passe com versionamento de assets (cache-busting).
+--}}
 @php
     $assetUrl = static function (string $relativePath): string {
         $fullPath = public_path($relativePath);

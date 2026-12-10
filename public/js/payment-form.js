@@ -9,6 +9,7 @@
     var TYPE_TUITION = 'Propina do Curso';
     var TYPE_OTHER = 'Outro / Valor Adicional';
 
+    // Formata um valor numérico no padrão monetário angolano (ex.: 50 000,00 Kz).
     function formatKz(value) {
         var num = parseFloat(value) || 0;
         return num.toLocaleString('pt-PT', {
@@ -17,6 +18,7 @@
         }) + ' Kz';
     }
 
+    // Converte para cêntimos inteiros para evitar imprecisões de ponto flutuante na simulação.
     function toCents(value) {
         var num = parseFloat(value);
         if (isNaN(num)) {
@@ -25,6 +27,7 @@
         return Math.round(num * 100);
     }
 
+    // Remove acentos e espaços para pesquisa tolerante no Select2.
     function normalizeSearchText(str) {
         return String(str || '')
             .normalize('NFD')
@@ -98,6 +101,7 @@
             return !paymentTypeSelect || paymentTypeSelect.value === TYPE_TUITION;
         }
 
+        // Exige descrição apenas quando a categoria seleccionada for "Outro / Valor Adicional".
         function syncDescriptionRequirement() {
             if (!paymentTypeSelect || !descriptionInput) {
                 return;
@@ -109,6 +113,7 @@
             }
         }
 
+        // Recalcula o saldo pós-lançamento e exibe a confirmação de excedente (crédito) quando necessário.
         function updateSimulation() {
             var opt = getSelectedOption();
             if (!opt || !opt.value) {
@@ -167,6 +172,7 @@
             }
         }
 
+        // Actualiza o cartão lateral de conta corrente do candidato ao trocar de inscrição.
         function updateCandidatePreview(shouldAutofillAmount) {
             var selectedOption = getSelectedOption();
 
@@ -342,6 +348,7 @@
         updateCandidatePreview(false);
     }
 
+    // Bloqueia cliques duplicados no botão de submissão após validação nativa do formulário.
     function initAntiDoubleSubmit() {
         var forms = document.querySelectorAll('form');
         forms.forEach(function (form) {

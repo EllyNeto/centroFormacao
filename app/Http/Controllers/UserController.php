@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\User\StoreUserRequest;
 use App\Http\Requests\User\UpdateUserRequest;
+use App\Models\ActivityLog;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -18,6 +20,10 @@ use Illuminate\View\View;
  */
 class UserController extends Controller
 {
+    public function __construct(
+        private readonly ActivityLogger $activityLogger,
+    ) {}
+
     /**
      * Lista todos os utilizadores registados e o resumo por nível de acesso.
      */
@@ -64,13 +70,22 @@ class UserController extends Controller
         $validated = $request->validated();
         $normalizedEmail = mb_strtolower(trim((string) $validated['email']));
 
-        User::create([
+        $createdUser = User::create([
             'name' => trim((string) $validated['name']),
             'email' => $normalizedEmail,
             'role' => (string) $validated['role'],
             'password' => (string) $validated['password'],
             'email_verified_at' => now(),
         ]);
+
+        $this->activityLogger->log(
+            action: 'user.created',
+            module: ActivityLog::MODULE_USERS,
+            description: "Criou o utilizador {$createdUser->name} ({$createdUser->email}) com o nível {$createdUser->roleLabel()}.",
+            subject: $createdUser,
+            subjectLabel: $createdUser->name,
+            properties: ['role' => $createdUser->role],
+        );
 
         return redirect()
             ->route('user.index')
@@ -111,17 +126,42 @@ class UserController extends Controller
             }
         }
 
+        $previousRole = $user->role;
+        $previousRoleLabel = $user->roleLabel();
+        $passwordChanged = ! empty($validated['password']);
+
         $payload = [
             'name' => trim((string) $validated['name']),
             'email' => mb_strtolower(trim((string) $validated['email'])),
             'role' => $nextRole,
         ];
 
-        if (! empty($validated['password'])) {
+        if ($passwordChanged) {
             $payload['password'] = (string) $validated['password'];
         }
 
         $user->update($payload);
+
+        $roleChanged = $previousRole !== $nextRole;
+        $action = $roleChanged ? 'user.role_changed' : 'user.updated';
+        $description = $roleChanged
+            ? "Actualizou {$user->name} e alterou o nível de acesso de {$previousRoleLabel} para {$user->roleLabel()}."
+            : "Actualizou os dados do utilizador {$user->name}.";
+
+        $properties = ['password_changed' => $passwordChanged];
+        if ($roleChanged) {
+            $properties['old_role'] = $previousRole;
+            $properties['new_role'] = $nextRole;
+        }
+
+        $this->activityLogger->log(
+            action: $action,
+            module: ActivityLog::MODULE_USERS,
+            description: $description,
+            subject: $user,
+            subjectLabel: $user->name,
+            properties: $properties,
+        );
 
         return redirect()
             ->route('user.index')
@@ -147,7 +187,23 @@ class UserController extends Controller
                 ->with('error', 'O sistema deve manter pelo menos um Administrador activo.');
         }
 
+        $deletedSnapshot = [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => $user->role,
+        ];
+
         $user->delete();
+
+        $this->activityLogger->log(
+            action: 'user.deleted',
+            module: ActivityLog::MODULE_USERS,
+            description: "Eliminou o utilizador {$deletedSnapshot['name']} ({$deletedSnapshot['email']}).",
+            subject: $user,
+            subjectLabel: $deletedSnapshot['name'],
+            properties: ['email' => $deletedSnapshot['email'], 'role' => $deletedSnapshot['role']],
+        );
 
         return redirect()
             ->route('user.index')

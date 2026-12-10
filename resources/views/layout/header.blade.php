@@ -121,6 +121,10 @@
                                             <span class="cf-search-item-icon"><i class="fa fa-user-plus"></i></span>
                                             <span><strong>Cadastrar Utilizador</strong><small>Cadastrar acesso ao sistema</small></span>
                                         </a>
+                                        <a href="{{ route('activity-log.index') }}" class="cf-search-result-item" data-keywords="logs auditoria historico actividade utilizadores">
+                                            <span class="cf-search-item-icon"><i class="fa fa-history"></i></span>
+                                            <span><strong>Logs de Utilizador</strong><small>Histórico de actividade e auditoria</small></span>
+                                        </a>
                                     @endif
                                 </div>
                             </div>

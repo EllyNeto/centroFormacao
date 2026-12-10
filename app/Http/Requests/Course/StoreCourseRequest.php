@@ -5,14 +5,22 @@ namespace App\Http\Requests\Course;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Validação da criação de um novo curso (`StoreCourseRequest`).
+ */
 class StoreCourseRequest extends FormRequest
 {
+    /**
+     * Apenas administradores e editores podem criar cursos.
+     */
     public function authorize(): bool
     {
         return $this->user()?->canEdit() ?? false;
     }
 
     /**
+     * Regras de validação dos campos do curso.
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
@@ -48,6 +56,8 @@ class StoreCourseRequest extends FormRequest
     }
 
     /**
+     * Nomes legíveis dos atributos para as mensagens do Laravel.
+     *
      * @return array<string, string>
      */
     public function attributes(): array

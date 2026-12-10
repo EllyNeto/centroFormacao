@@ -15,6 +15,7 @@
 
     var courseAdoptionChartInstance = null;
 
+    // Lê uma variável CSS do tema activo com valor de recurso caso não exista.
     function readCssVar(name, fallback) {
         try {
             var val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -24,6 +25,7 @@
         }
     }
 
+    // Resolve a paleta de cores do gráfico de acordo com o tema claro ou escuro.
     function getThemeColors() {
         var isDark = document.body.getAttribute('data-theme-version') === 'dark';
         return {
@@ -36,6 +38,7 @@
         };
     }
 
+    // Define a largura percentual das barras de progresso a partir de `data-progress` (evita CSS inline).
     function initDynamicProgressBars() {
         var bars = document.querySelectorAll('.progress-bar[data-progress]');
         bars.forEach(function (bar) {
@@ -45,6 +48,7 @@
         });
     }
 
+    // Constrói ou recria o gráfico comparativo de adesão por curso com Chart.js.
     function initCourseAdoptionChart() {
         var dataEl = document.getElementById('courseAdoptionChartData');
         var canvas = document.getElementById('courseAdoptionBarChart');

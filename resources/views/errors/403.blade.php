@@ -1,3 +1,4 @@
+{{-- Página de Erro HTTP 403 — Acesso Restrito por Perfil RBAC --}}
 @extends('errors.layout')
 
 @section('code', '403')

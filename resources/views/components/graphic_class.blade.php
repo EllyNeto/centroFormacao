@@ -67,7 +67,7 @@
             <div class="card-header border-0 pb-0 d-flex justify-content-between align-items-center">
                 <div>
                     <h5 class="card-title fw-bold mb-1">Distribuição das Turmas por Turno</h5>
-                    <small class="text-muted">Proporção de turmas entre Manhã, Tarde, Pós-Laboral</small>
+                    <small class="text-muted">Proporção de turmas entre Manhã, Tarde, Noite</small>
                 </div>
                 <span class="badge badge-primary light">Turnos</span>
             </div>

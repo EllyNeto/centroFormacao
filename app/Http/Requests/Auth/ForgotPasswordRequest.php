@@ -9,12 +9,17 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class ForgotPasswordRequest extends FormRequest
 {
+    /**
+     * Qualquer visitante pode solicitar a recuperação da palavra-passe.
+     */
     public function authorize(): bool
     {
         return true;
     }
 
     /**
+     * Regras de validação do pedido de recuperação.
+     *
      * @return array<string, list<string>>
      */
     public function rules(): array
@@ -25,6 +30,8 @@ class ForgotPasswordRequest extends FormRequest
     }
 
     /**
+     * Mensagens de validação em Português.
+     *
      * @return array<string, string>
      */
     public function messages(): array

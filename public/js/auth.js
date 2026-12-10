@@ -8,6 +8,7 @@
 (function () {
     'use strict';
 
+    // Liga os botões de mostrar/ocultar palavra-passe nos campos protegidos.
     function initPasswordToggles() {
         document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
             var icon = btn.querySelector('i');
@@ -32,6 +33,7 @@
         });
     }
 
+    // Mostra spinner no botão ao submeter e restaura-o ao regressar pelo histórico (bfcache).
     function initAuthSubmitFeedback() {
         var form = document.querySelector('form[data-auth-form="1"]');
         if (!form) {

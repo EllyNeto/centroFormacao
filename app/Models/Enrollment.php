@@ -177,19 +177,7 @@ class Enrollment extends Model
      */
     public function confirmedTuitionPaymentsCents(): int
     {
-        $payments = $this->relationLoaded('payments')
-            ? $this->payments->where('status', Payment::STATUS_CONFIRMED)
-            : $this->payments()->where('status', Payment::STATUS_CONFIRMED)->get(['amount', 'payment_type']);
-
-        $totalCents = 0;
-        foreach ($payments as $payment) {
-            $type = $payment->payment_type ?: Payment::TYPE_TUITION;
-            if ($type === Payment::TYPE_TUITION) {
-                $totalCents += self::toCents($payment->amount);
-            }
-        }
-
-        return $totalCents;
+        return $this->sumConfirmedPaymentsCents(tuitionOnly: true);
     }
 
     /**
@@ -197,14 +185,22 @@ class Enrollment extends Model
      */
     public function confirmedExtraPaymentsCents(): int
     {
+        return $this->sumConfirmedPaymentsCents(tuitionOnly: false);
+    }
+
+    /**
+     * Soma em cêntimos os pagamentos confirmados filtrando por propina (`true`) ou taxas extras (`false`).
+     */
+    private function sumConfirmedPaymentsCents(bool $tuitionOnly): int
+    {
         $payments = $this->relationLoaded('payments')
             ? $this->payments->where('status', Payment::STATUS_CONFIRMED)
             : $this->payments()->where('status', Payment::STATUS_CONFIRMED)->get(['amount', 'payment_type']);
 
         $totalCents = 0;
         foreach ($payments as $payment) {
-            $type = $payment->payment_type ?: Payment::TYPE_TUITION;
-            if ($type !== Payment::TYPE_TUITION) {
+            $isTuition = ($payment->payment_type ?: Payment::TYPE_TUITION) === Payment::TYPE_TUITION;
+            if ($isTuition === $tuitionOnly) {
                 $totalCents += self::toCents($payment->amount);
             }
         }
@@ -366,21 +362,33 @@ class Enrollment extends Model
         };
     }
 
+    /**
+     * Indica se a inscrição se encontra no estado `Pago`.
+     */
     public function isPaid(): bool
     {
         return $this->status === 'Pago';
     }
 
+    /**
+     * Indica se o candidato já possui matrícula confirmada (`Matriculado`).
+     */
     public function isEnrolled(): bool
     {
         return $this->status === 'Matriculado';
     }
 
+    /**
+     * Indica se a inscrição está em `Lista de Espera`.
+     */
     public function isWaitlist(): bool
     {
         return $this->status === 'Lista de Espera';
     }
 
+    /**
+     * Indica se a inscrição foi cancelada.
+     */
     public function isCanceled(): bool
     {
         return $this->status === 'Cancelado';

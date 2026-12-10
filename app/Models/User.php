@@ -6,9 +6,16 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
+/**
+ * Modelo de Utilizador (`User`).
+ *
+ * Representa as contas internas autenticadas no sistema e os respectivos
+ * níveis de acesso RBAC (`Administrador`, `Editor` e `Visualizador`).
+ */
 #[Fillable(['name', 'email', 'password', 'role'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -102,5 +109,13 @@ class User extends Authenticatable
             self::ROLE_EDITOR => 'badge-info',
             default => 'badge-secondary',
         };
+    }
+
+    /**
+     * Registos de actividade executados por este utilizador.
+     */
+    public function activityLogs(): HasMany
+    {
+        return $this->hasMany(ActivityLog::class);
     }
 }
