@@ -1,3 +1,4 @@
+{{-- Vista: Formulário de Edição de Turma (admin/room/edit/index.blade.php) --}}
 @extends('layout.main')
 
 @section('title', 'Editar Turma')

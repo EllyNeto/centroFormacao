@@ -18,14 +18,17 @@ class Classroom extends Model
     /** @use HasFactory<ClassroomFactory> */
     use HasFactory, SoftDeletes;
 
+    /** Tabela associada ao modelo na base de dados. */
     protected $table = 'classrooms';
 
+    /** Campos permitidos para atribuição em massa. */
     protected $fillable = [
         'number_of_classroom',
         'capacity',
         'description',
     ];
 
+    /** Conversões automáticas de tipos para atributos da sala. */
     protected $casts = [
         'number_of_classroom' => 'integer',
         'capacity' => 'integer',

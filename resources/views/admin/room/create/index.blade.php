@@ -1,3 +1,4 @@
+{{-- Vista: Formulário de Registo de Nova Turma (admin/room/create/index.blade.php) --}}
 @extends('layout.main')
 
 @section('title', 'Cadastrar Nova Turma')

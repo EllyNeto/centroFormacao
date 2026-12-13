@@ -11,6 +11,7 @@
         <div class="row">
             <div class="col-xl-12">
                 <div class="card">
+                    {{-- Cabeçalho com número da factura, formando e botão de retorno --}}
                     <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center border-bottom gap-2">
                         <div>
                             <h4 class="card-title mb-0">{{ $payment->invoice_number }}</h4>
@@ -32,6 +33,7 @@
                             {{-- Alerta centralizado do Laravel para erros de validação dos campos --}}
                             <x-alerts type="error" :errors="$errors" />
 
+                            {{-- Campos editáveis do lançamento financeiro pendente --}}
                             <div class="row g-3">
                                 <div class="col-md-6">
                                     <label for="payment_type" class="form-label text-primary font-w600">Tipo de Pagamento <span class="text-danger">*</span></label>
@@ -117,6 +119,7 @@
                             </div>
                         </div>
 
+                        {{-- Rodapé com acções de cancelamento e gravação --}}
                         <div class="card-footer d-flex justify-content-end gap-2 border-top">
                             <a href="{{ route('payment.show', $payment->id) }}" class="btn btn-outline-secondary">Cancelar</a>
                             <button type="submit" id="btnSubmitEditPayment" class="btn btn-primary">

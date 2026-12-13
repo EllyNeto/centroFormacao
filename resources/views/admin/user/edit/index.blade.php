@@ -12,6 +12,7 @@
         <div class="row">
             <div class="col-xl-12">
                 <div class="card">
+                    {{-- Cabeçalho do cartão com nome do utilizador em edição e botão de regresso --}}
                     <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center border-bottom gap-2">
                         <h4 class="card-title mb-0">Editar: {{ $user->name }}</h4>
                         <a href="{{ route('user.index') }}" class="btn btn-outline-secondary btn-sm">
@@ -28,6 +29,7 @@
                             {{-- Alerta centralizado do Laravel para erros de validação dos campos --}}
                             <x-alerts type="error" :errors="$errors" />
 
+                            {{-- Campos editáveis de identificação, perfil e alteração opcional de palavra-passe --}}
                             <div class="row g-3">
                                 <div class="col-md-6">
                                     <label for="name" class="form-label text-primary font-w600">Nome Completo <span class="text-danger">*</span></label>
@@ -78,6 +80,7 @@
                             </div>
                         </div>
 
+                        {{-- Rodapé do cartão com botão de guardar alterações --}}
                         <div class="card-footer d-flex justify-content-end gap-2 border-top">
                             <button type="submit" class="btn btn-primary">
                                 <i class="fa fa-save me-1"></i> Guardar Alterações

@@ -1,3 +1,4 @@
+{{-- Detecção condicional de pacotes CSS/JS necessários para a rota actual e versionamento de assets --}}
 @php
     /**
      * Gera um marcador de versão estável baseado na data de modificação real do ficheiro (filemtime),
@@ -15,23 +16,18 @@
     $needsSelect2 = request()->routeIs(
         'enrollment.create',
         'enrollment.edit',
-        'registration.create',
-        'registration.edit',
         'payment.create',
         'payment.edit',
         'room.create',
         'room.edit'
     );
-    $needsPaymentCss = request()->routeIs('dashboard.*', 'payment.*', 'registration.*', 'room.*', 'report.*', 'user.*');
+    $needsPaymentCss = request()->routeIs('dashboard.*', 'payment.*', 'registration.*', 'student.*', 'room.*', 'report.*', 'user.*');
     $needsReportChartsJs = request()->routeIs('dashboard.*', 'report.*', 'room.show');
 @endphp
 <!DOCTYPE html>
 <html lang="pt-AO">
 <head>
-<!--
-    Academia — Sistema de Gestão do Centro de Formação
-    Layout Principal SaaS - Identidade visual Academia, cache eficaz e animações fluidas
--->
+{{-- Layout Principal SaaS do Centro de Formação (layout/main.blade.php) --}}
 	<meta charset="utf-8">
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
 	<meta name="author" content="Equipa de Desenvolvimento - Centro de Formação">
@@ -84,6 +80,9 @@
 	@if (request()->routeIs('enrollment.*'))
 		<link href="{{ $assetUrl('css/enrollment-form.css') }}" rel="stylesheet">
 	@endif
+	@if (request()->routeIs('registration.create', 'registration.edit'))
+		<link href="{{ $assetUrl('css/registration-form.css') }}" rel="stylesheet">
+	@endif
 	@if ($needsPaymentCss)
 		<link href="{{ $assetUrl('css/payment-form.css') }}" rel="stylesheet">
 	@endif
@@ -103,9 +102,7 @@
 	{{-- Barra de Progresso Superior para Navegação Fluida entre Ecrãs --}}
 	<div id="cfPageProgress" class="cf-page-progress" aria-hidden="true"></div>
 
-    <!--**********************************
-        Main wrapper start
-    ***********************************-->
+    {{-- Invólucro principal: cabeçalho, menu lateral, conteúdo da vista e rodapé --}}
     <div id="main-wrapper" class="show @yield('wrapper_class', '')">
 		<div class="wallet-bar-close"></div>
 		@include('layout.header')
@@ -135,7 +132,7 @@
 				</span>
 				<span class="cf-bottom-nav-label">Cursos</span>
 			</a>
-			<a href="{{ route('registration.index') }}" class="cf-bottom-nav-item {{ request()->routeIs('registration.*', 'enrollment.*') ? 'is-active' : '' }}">
+			<a href="{{ route('registration.index') }}" class="cf-bottom-nav-item {{ request()->routeIs('registration.*', 'enrollment.*', 'student.*') ? 'is-active' : '' }}">
 				<span class="cf-bottom-nav-icon">
 					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 						<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
@@ -156,13 +153,8 @@
 			</a>
 		</nav>
 	</div>
-    <!--**********************************
-        Main wrapper end
-    ***********************************-->
 
-    <!--**********************************
-        Scripts (carregados sob demanda com cache por filemtime)
-    ***********************************-->
+    {{-- Scripts base, bibliotecas carregadas sob demanda e módulos específicos de página --}}
 	<script src="{{ asset('vendor/global/global.min.js') }}"></script>
 	<script src="{{ asset('vendor/sweetalert2/dist/sweetalert2.min.js') }}"></script>
 

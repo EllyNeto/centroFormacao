@@ -78,6 +78,7 @@
                     </div>
 
                     <div class="card-body p-4">
+                        {{-- Alertas de feedback de criação, confirmação, edição ou eliminação --}}
                         @if (session('success'))
                             <div class="alert alert-success alert-dismissible fade show mb-4">
                                 <i class="fa fa-check-circle me-2"></i>{{ session('success') }}
@@ -272,6 +273,7 @@
                             </table>
                         </div>
 
+                        {{-- Paginação dos pagamentos preservando filtros activos --}}
                         @if ($payments instanceof \Illuminate\Pagination\LengthAwarePaginator && $payments->hasPages())
                             <div class="card-footer bg-white border-top">
                                 {{ $payments->links() }}

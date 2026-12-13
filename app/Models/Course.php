@@ -20,8 +20,10 @@ class Course extends Model
     /** @use HasFactory<CourseFactory> */
     use HasFactory, SoftDeletes;
 
+    /** Tabela associada ao modelo na base de dados. */
     protected $table = 'courses';
 
+    /** Campos permitidos para atribuição em massa. */
     protected $fillable = [
         'name',
         'description',
@@ -30,6 +32,7 @@ class Course extends Model
         'value',
     ];
 
+    /** Conversões automáticas de tipos para atributos do modelo. */
     protected $casts = [
         'status' => 'boolean',
         'value' => 'decimal:2',

@@ -1,7 +1,6 @@
-<!--**********************************
-            Nav header start
-        ***********************************-->
+{{-- Cabeçalho de marca e barra superior do painel (layout/header.blade.php) --}}
         <div class="nav-header">
+            {{-- Logótipo e ligação para o painel principal --}}
             <a href="{{ route('dashboard.index') }}" class="brand-logo" aria-label="Página Inicial Academia">
                 <div class="cf-brand-mark">
                     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -15,6 +14,7 @@
                 </div>
             </a>
 
+            {{-- Botão para expandir/recolher o menu lateral em desktop e mobile --}}
             <div class="nav-control">
                 <div class="hamburger" role="button" tabindex="0" aria-label="Alternar menu lateral">
                     <span class="line"></span><span class="line"></span><span class="line"></span>
@@ -29,13 +29,8 @@
                 </div>
             </div>
         </div>
-        <!--**********************************
-            Nav header end
-        ***********************************-->
 
-        <!--**********************************
-            Header top bar start
-        ***********************************-->
+        {{-- Barra superior fixa com pesquisa rápida, notificações, tema e sessão do utilizador --}}
         <div class="header">
             <div class="header-content">
                 <nav class="navbar navbar-expand">
@@ -86,6 +81,10 @@
                                         <span class="cf-search-item-icon"><i class="fa fa-id-card"></i></span>
                                         <span><strong>Matrículas</strong><small>Confirmação e números de estudante</small></span>
                                     </a>
+                                    <a href="{{ route('student.index') }}" class="cf-search-result-item" data-keywords="formandos alunos estudantes matriculados confirmados">
+                                        <span class="cf-search-item-icon"><i class="fa fa-user-check"></i></span>
+                                        <span><strong>Formandos</strong><small>Formandos com matrícula confirmada</small></span>
+                                    </a>
                                     <a href="{{ route('room.index') }}" class="cf-search-result-item" data-keywords="turmas listas nominais horarios vagas">
                                         <span class="cf-search-item-icon"><i class="fa fa-users"></i></span>
                                         <span><strong>Turmas &amp; Listas Nominais</strong><small>Listas nominais, CSV e lotação</small></span>
@@ -131,7 +130,7 @@
                         </div>
 
                         <ul class="navbar-nav header-right align-items-center">
-                            {{-- Atalho de Pagamentos Pendentes (Sino de Alertas da Referência) --}}
+                            {{-- Atalho de Pagamentos Pendentes (Sino de Alertas da Referência) 
                             <li class="nav-item dropdown notification_dropdown">
                                 <a class="nav-link cf-header-bell-btn" href="{{ route('payment.index', ['status' => 'Pendente']) }}" title="Ver pagamentos pendentes" aria-label="Ver pagamentos pendentes">
                                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -140,7 +139,7 @@
                                     </svg>
                                     <span class="cf-bell-dot" aria-hidden="true"></span>
                                 </a>
-                            </li>
+                            </li>--}}
 
                             {{-- Alternador de Modo Claro / Escuro --}}
                             <li class="nav-item dropdown notification_dropdown">
@@ -163,14 +162,14 @@
                                 </a>
                             </li>
 
-                            {{-- Botão de Ecrã Inteiro --}}
+                            {{-- Botão de Ecrã Inteiro 
                             <li class="nav-item dropdown notification_dropdown d-none d-md-flex">
                                 <a class="nav-link dz-fullscreen" href="javascript:void(0);" role="button" aria-label="Alternar ecrã inteiro" title="Ecrã Inteiro">
                                     <svg id="icon-full" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
                                     </svg>
                                 </a>
-                            </li>
+                            </li>--}}
 
                             {{-- Identificação do Utilizador --}}
                             <li class="nav-item ps-1 d-flex align-items-center gap-2">
@@ -203,6 +202,4 @@
                 </nav>
             </div>
         </div>
-        <!--**********************************
-            Header top bar end
-        ***********************************-->
+        {{-- Fim da barra superior --}}

@@ -1,3 +1,4 @@
+{{-- Vista: Listagem de Formadores (admin/teacher/list/index.blade.php) --}}
 @extends('layout.main')
 
 @section('title', 'Listar Formadores')

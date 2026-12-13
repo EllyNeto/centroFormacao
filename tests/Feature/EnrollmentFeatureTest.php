@@ -65,6 +65,76 @@ class EnrollmentFeatureTest extends TestCase
         $response->assertViewHas('enrollments');
     }
 
+    public function test_can_filter_enrollments_by_search_course_status_and_shift(): void
+    {
+        $courseA = $this->createCourse();
+        $courseB = Course::create([
+            'name' => 'Contabilidade',
+            'description' => 'Curso de contabilidade',
+            'duration' => 30,
+            'status' => true,
+            'value' => 15000.00,
+        ]);
+
+        $matching = Enrollment::create([
+            'name' => 'Maria Filtro',
+            'email' => 'maria.filtro@example.com',
+            'phone' => '923000111',
+            'number_of_identify' => '001111111LA045',
+            'shift' => 'Tarde',
+            'status' => 'Pago',
+            'date' => now(),
+            'course_id' => $courseA->id,
+        ]);
+
+        Enrollment::create([
+            'name' => 'João Outro',
+            'email' => 'joao.outro@example.com',
+            'phone' => '923000222',
+            'number_of_identify' => '002222222LA045',
+            'shift' => 'Manhã',
+            'status' => 'Pendente',
+            'date' => now(),
+            'course_id' => $courseB->id,
+        ]);
+
+        // Filtro por pesquisa textual (nome do candidato)
+        $response = $this->get(route('enrollment.index', ['search' => 'Maria']));
+        $response->assertStatus(200);
+        $response->assertViewHas('enrollments');
+        $this->assertTrue($response->viewData('enrollments')->contains($matching));
+        $this->assertFalse($response->viewData('enrollments')->contains(fn (Enrollment $enrollment) => $enrollment->name === 'João Outro'));
+
+        // Filtro por curso
+        $response = $this->get(route('enrollment.index', ['course_id' => $courseB->id]));
+        $response->assertStatus(200);
+        $this->assertFalse($response->viewData('enrollments')->contains($matching));
+        $this->assertTrue($response->viewData('enrollments')->contains(fn (Enrollment $enrollment) => $enrollment->name === 'João Outro'));
+
+        // Filtro por estado
+        $response = $this->get(route('enrollment.index', ['status' => 'Pago']));
+        $response->assertStatus(200);
+        $this->assertTrue($response->viewData('enrollments')->contains($matching));
+
+        // Filtro por turno
+        $response = $this->get(route('enrollment.index', ['shift' => 'Tarde']));
+        $response->assertStatus(200);
+        $this->assertTrue($response->viewData('enrollments')->contains($matching));
+
+        // Filtro por intervalo de datas de criação
+        $response = $this->get(route('enrollment.index', [
+            'date_from' => now()->subDay()->toDateString(),
+            'date_to' => now()->addDay()->toDateString(),
+        ]));
+        $response->assertStatus(200);
+        $this->assertTrue($response->viewData('enrollments')->contains($matching));
+
+        // Estado desconhecido é ignorado e devolve a lista completa
+        $response = $this->get(route('enrollment.index', ['status' => 'Inexistente']));
+        $response->assertStatus(200);
+        $this->assertCount(2, $response->viewData('enrollments'));
+    }
+
     public function test_can_display_create_enrollment_page(): void
     {
         $this->createCourse();

@@ -46,6 +46,7 @@ class DashboardController extends Controller
         $totalEnrollments = Enrollment::count();
         $pendingEnrollments = Enrollment::where('status', 'Pendente')->count();
 
+        // Calcula indicadores de género entre candidatos inscritos
         $maleEnrollments = Enrollment::where('gender', 'Masculino')->count();
         $femaleEnrollments = Enrollment::where('gender', 'Feminino')->count();
         $unspecifiedGenderEnrollments = max(0, $totalEnrollments - $maleEnrollments - $femaleEnrollments);
@@ -62,6 +63,7 @@ class DashboardController extends Controller
             'female_percentage' => $femalePercent,
         ];
 
+        // Consolida contagens de matrículas e taxa de conversão inscrição -> matrícula confirmada
         $totalRegistrations = Registration::count();
         $activeRegistrations = Registration::where('status', Registration::STATUS_ACTIVE)->count();
         $confirmedRegistrationsCount = Registration::whereIn('status', [
@@ -186,6 +188,7 @@ class DashboardController extends Controller
     {
         $items = collect();
 
+        // Adiciona primeiro até 4 matrículas recentes com ligação directa à ficha da matrícula
         foreach ($recentRegistrations->take(4) as $registration) {
             $name = $registration->enrollment->name ?? 'Formando';
             $items->push([
@@ -199,6 +202,7 @@ class DashboardController extends Controller
             ]);
         }
 
+        // Completa o feed com inscrições recentes caso existam menos de 4 matrículas
         if ($items->count() < 4) {
             $usedEnrollmentIds = $recentRegistrations->pluck('enrollment_id')->filter()->all();
             $extraEnrollments = Enrollment::with('course')
@@ -220,6 +224,7 @@ class DashboardController extends Controller
             }
         }
 
+        // Ordena cronologicamente do evento mais recente para o mais antigo (máximo 4 itens)
         return $items
             ->sortByDesc(fn (array $item) => $item['timestamp']?->timestamp ?? 0)
             ->take(4)
@@ -231,6 +236,7 @@ class DashboardController extends Controller
      */
     private function extractInitials(string $fullName): string
     {
+        // Divide o nome completo por espaços em branco ignorando segmentos vazios
         $parts = preg_split('/\s+/', trim($fullName)) ?: [];
         $parts = array_values(array_filter($parts));
 
@@ -238,6 +244,7 @@ class DashboardController extends Controller
             return 'CF';
         }
 
+        // Para nomes simples usa as duas primeiras letras; para nomes compostos usa primeira e última inicial
         if (count($parts) === 1) {
             return mb_strtoupper(mb_substr($parts[0], 0, 2));
         }
@@ -254,6 +261,7 @@ class DashboardController extends Controller
     {
         $palette = ['#1D4ED8', '#0EA5E9', '#16A34A', '#F59E0B'];
 
+        // Obtém os 4 cursos com maior número de inscrições
         $courses = Course::withCount('enrollments')
             ->orderByDesc('enrollments_count')
             ->orderBy('name')
@@ -266,6 +274,7 @@ class DashboardController extends Controller
             return [];
         }
 
+        // Calcula a percentagem e atribui uma cor fixa da paleta a cada curso
         $result = [];
         foreach ($courses->values() as $index => $course) {
             $count = (int) $course->enrollments_count;
@@ -318,6 +327,7 @@ class DashboardController extends Controller
             12 => 'Dez',
         ];
 
+        // Define a janela temporal dos últimos 6 meses e agrupa os registos por mês (AAAA-MM)
         $startOfRange = Carbon::now()->startOfMonth()->subMonths(5);
 
         $enrollmentsByMonth = Enrollment::where('created_at', '>=', $startOfRange)
@@ -333,6 +343,7 @@ class DashboardController extends Controller
             ->get(['payment_date', 'amount'])
             ->groupBy(fn (Payment $payment): string => $payment->payment_date->format('Y-m'));
 
+        // Monta as séries alinhadas mês a mês para os gráficos de barras/linhas
         $monthsLabels = [];
         $monthlyEnrollments = [];
         $monthlyStudents = [];

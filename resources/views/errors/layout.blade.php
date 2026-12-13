@@ -3,6 +3,7 @@
     Descrição: Apresenta mensagens de erro amigáveis com suporte a tema claro/escuro
                e navegação segura de retorno conforme o estado de autenticação.
 --}}
+{{-- Resolução de versionamento de assets e estado de autenticação para redireccionamento seguro --}}
 @php
     $assetUrl = static function (string $relativePath): string {
         $fullPath = public_path($relativePath);
@@ -31,6 +32,7 @@
 <!DOCTYPE html>
 <html lang="pt-AO">
 <head>
+    {{-- Metadados, tipografia, folha de estilo e scripts de tema/erro --}}
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -48,6 +50,7 @@
 </head>
 <body data-theme-version="{{ $_COOKIE['version'] ?? 'light' }}">
     <div class="cf-error-page cf-error-tone-@yield('tone', 'primary')">
+        {{-- Barra superior com logótipo e alternador de modo claro/escuro --}}
         <header class="cf-error-topbar">
             <a href="{{ $homeUrl }}" class="cf-error-brand" aria-label="Academia">
                 <span class="cf-error-brand-mark">
@@ -77,8 +80,10 @@
             </button>
         </header>
 
+        {{-- Cartão central com ícone, código HTTP, descrição e acções de retorno --}}
         <main class="cf-error-main">
             <section class="cf-error-card" aria-labelledby="error-title">
+                {{-- Ícone ilustrativo do estado de erro --}}
                 <div class="cf-error-visual" aria-hidden="true">
                     <span class="cf-error-halo"></span>
                     <span class="cf-error-icon-box">
@@ -86,20 +91,24 @@
                     </span>
                 </div>
 
+                {{-- Distintivo com o código numérico HTTP --}}
                 <div class="cf-error-code-pill">
                     <span class="cf-error-code-dot" aria-hidden="true"></span>
                     <span>Erro @yield('code')</span>
                 </div>
 
+                {{-- Título e mensagem explicativa --}}
                 <h1 id="error-title" class="cf-error-title">@yield('title')</h1>
                 <p class="cf-error-description">@yield('message')</p>
 
+                {{-- Metadados opcionais (ex.: perfil actual no erro 403) --}}
                 @hasSection('meta')
                     <div class="cf-error-meta">
                         @yield('meta')
                     </div>
                 @endif
 
+                {{-- Botões de acção personalizados ou botões padrão de retorno --}}
                 <div class="cf-error-actions">
                     @hasSection('actions')
                         @yield('actions')
@@ -123,6 +132,7 @@
             </section>
         </main>
 
+        {{-- Rodapé institucional da página de erro --}}
         <footer class="cf-error-footer">
             Academia &bull; Sistema de Gestão Académica
         </footer>

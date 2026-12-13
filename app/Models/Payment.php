@@ -94,13 +94,16 @@ class Payment extends Model
     /** Aviso institucional obrigatório até certificação fiscal AGT. */
     public const INTERNAL_DOCUMENT_DISCLAIMER = 'Documento interno de gestão. Não substitui documento fiscal certificado.';
 
+    /** Tabela associada ao modelo na base de dados. */
     protected $table = 'payments';
 
+    /** Valores por omissão aplicados a novos registos em memória. */
     protected $attributes = [
         'payment_type' => self::TYPE_TUITION,
         'receipt_print_count' => 0,
     ];
 
+    /** Campos permitidos para atribuição em massa. */
     protected $fillable = [
         'invoice_number',
         'receipt_number',
@@ -122,6 +125,7 @@ class Payment extends Model
         'receipt_print_count',
     ];
 
+    /** Conversões automáticas de tipos para montantes, contadores e datas. */
     protected $casts = [
         'amount' => 'decimal:2',
         'payment_date' => 'date',
@@ -322,12 +326,14 @@ class Payment extends Model
         $targetYear = $year ?? (int) now()->format('Y');
         $prefix = $code.'-'.$targetYear.'-';
 
+        // Obtém o maior número já emitido no ano (incluindo registos apagados logicamente) com bloqueio de linha
         $latest = static::withTrashed()
             ->where($column, 'like', $prefix.'%')
             ->orderByDesc($column)
             ->lockForUpdate()
             ->value($column);
 
+        // Calcula o próximo número inteiro da sequência a partir do sufixo actual
         $nextSequence = 1;
         if (is_string($latest)) {
             $suffix = substr($latest, strlen($prefix));
@@ -336,6 +342,7 @@ class Payment extends Model
             }
         }
 
+        // Garante unicidade caso existam lacunas ou concorrência na numeração
         do {
             $candidate = $prefix.str_pad((string) $nextSequence, 4, '0', STR_PAD_LEFT);
             $nextSequence++;
@@ -351,6 +358,7 @@ class Payment extends Model
     {
         $datePrefix = 'REC-'.now()->format('Ymd').'-';
 
+        // Gera sufixos aleatórios de 4 dígitos até encontrar uma referência livre
         do {
             $candidate = $datePrefix.random_int(1000, 9999);
         } while (static::withTrashed()->where('reference', $candidate)->lockForUpdate()->exists());

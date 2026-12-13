@@ -15,6 +15,7 @@
     <script src="{{ asset('js/print-students.js') }}?v={{ filemtime(public_path('js/print-students.js')) }}" defer></script>
 </head>
 <body>
+    {{-- Normaliza filtro activo e contagens para exibição na folha A4 --}}
     @php
         $currentFilter = $filter ?? 'confirmados';
         $listRegistrations = $filteredRegistrations ?? ($room->relationLoaded('registrations') ? $room->registrations : collect());
@@ -52,6 +53,7 @@
 
     {{-- Folha de Impressão Oficial --}}
     <div class="sheet">
+        {{-- Cabeçalho institucional da pauta nominal --}}
         <div class="doc-header">
             <h2>Centro de Formação Profissional</h2>
             <h1>Lista Nominal de Formandos</h1>
@@ -61,6 +63,7 @@
             </p>
         </div>
 
+        {{-- Grelha com dados da turma, formador, sala, horário e lotação --}}
         <div class="info-grid">
             <div class="info-item">
                 <span class="info-label">Turma:</span>
@@ -106,6 +109,7 @@
             </div>
         </div>
 
+        {{-- Tabela nominal dos formandos com espaço para assinatura de presença --}}
         <div class="doc-table-wrap">
             <table class="students-table">
                 <thead>
@@ -158,6 +162,7 @@
             </table>
         </div>
 
+        {{-- Secção de assinaturas do formador e coordenação pedagógica --}}
         <div class="signature-section">
             <div class="signature-box">
                 <div class="signature-line"></div>
@@ -171,6 +176,7 @@
             </div>
         </div>
 
+        {{-- Rodapé com data/hora de emissão da pauta --}}
         <div class="doc-footer">
             <span>Emitido em: {{ date('d/m/Y \à\s H:i') }}</span>
             <span>Sistema Integrado de Gestão do Centro de Formação</span>

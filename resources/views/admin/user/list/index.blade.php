@@ -57,6 +57,7 @@
             </div>
         </div>
 
+        {{-- Mensagens de feedback das operações de criação, edição e eliminação --}}
         @if (session('success'))
             <div class="alert alert-success alert-dismissible fade show mb-4">
                 <i class="fa fa-check-circle me-2"></i>{{ session('success') }}
@@ -86,6 +87,7 @@
             </div>
 
             <div class="card-body p-4">
+                {{-- Tabela responsiva com os utilizadores, perfis RBAC e menu de acções --}}
                 <div class="table-responsive">
                     <table class="table table-hover style-1 custom-table cf-mobile-cards mb-0">
                         <thead>
@@ -155,6 +157,7 @@
                     </table>
                 </div>
 
+                {{-- Links de paginação quando houver múltiplas páginas --}}
                 @if ($users instanceof \Illuminate\Pagination\LengthAwarePaginator && $users->hasPages())
                     <div class="card-footer bg-white border-top">
                         {{ $users->links() }}

@@ -1,3 +1,4 @@
+{{-- Vista: Formulário de Registo de Formador (admin/teacher/create/index.blade.php) --}}
 @extends('layout.main')
 
 @section('title', 'Cadastrar Formador')

@@ -3,6 +3,7 @@
     Descrição: Estrutura minimalista dos ecrãs públicos de Login, Recuperação e
                Redefinição de Palavra-passe com versionamento de assets (cache-busting).
 --}}
+{{-- Função auxiliar para versionamento automático de assets locais por filemtime --}}
 @php
     $assetUrl = static function (string $relativePath): string {
         $fullPath = public_path($relativePath);
@@ -14,6 +15,7 @@
 <!DOCTYPE html>
 <html lang="pt-AO">
 <head>
+    {{-- Metadados de página, favicon, tipografia, estilos e script de autenticação --}}
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -30,8 +32,10 @@
     <script src="{{ $assetUrl('js/auth.js') }}" defer></script>
 </head>
 <body>
+    {{-- Cenário centralizado para os formulários de autenticação --}}
     <main class="cf-auth-scene">
         <section class="cf-auth-container">
+            {{-- Cabeçalho institucional da marca Academia --}}
             <header class="cf-auth-brand">
                 <span class="cf-auth-emblem" aria-hidden="true">
                     <svg class="cf-auth-emblem-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -45,6 +49,7 @@
                 </div>
             </header>
 
+            {{-- Conteúdo específico da vista filha (login, esqueci senha ou redefinição) --}}
             @yield('content')
         </section>
     </main>

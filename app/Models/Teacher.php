@@ -18,8 +18,10 @@ class Teacher extends Model
     /** @use HasFactory<TeacherFactory> */
     use HasFactory, SoftDeletes;
 
+    /** Tabela associada ao modelo na base de dados. */
     protected $table = 'teachers';
 
+    /** Campos permitidos para atribuição em massa. */
     protected $fillable = [
         'name',
         'number_of_identify',
@@ -30,6 +32,7 @@ class Teacher extends Model
         'image',
     ];
 
+    /** Conversões automáticas de tipos para atributos do formador. */
     protected $casts = [
         'deleted_at' => 'datetime',
     ];

@@ -8,6 +8,7 @@
 @section('content')
 <div class="content-body">
     <div class="container-fluid">
+        {{-- Dados JSON serializados para os gráficos de Chart.js em report-charts.js --}}
         <div id="courseAdoptionChartData" class="d-none" data-chart='@json($chartData)'></div>
 
         {{-- 1. Cabeçalho e Barra de Filtros --}}
@@ -24,6 +25,7 @@
                 </div>
             </div>
 
+            {{-- Formulário de filtros (ano lectivo, curso, turno, género e intervalo de datas) --}}
             <div class="card-body p-4">
                 <form action="{{ route('report.courseAdoption') }}" method="GET" class="row g-3 align-items-end">
                     <div class="col-12 col-sm-6 col-md-4 col-xl-2">
@@ -154,6 +156,7 @@
 
         {{-- 3. Gráficos Analíticos --}}
         <div class="row g-3 mb-4">
+            {{-- Gráfico principal de barras/colunas por curso --}}
             <div class="col-xl-8">
                 <div class="card cf-dashboard-card h-100 mb-0">
                     <div class="card-header">
@@ -167,6 +170,7 @@
                 </div>
             </div>
 
+            {{-- Painel lateral: resumo por turno, género e tendência dos últimos 6 meses --}}
             <div class="col-xl-4">
                 <div class="card cf-dashboard-card h-100 mb-0">
                     <div class="card-header">
@@ -246,6 +250,7 @@
             <div class="card-header px-4 py-3 border-bottom">
                 <h5 class="card-title mb-0">Desempenho por Curso</h5>
             </div>
+            {{-- Formulário de filtros (ano lectivo, curso, turno, género e intervalo de datas) --}}
             <div class="card-body p-4">
                 <div class="table-responsive">
                     <table class="table table-hover style-1 custom-table cf-mobile-cards mb-0">

@@ -1,3 +1,4 @@
+{{-- Vista: Formulário de Edição de Formador (admin/teacher/edit/index.blade.php) --}}
 @extends('layout.main')
 
 @section('title', 'Editar Formador')

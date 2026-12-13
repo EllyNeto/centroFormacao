@@ -1,28 +1,29 @@
+{{--
+    Layout base genérico (layout/app.blade.php)
+    Descrição: Estrutura simples com barra de navegação superior para páginas públicas/padrão.
+--}}
 <!doctype html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
+    {{-- Metadados básicos e token CSRF --}}
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-
-    <!-- CSRF Token -->
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>{{ config('app.name', 'Laravel') }}</title>
 
-    <!-- Scripts -->
+    {{-- Scripts, fontes e folhas de estilo principais --}}
     <script src="{{ asset('js/app.js') }}" defer></script>
-
-    <!-- Fonts -->
     <link rel="dns-prefetch" href="//fonts.gstatic.com">
     <link href="https://fonts.googleapis.com/css?family=Nunito" rel="stylesheet">
-
-    <!-- Styles -->
     <link href="{{ asset('css/app.css') }}" rel="stylesheet">
 </head>
 <body>
     <div id="app">
+        {{-- Barra de navegação superior responsiva --}}
         <nav class="navbar navbar-expand-md navbar-light bg-white shadow-sm">
             <div class="container">
+                {{-- Marca e botão de menu móvel --}}
                 <a class="navbar-brand" href="{{ url('/') }}">
                     {{ config('app.name', 'Laravel') }}
                 </a>
@@ -30,15 +31,15 @@
                     <span class="navbar-toggler-icon"></span>
                 </button>
 
+                {{-- Ligações de navegação e autenticação --}}
                 <div class="collapse navbar-collapse" id="navbarSupportedContent">
-                    <!-- Left Side Of Navbar -->
+                    {{-- Lado esquerdo da barra de navegação --}}
                     <ul class="navbar-nav mr-auto">
 
                     </ul>
 
-                    <!-- Right Side Of Navbar -->
+                    {{-- Lado direito: links de autenticação ou menu do utilizador autenticado --}}
                     <ul class="navbar-nav ml-auto">
-                        <!-- Authentication Links -->
                         @guest
                             <li class="nav-item">
                                 <a class="nav-link" href="{{ route('login') }}">Entrar</a>
@@ -72,6 +73,7 @@
             </div>
         </nav>
 
+        {{-- Área principal de conteúdo da página --}}
         <main class="py-4">
             @yield('content')
         </main>

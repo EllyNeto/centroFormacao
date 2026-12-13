@@ -16,6 +16,7 @@
     <script src="{{ asset('js/print-students.js') }}?v={{ filemtime(public_path('js/print-students.js')) }}" defer></script>
 </head>
 <body>
+    {{-- Barra de acções não imprimível (voltar, ver factura e imprimir recibo) --}}
     <div class="no-print-bar no-print">
         <a href="{{ route('payment.show', $payment->id) }}" class="btn btn-secondary">
             <i class="fa fa-arrow-left"></i> Voltar ao Pagamento
@@ -30,6 +31,7 @@
         </div>
     </div>
 
+    {{-- Pré-cálculo dos valores da conta corrente da inscrição para exibição no recibo --}}
     @php
         $enrollment = $payment->enrollment;
         $courseFee = $enrollment ? $enrollment->effectiveCourseFee() : 0.0;
@@ -201,6 +203,7 @@
             </div>
         </div>
 
+        {{-- Rodapé institucional com aviso interno e data de emissão --}}
         <div class="doc-footer">
             <span>{{ \App\Models\Payment::INTERNAL_DOCUMENT_DISCLAIMER }}</span>
             <span>{{ $payment->receipt_number }} &bull; Emitido em {{ now()->format('d/m/Y H:i') }}</span>

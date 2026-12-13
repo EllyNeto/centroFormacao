@@ -30,7 +30,7 @@ class StoreRegistrationRequest extends FormRequest
             'enrollment_id' => ['required', 'integer', 'exists:enrollments,id'],
             'room_id' => ['required', 'integer', 'exists:rooms,id'],
             'academic_year' => ['required', 'string', 'max:20', 'regex:/^\d{4}(?:\/\d{4})?$/'],
-            'registration_date' => ['required', 'date'],
+            'registration_date' => ['nullable', 'date'],
             'status' => ['required', Rule::in(Registration::STATUSES)],
             'notes' => ['nullable', 'string', 'max:1000'],
         ];
@@ -50,7 +50,6 @@ class StoreRegistrationRequest extends FormRequest
             'room_id.exists' => 'Cadastre uma turma primeiro.',
             'academic_year.required' => 'Informe o ano lectivo.',
             'academic_year.regex' => 'O ano lectivo deve estar no formato AAAA ou AAAA/AAAA (ex.: 2026 ou 2026/2027).',
-            'registration_date.required' => 'Informe a data da matrícula.',
             'registration_date.date' => 'Informe uma data de matrícula válida.',
             'status.required' => 'Seleccione o estado da matrícula.',
         ];

@@ -1,3 +1,4 @@
+{{-- Vista: Listagem de Turmas e Listas Nominais (admin/room/list/index.blade.php) --}}
 @extends('layout.main')
 
 @section('title', 'Listar Turmas')
@@ -34,6 +35,7 @@
 		<div class="row">
 			<div class="col-xl-12">
 				<div class="card" id="accordion-four">
+					{{-- Cabeçalho do cartão com título e botão para nova turma --}}
 					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
 						<h4 class="card-title mb-0">Turmas</h4>
 						@if (Auth::user()?->canEdit())
@@ -44,6 +46,7 @@
 					</div>
 
 					<div class="card-body p-4">
+						{{-- Alertas de feedback de criação, edição ou eliminação --}}
 						@if (session('success'))
 							<div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
 								<i class="fa fa-check-circle me-2"></i> {{ session('success') }}
@@ -105,6 +108,7 @@
 							</div>
 						</form>
 
+						{{-- Tabela responsiva de turmas com ocupação, impressão e acções --}}
 						<div class="table-responsive">
 							<table class="display table table-hover style-1 custom-table room-table-min-width cf-mobile-cards">
 								<thead>
@@ -225,6 +229,7 @@
 							</table>
 						</div>
 
+						{{-- Paginação preservando os filtros aplicados --}}
 						@if ($rooms instanceof \Illuminate\Pagination\LengthAwarePaginator && $rooms->hasPages())
 							<div class="card-footer bg-white border-top">
 								{{ $rooms->links() }}

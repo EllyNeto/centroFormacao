@@ -4,6 +4,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Migração de remoção da tabela obsoleta `access_requests`.
+ */
 return new class extends Migration
 {
     /**
@@ -15,7 +18,7 @@ return new class extends Migration
     }
 
     /**
-     * Recria a tabela `access_requests` em caso de rollback.
+     * Recria a tabela `access_requests` com a sua estrutura original em caso de rollback.
      */
     public function down(): void
     {

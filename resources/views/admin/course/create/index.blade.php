@@ -12,6 +12,7 @@
         <div class="row">
             <div class="col-xl-12">
                 <div class="card shadow-sm border-0">
+                    {{-- Cabeçalho do cartão com título e ligação para a listagem --}}
                     <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
                         <h4 class="card-title mb-0 text-primary fw-bold">
                             <i class="fa fa-book me-2"></i>Novo Curso
@@ -29,7 +30,9 @@
                             {{-- Alerta centralizado do Laravel para erros de validação dos campos --}}
                             <x-alerts type="error" :errors="$errors" />
 
+                            {{-- Campos de dados gerais e financeiros do curso --}}
                             <div class="row">
+                                {{-- Nome do curso --}}
                                 <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
                                     <label for="name" class="form-label text-primary fw-semibold">
                                         Nome do Curso 
@@ -44,6 +47,7 @@
                                     @enderror
                                 </div>
 
+                                {{-- Carga horária total em horas --}}
                                 <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
                                     <label for="duration" class="form-label text-primary fw-semibold">
                                         Carga Horária
@@ -62,6 +66,7 @@
                                     </div>
                                 </div>
 
+                                {{-- Valor base da propina em Kwanzas --}}
                                 <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
                                     <label for="value" class="form-label text-primary fw-semibold">
                                         Preço do Curs
@@ -80,6 +85,7 @@
                                     </div>
                                 </div>
 
+                                {{-- Estado inicial de activação do curso --}}
                                 <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
                                     <label for="status" class="form-label text-primary fw-semibold">
                                         Estado 
@@ -93,6 +99,7 @@
                                     @enderror
                                 </div>
 
+                                {{-- Observações e conteúdo programático opcional --}}
                                 <div class="col-12 mb-3">
                                     <label for="description" class="form-label text-primary fw-semibold">
                                         Observação
@@ -108,6 +115,7 @@
                             </div>
                         </div>
 
+                        {{-- Rodapé com acção de submissão --}}
                         <div class="card-footer px-4 py-3 bg-light border-top d-flex justify-content-end align-items-center gap-2">
                             <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center">
                                 <i class="fa fa-save me-1"></i> Guardar Curso

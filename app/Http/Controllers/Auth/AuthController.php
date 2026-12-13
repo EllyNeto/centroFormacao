@@ -19,6 +19,9 @@ use Illuminate\View\View;
  */
 class AuthController extends Controller
 {
+    /**
+     * Injeta o serviço de registo de actividades de auditoria.
+     */
     public function __construct(
         private readonly ActivityLogger $activityLogger,
     ) {}
@@ -36,19 +39,23 @@ class AuthController extends Controller
      */
     public function login(LoginRequest $request): RedirectResponse
     {
+        // Normaliza o endereço de email e prepara as credenciais de autenticação
         $credentials = [
             'email' => mb_strtolower(trim((string) $request->validated('email'))),
             'password' => (string) $request->validated('password'),
         ];
 
+        // Tenta autenticar o utilizador; em caso de falha devolve erro mantendo o email preenchido
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()
                 ->withErrors(['email' => 'Email ou palavra-passe incorrectos.'])
                 ->onlyInput('email');
         }
 
+        // Regenera o identificador da sessão para prevenir fixação de sessão
         $request->session()->regenerate();
 
+        // Regista o início de sessão bem-sucedido no histórico de auditoria
         $user = $request->user();
         if ($user !== null) {
             $this->activityLogger->log(
@@ -72,6 +79,7 @@ class AuthController extends Controller
     {
         $user = $request->user();
 
+        // Regista o encerramento da sessão antes de limpar os dados do utilizador autenticado
         if ($user !== null) {
             $this->activityLogger->log(
                 action: 'auth.logout',
@@ -84,6 +92,7 @@ class AuthController extends Controller
             );
         }
 
+        // Termina a autenticação, invalida a sessão actual e renova o token CSRF
         Auth::logout();
 
         $request->session()->invalidate();

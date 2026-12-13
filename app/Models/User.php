@@ -23,6 +23,7 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    /** Constantes oficiais de perfis de acesso RBAC. */
     public const ROLE_ADMIN = 'admin';
 
     public const ROLE_EDITOR = 'editor';
@@ -30,6 +31,8 @@ class User extends Authenticatable
     public const ROLE_VIEWER = 'viewer';
 
     /**
+     * Mapeamento dos perfis RBAC para os seus rótulos legíveis.
+     *
      * @var array<string, string>
      */
     public const ROLES = [

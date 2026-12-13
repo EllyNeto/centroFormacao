@@ -14,10 +14,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class ActivityLog extends Model
 {
+    /** Desactiva a coluna `updated_at`, pois registos de auditoria são imutáveis. */
     public const UPDATED_AT = null;
 
+    /** Tabela associada ao modelo na base de dados. */
     protected $table = 'activity_logs';
 
+    /** Constantes oficiais de identificação dos módulos auditados. */
     public const MODULE_AUTH = 'Autenticação';
 
     public const MODULE_USERS = 'Utilizadores';
@@ -71,6 +74,8 @@ class ActivityLog extends Model
     ];
 
     /**
+     * Campos permitidos para atribuição em massa.
+     *
      * @var list<string>
      */
     protected $fillable = [
@@ -90,6 +95,8 @@ class ActivityLog extends Model
     ];
 
     /**
+     * Conversões automáticas de tipos para metadados JSON e data de criação.
+     *
      * @return array<string, string>
      */
     protected function casts(): array
@@ -151,10 +158,12 @@ class ActivityLog extends Model
      */
     public function actionLabel(): string
     {
+        // Devolve directamente o rótulo caso exista mapeamento exacto da acção completa
         if (isset(self::ACTION_LABELS[$this->action])) {
             return self::ACTION_LABELS[$this->action];
         }
 
+        // Caso contrário, extrai o sufixo após o ponto (ex: "course.created" -> "created")
         $suffix = str_contains($this->action, '.')
             ? substr($this->action, (int) strrpos($this->action, '.') + 1)
             : $this->action;
@@ -167,18 +176,22 @@ class ActivityLog extends Model
      */
     public function actionBadgeClass(): string
     {
+        // Eventos positivos: início de sessão, criação e confirmação
         if ($this->action === 'auth.login' || str_ends_with($this->action, '.created') || str_ends_with($this->action, '.confirmed')) {
             return 'badge-success';
         }
 
+        // Eventos informativos de segurança e alteração de perfil
         if ($this->action === 'auth.password_reset' || $this->action === 'user.role_changed') {
             return 'badge-info';
         }
 
+        // Eventos de modificação/actualização de registos
         if (str_ends_with($this->action, '.updated')) {
             return 'badge-warning';
         }
 
+        // Eventos destrutivos ou de anulação
         if (str_ends_with($this->action, '.deleted') || str_ends_with($this->action, '.annulled')) {
             return 'badge-danger';
         }

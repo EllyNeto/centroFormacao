@@ -1,8 +1,7 @@
-<!--**********************************
-    Sidebar start (Identidade Academia SaaS)
-***********************************-->
+{{-- Barra lateral de navegação principal do sistema (layout/menu.blade.php) --}}
 <div class="dlabnav">
     <div class="dlabnav-scroll d-flex flex-column justify-content-between">
+        {{-- Lista hierárquica de módulos agrupada por área e perfil de acesso --}}
         <ul class="metismenu" id="menu">
             {{-- Dashboard Principal --}}
             <li class="{{ request()->routeIs('dashboard.*') ? 'mm-active' : '' }}">
@@ -113,6 +112,17 @@
                 </a>
             </li>
 
+            <li class="{{ request()->routeIs('student.*') ? 'mm-active' : '' }}">
+                <a href="{{ route('student.index') }}" aria-expanded="false">
+                    <svg class="cf-nav-svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <polyline points="16 11 18 13 22 9"></polyline>
+                    </svg>
+                    <span class="nav-text">Formandos</span>
+                </a>
+            </li>
+
             {{-- Financeiro --}}
             <li class="cf-nav-section-title">Financeiro:</li>
             <li class="{{ request()->routeIs('payment.*') ? 'mm-active' : '' }}">
@@ -153,6 +163,4 @@
         </div>
     </div>
 </div>
-<!--**********************************
-    Sidebar end
-***********************************-->
+{{-- Fim da barra lateral de navegação --}}

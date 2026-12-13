@@ -23,6 +23,9 @@ use Illuminate\View\View;
  */
 class PasswordResetController extends Controller
 {
+    /**
+     * Injeta o serviço de registo de actividades de auditoria.
+     */
     public function __construct(
         private readonly ActivityLogger $activityLogger,
     ) {}
@@ -40,14 +43,17 @@ class PasswordResetController extends Controller
      */
     public function sendResetLinkEmail(ForgotPasswordRequest $request): RedirectResponse
     {
+        // Normaliza o email e solicita ao broker o envio do link de recuperação
         $email = mb_strtolower(trim((string) $request->validated('email')));
 
         $status = Password::sendResetLink(['email' => $email]);
 
+        // Informa sucesso quando o e-mail de recuperação é enviado
         if ($status === Password::RESET_LINK_SENT) {
             return back()->with('status', 'Enviámos o link de recuperação da palavra-passe para o seu email.');
         }
 
+        // Traduz o estado de falha (limite de pedidos ou conta inexistente)
         $message = match ($status) {
             Password::RESET_THROTTLED => 'Aguarde alguns instantes antes de solicitar outro link de recuperação.',
             default => 'Não encontramos nenhuma conta registada com esse endereço de email.',
@@ -74,6 +80,7 @@ class PasswordResetController extends Controller
      */
     public function reset(ResetPasswordRequest $request): RedirectResponse
     {
+        // Prepara as credenciais e o token para validação junto ao broker do Laravel
         $validated = $request->validated();
         $credentials = [
             'token' => (string) $validated['token'],
@@ -84,6 +91,7 @@ class PasswordResetController extends Controller
 
         $resetUser = null;
 
+        // Valida o token, actualiza a palavra-passe, renova o remember_token e dispara o evento PasswordReset
         $status = Password::reset($credentials, function (User $user, string $password) use (&$resetUser): void {
             $user->forceFill([
                 'password' => $password,
@@ -95,6 +103,7 @@ class PasswordResetController extends Controller
             event(new PasswordReset($user));
         });
 
+        // Se a redefinição tiver sucesso, regista o evento na auditoria e redirecciona para o login
         if ($status === Password::PASSWORD_RESET) {
             if ($resetUser instanceof User) {
                 $this->activityLogger->log(
@@ -113,6 +122,7 @@ class PasswordResetController extends Controller
                 ->with('status', 'Palavra-passe redefinida com sucesso! Já pode iniciar sessão.');
         }
 
+        // Caso falhe, apresenta mensagem específica para token inválido/expirado ou erro genérico
         $message = match ($status) {
             Password::INVALID_TOKEN => 'O link de recuperação é inválido ou já expirou. Solicite um novo link.',
             default => 'Não foi possível redefinir a palavra-passe para o email informado.',

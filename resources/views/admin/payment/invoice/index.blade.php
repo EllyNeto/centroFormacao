@@ -19,6 +19,7 @@
     <script src="{{ asset('js/print-students.js') }}?v={{ filemtime(public_path('js/print-students.js')) }}" defer></script>
 </head>
 <body>
+    {{-- Barra de acções não imprimível (voltar, abrir recibo e imprimir A4) --}}
     <div class="no-print-bar no-print">
         <a href="{{ route('payment.show', $payment->id) }}" class="btn btn-secondary">
             <i class="fa fa-arrow-left"></i> Voltar ao Pagamento
@@ -224,6 +225,7 @@
             </div>
         </div>
 
+        {{-- Rodapé institucional com aviso interno e data de emissão --}}
         <div class="doc-footer">
             <span>{{ \App\Models\Payment::INTERNAL_DOCUMENT_DISCLAIMER }}</span>
             <span>{{ $payment->invoice_number }} &bull; Emitido em {{ now()->format('d/m/Y H:i') }}</span>

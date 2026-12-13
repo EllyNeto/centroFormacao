@@ -11,6 +11,7 @@ use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoomController;
+use App\Http\Controllers\StudentController;
 use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -27,13 +28,15 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-// Rotas de Autenticação e Recuperação de Palavra-passe
+// Rotas de Autenticação e Recuperação de Palavra-passe (acessíveis apenas a utilizadores não autenticados)
 Route::middleware('guest')->group(function (): void {
+    // Formulário e submissão de início de sessão com limitação de tentativas
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])
         ->middleware('throttle:login')
         ->name('login.store');
 
+    // Fluxo de pedido de link e redefinição de palavra-passe com limitação de pedidos
     Route::get('/recuperar-palavra-passe', [PasswordResetController::class, 'showLinkRequestForm'])
         ->name('password.request');
     Route::post('/recuperar-palavra-passe', [PasswordResetController::class, 'sendResetLinkEmail'])
@@ -46,11 +49,12 @@ Route::middleware('guest')->group(function (): void {
         ->name('password.update');
 });
 
-// Rotas Protegidas do Painel Administrativo
+// Rotas Protegidas do Painel Administrativo (exigem sessão autenticada)
 Route::middleware('auth')->group(function (): void {
+    // Encerramento da sessão autenticada
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    // Painel de Controlo Principal (acessível a admin, editor e viewer)
+    // Painel de Controlo Principal e redireccionamentos legados (acessível a admin, editor e viewer)
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard.index');
     Route::redirect('/dashboard', '/');
     Route::redirect('/dashboard/index', '/');
@@ -112,37 +116,54 @@ Route::middleware('auth')->group(function (): void {
     });
 
     // Rotas de Leitura, Detalhes, Impressão A4 e Exportação CSV (admin, editor e viewer)
+    // Cursos: listagem e ficha de detalhes
     Route::get('/curso/list', [CourseController::class, 'index'])->name('course.index');
     Route::get('/curso/{id}', [CourseController::class, 'show'])->name('course.show');
 
+    // Salas de Aula: listagem e ficha de detalhes
     Route::get('/sala/listar', [ClassRoomController::class, 'index'])->name('classroom.index');
     Route::get('/sala/{id}', [ClassRoomController::class, 'show'])->name('classroom.show');
 
+    // Formadores: listagem e ficha de detalhes
     Route::get('/formador/listar', [TeacherController::class, 'index'])->name('teacher.index');
     Route::get('/formador/{id}', [TeacherController::class, 'show'])->name('teacher.show');
 
+    // Turmas: listagem, impressão/exportação da pauta de formandos e ficha de detalhes
     Route::get('/turma/listar', [RoomController::class, 'index'])->name('room.index');
     Route::get('/turma/{id}/imprimir-formandos', [RoomController::class, 'printStudents'])->name('room.printStudents');
     Route::get('/turma/{id}/exportar-lista', [RoomController::class, 'exportStudents'])->name('room.exportStudents');
     Route::get('/turma/{id}', [RoomController::class, 'show'])->name('room.show');
 
+    // Inscrições: listagem, relatório imprimível/CSV e ficha de detalhes
     Route::get('/inscricao/listar', [EnrollmentController::class, 'index'])->name('enrollment.index');
+    Route::get('/inscricao/imprimir-relatorio', [EnrollmentController::class, 'printReport'])->name('enrollment.report');
+    Route::get('/inscricao/exportar-relatorio', [EnrollmentController::class, 'exportReport'])->name('enrollment.report.export');
     Route::get('/inscricao/{id}', [EnrollmentController::class, 'show'])->name('enrollment.show');
 
+    // Matrículas: listagem, relatório imprimível/CSV e ficha de detalhes
     Route::get('/matricula/listar', [RegistrationController::class, 'index'])->name('registration.index');
+    Route::get('/matricula/imprimir-relatorio', [RegistrationController::class, 'printReport'])->name('registration.report');
+    Route::get('/matricula/exportar-relatorio', [RegistrationController::class, 'exportReport'])->name('registration.report.export');
     Route::get('/matricula/{id}', [RegistrationController::class, 'show'])->name('registration.show');
 
+    // Formandos: listagem de formandos com matrícula confirmada e ficha individual
+    Route::get('/formando/listar', [StudentController::class, 'index'])->name('student.index');
+    Route::get('/formando/{id}', [StudentController::class, 'show'])->name('student.show');
+
+    // Pagamentos: listagem, emissão de factura/recibo em A4 e ficha de detalhes
     Route::get('/pagamento/listar', [PaymentController::class, 'index'])->name('payment.index');
     Route::get('/pagamento/{id}/factura', [PaymentController::class, 'invoice'])->name('payment.invoice');
     Route::get('/pagamento/{id}/recibo', [PaymentController::class, 'receipt'])->name('payment.receipt');
     Route::get('/pagamento/{id}', [PaymentController::class, 'show'])->name('payment.show');
 
+    // Relatórios: adesão aos cursos, versão para impressão e exportação CSV
     Route::get('/relatorios/adesao-cursos', [ReportController::class, 'courseAdoption'])->name('report.courseAdoption');
     Route::get('/relatorios/adesao-cursos/imprimir', [ReportController::class, 'printCourseAdoption'])->name('report.courseAdoption.print');
     Route::get('/relatorios/adesao-cursos/exportar', [ReportController::class, 'exportCourseAdoption'])->name('report.courseAdoption.export');
 
     // Gestão de Utilizadores e Auditoria (exclusivo para Administrador)
     Route::middleware('role:admin')->group(function (): void {
+        // CRUD completo de utilizadores do sistema
         Route::get('/utilizadores/listar', [UserController::class, 'index'])->name('user.index');
         Route::get('/utilizadores/adicionar', [UserController::class, 'create'])->name('user.create');
         Route::post('/utilizadores', [UserController::class, 'store'])->name('user.store');
@@ -150,6 +171,7 @@ Route::middleware('auth')->group(function (): void {
         Route::put('/utilizadores/update/{id}', [UserController::class, 'update'])->name('user.update');
         Route::delete('/utilizadores/{id}', [UserController::class, 'destroy'])->name('user.destroy');
 
+        // Consulta do histórico de actividades (logs de auditoria)
         Route::get('/utilizadores/logs', [ActivityLogController::class, 'index'])->name('activity-log.index');
     });
 });

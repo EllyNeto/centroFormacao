@@ -1,6 +1,4 @@
-<!--**********************************
-    Footer start
-***********************************-->
+{{-- Rodapé institucional do painel administrativo (layout/footer.blade.php) --}}
 <footer class="footer out-footer style-2 cf-footer">
     <div class="copyright cf-footer-content">
         <p class="cf-footer-meta mb-0">
@@ -10,6 +8,3 @@
         </p>
     </div>
 </footer>
-<!--**********************************
-    Footer end
-***********************************-->

@@ -26,6 +26,9 @@ use Illuminate\View\View;
  */
 class PaymentController extends Controller
 {
+    /**
+     * Injeta os serviços de sincronização financeira e auditoria.
+     */
     public function __construct(
         private readonly PaymentEnrollmentSyncService $syncService,
         private readonly ActivityLogger $activityLogger,
@@ -36,15 +39,18 @@ class PaymentController extends Controller
      */
     public function index(Request $request): View
     {
+        // Lê os filtros enviados na query string
         $statusFilter = $request->string('status')->toString();
         $methodFilter = $request->string('payment_method')->toString();
         $typeFilter = $request->string('payment_type')->toString();
         $search = trim($request->string('search')->toString());
 
+        // Inicia a consulta ordenada por data de pagamento e ID mais recente
         $query = Payment::with(['enrollment.course', 'registration.room'])
             ->latest('payment_date')
             ->latest('id');
 
+        // Aplica filtros de estado, método de pagamento e categoria quando válidos
         if ($statusFilter !== '' && in_array($statusFilter, Payment::ALL_STATUSES, true)) {
             $query->where('status', $statusFilter);
         }
@@ -142,6 +148,7 @@ class PaymentController extends Controller
     {
         $validated = $request->validated();
 
+        // Localiza a inscrição e valida o vínculo opcional com uma matrícula do candidato
         $enrollment = Enrollment::with(['course', 'payments', 'registrations'])
             ->findOrFail($validated['enrollment_id']);
 
@@ -152,6 +159,7 @@ class PaymentController extends Controller
                 ->withErrors(['registration_id' => 'A matrícula seleccionada não pertence a esta inscrição.']);
         }
 
+        // Converte o montante para cêntimos inteiros e apura o saldo em dívida actual
         $paymentType = (string) $validated['payment_type'];
         $amountCents = Enrollment::toCents($validated['amount']);
         $amount = Enrollment::fromCents($amountCents);
@@ -169,11 +177,13 @@ class PaymentController extends Controller
                 ]);
         }
 
+        // Prepara a referência, data contabilística e estado inicial do pagamento
         $reference = trim((string) ($validated['reference'] ?? '')) ?: Payment::generateReference();
         $paymentDate = Carbon::parse($validated['payment_date']);
         $isConfirmed = $validated['status'] === Payment::STATUS_CONFIRMED;
         $userId = $request->user()?->id;
 
+        // Cria o pagamento em transacção (gerando factura e recibo) e sincroniza inscrição/matrícula
         [$payment, $syncResult] = DB::transaction(function () use (
             $validated,
             $enrollment,
@@ -209,6 +219,7 @@ class PaymentController extends Controller
             return [$payment, $syncResult];
         });
 
+        // Regista o lançamento financeiro no log de auditoria e compõe a mensagem de feedback
         $amountFormatted = $this->formatKz((float) $payment->amount);
         $this->activityLogger->log(
             action: 'payment.created',
@@ -258,6 +269,7 @@ class PaymentController extends Controller
     {
         $payment = $this->loadPaymentWithDocuments($id);
 
+        // Bloqueia emissão de recibo para pagamentos pendentes ou sem recibo emitido
         if ($payment->isPending() || (! $payment->isConfirmed() && ! $payment->hasReceipt())) {
             return redirect()->route('payment.show', $payment->id)
                 ->with('error', 'O recibo só pode ser emitido após a confirmação do pagamento da factura.');
@@ -286,6 +298,7 @@ class PaymentController extends Controller
         $payment = Payment::with(['enrollment.course', 'enrollment.payments', 'registration.room'])
             ->findOrFail($id);
 
+        // Impede edição caso o pagamento já tenha sido confirmado ou anulado
         if ($payment->isConfirmed() || $payment->isCanceled()) {
             return redirect()->route('payment.show', $payment->id)
                 ->with('error', 'Um pagamento confirmado ou anulado é imutável e não pode ser editado.');
@@ -306,6 +319,7 @@ class PaymentController extends Controller
         $payment = Payment::with(['enrollment.course', 'enrollment.payments', 'registration'])
             ->findOrFail($id);
 
+        // Garante imutabilidade de lançamentos já confirmados ou anulados
         if ($payment->isConfirmed() || $payment->isCanceled()) {
             return redirect()->route('payment.show', $payment->id)
                 ->with('error', 'Um pagamento confirmado ou anulado é imutável e não pode ser editado.')
@@ -318,6 +332,7 @@ class PaymentController extends Controller
         $newAmountCents = Enrollment::toCents($validated['amount']);
         $newAmount = Enrollment::fromCents($newAmountCents);
 
+        // Valida excedente de propina considerando apenas os outros pagamentos confirmados
         if ($paymentType === Payment::TYPE_TUITION) {
             $otherTuitionCents = $this->sumOtherConfirmedTuitionCents($enrollment, $payment->id);
             $maxAllowedCents = max(0, $enrollment->netCourseFeeCents() - $otherTuitionCents);
@@ -336,6 +351,7 @@ class PaymentController extends Controller
         $isNowConfirmed = $validated['status'] === Payment::STATUS_CONFIRMED;
         $userId = $request->user()?->id;
 
+        // Actualiza os dados em transacção, gerando número de recibo se confirmado, e sincroniza matrícula
         $syncResult = DB::transaction(function () use ($payment, $validated, $paymentType, $newAmount, $isNowConfirmed, $userId): array {
             $receiptNumber = $payment->receipt_number;
             if ($isNowConfirmed && empty($receiptNumber)) {
@@ -388,6 +404,7 @@ class PaymentController extends Controller
     {
         $payment = Payment::with(['enrollment.course', 'registration'])->findOrFail($id);
 
+        // Impede confirmar pagamentos anulados ou já validados anteriormente
         if ($payment->isCanceled()) {
             return redirect()->route('payment.show', $payment->id)
                 ->with('error', 'Não é possível confirmar um pagamento anulado.');
@@ -400,6 +417,7 @@ class PaymentController extends Controller
 
         $userId = $request->user()?->id;
 
+        // Emite o recibo, actualiza o estado para Confirmado e sincroniza a matrícula
         $syncResult = DB::transaction(function () use ($payment, $userId): array {
             $receiptNumber = $payment->receipt_number
                 ?: Payment::generateReceiptNumber((int) now()->format('Y'));
@@ -415,6 +433,7 @@ class PaymentController extends Controller
             return $this->syncService->syncAfterPaymentChange($payment->enrollment, $payment->registration);
         });
 
+        // Regista a confirmação e emissão de recibo na auditoria
         $amountFormatted = $this->formatKz((float) $payment->amount);
         $this->activityLogger->log(
             action: 'payment.confirmed',
@@ -441,6 +460,7 @@ class PaymentController extends Controller
     {
         $payment = Payment::with(['enrollment.course', 'enrollment.payments', 'registration'])->findOrFail($id);
 
+        // Evita re-anular pagamentos que já estejam anulados
         if ($payment->isCanceled()) {
             return redirect()->route('payment.show', $payment->id)
                 ->with('error', 'Este pagamento já se encontra anulado.');
@@ -449,6 +469,7 @@ class PaymentController extends Controller
         $validated = $request->validated();
         $userId = $request->user()?->id;
 
+        // Marca o pagamento como Anulado, guarda motivo/autor e reavalia o saldo e matrícula
         $syncResult = DB::transaction(function () use ($payment, $validated, $userId): array {
             $payment->update([
                 'status' => Payment::STATUS_CANCELED,
@@ -460,6 +481,7 @@ class PaymentController extends Controller
             return $this->syncService->syncAfterPaymentChange($payment->enrollment, $payment->registration);
         });
 
+        // Regista a anulação e o motivo na trilha de auditoria
         $this->activityLogger->log(
             action: 'payment.annulled',
             module: ActivityLog::MODULE_PAYMENTS,
@@ -485,11 +507,13 @@ class PaymentController extends Controller
     {
         $payment = Payment::findOrFail($id);
 
+        // Garante que apenas pagamentos pendentes podem ser eliminados
         if ($payment->isConfirmed() || $payment->isCanceled()) {
             return redirect()->route('payment.index')
                 ->with('error', 'Não é possível eliminar um pagamento confirmado ou anulado.');
         }
 
+        // Executa a eliminação lógica e grava o evento na auditoria
         $invoiceNumber = $payment->invoice_number;
         $payment->delete();
 

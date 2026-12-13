@@ -3,6 +3,7 @@
     Descrição: Envolve um formulário POST com método spoofed (DELETE por omissão) e
                pedido de confirmação via atributo `data-confirm`.
 --}}
+{{-- Propriedades aceites pelo componente --}}
 @props([
     'url' => '#',
     'label' => 'Excluir',
@@ -10,6 +11,7 @@
     'method' => 'DELETE',
 ])
 
+{{-- Formulário de submissão destrutiva com token CSRF, método HTTP e pedido de confirmação --}}
 <form action="{{ $url }}" method="POST" class="d-inline" data-confirm="{{ $confirm }}">
     @csrf
     @method({{ $method }})

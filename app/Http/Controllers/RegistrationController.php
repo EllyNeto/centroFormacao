@@ -10,10 +10,13 @@ use App\Models\Payment;
 use App\Models\Registration;
 use App\Models\Room;
 use App\Services\ActivityLogger;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Controlador de Gestão de Matrículas (`registrationController`).
@@ -24,6 +27,9 @@ use Illuminate\View\View;
  */
 class RegistrationController extends Controller
 {
+    /**
+     * Injeta o serviço de registo de actividades de auditoria.
+     */
     public function __construct(
         private readonly ActivityLogger $activityLogger,
     ) {}
@@ -34,11 +40,149 @@ class RegistrationController extends Controller
      */
     public function index(Request $request): View
     {
+        [$query, $filters] = $this->buildFilteredQuery($request);
+
+        $registrations = $query->paginate(10)->withQueryString();
+
+        // Carrega listas auxiliares de filtros e contadores resumidos do topo
+        $rooms = Room::orderBy('name')->get(['id', 'name']);
+        $academicYears = Registration::select('academic_year')
+            ->distinct()
+            ->orderByDesc('academic_year')
+            ->pluck('academic_year');
+
+        $confirmedCount = Registration::where('status', Registration::STATUS_ACTIVE)->count();
+        $pendingCount = Registration::where('status', Registration::STATUS_DISABLED)->count();
+
+        return view('admin.registration.list.index', [
+            'registrations' => $registrations,
+            'rooms' => $rooms,
+            'academicYears' => $academicYears,
+            'confirmedCount' => $confirmedCount,
+            'pendingCount' => $pendingCount,
+            'statusFilter' => $filters['status'],
+            'roomFilter' => $filters['room_id'],
+            'academicYearFilter' => $filters['academic_year'],
+        ]);
+    }
+
+    /**
+     * Gera o relatório imprimível em formato A4 das matrículas respeitando os filtros aplicados.
+     */
+    public function printReport(Request $request): View
+    {
+        [$query, $filters] = $this->buildFilteredQuery($request);
+
+        $registrations = $query->get();
+
+        $selectedRoomName = $filters['room_id'] !== null
+            ? (Room::where('id', $filters['room_id'])->value('name') ?? 'N/A')
+            : 'Todas';
+
+        $totals = [
+            'total' => $registrations->count(),
+            'active' => $registrations->filter(static fn (Registration $r): bool => $r->isConfirmed())->count(),
+            'disabled' => $registrations->filter(static fn (Registration $r): bool => ! $r->isConfirmed())->count(),
+            'paid' => $registrations->filter(static fn (Registration $r): bool => $r->hasConfirmedPayment())->count(),
+        ];
+
+        $roomStats = $registrations
+            ->groupBy(static fn (Registration $r): string => (string) ($r->room_id ?? '0'))
+            ->map(static function ($group): array {
+                /** @var Registration $first */
+                $first = $group->first();
+
+                return [
+                    'room_name' => $first->room->name ?? 'Sem Turma',
+                    'course_name' => $first->enrollment->course->name ?? 'N/A',
+                    'total' => $group->count(),
+                    'active' => $group->filter(static fn (Registration $r): bool => $r->isConfirmed())->count(),
+                    'disabled' => $group->filter(static fn (Registration $r): bool => ! $r->isConfirmed())->count(),
+                ];
+            })
+            ->sortBy('room_name')
+            ->values();
+
+        return view('admin.registration.report.print', compact(
+            'registrations',
+            'filters',
+            'selectedRoomName',
+            'totals',
+            'roomStats',
+        ));
+    }
+
+    /**
+     * Exporta o relatório de matrículas filtradas em formato CSV (UTF-8 com BOM).
+     */
+    public function exportReport(Request $request): StreamedResponse
+    {
+        [$query] = $this->buildFilteredQuery($request);
+
+        $registrations = $query->get();
+        $filename = 'relatorio-matriculas-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(static function () use ($registrations): void {
+            $handle = fopen('php://output', 'w');
+            if ($handle === false) {
+                return;
+            }
+
+            // BOM UTF-8 para abertura correcta com acentuação no Excel
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            fputcsv($handle, [
+                'ID',
+                'Nº Estudante',
+                'Candidato',
+                'BI',
+                'Curso',
+                'Turma',
+                'Ano Lectivo',
+                'Pagamento',
+                'Estado',
+            ], ';');
+
+            $sanitizeCsv = static function (?string $value): string {
+                $str = (string) ($value ?? '');
+                if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+                    return "'".$str;
+                }
+
+                return $str;
+            };
+
+            foreach ($registrations as $registration) {
+                fputcsv($handle, [
+                    $registration->formattedCode(),
+                    $sanitizeCsv($registration->student_number ?: '-'),
+                    $sanitizeCsv($registration->enrollment->name ?? 'N/A'),
+                    $sanitizeCsv($registration->enrollment->number_of_identify ?? '-'),
+                    $sanitizeCsv($registration->enrollment->course->name ?? 'N/A'),
+                    $sanitizeCsv($registration->room->name ?? 'N/A'),
+                    $sanitizeCsv($registration->academic_year),
+                    $sanitizeCsv($registration->enrollment?->paymentStatusLabel() ?? 'Por Pagar'),
+                    $sanitizeCsv($registration->status),
+                ], ';');
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    /**
+     * Constrói a query filtrada de matrículas partilhada entre listagem, relatório A4 e exportação CSV.
+     *
+     * @return array{0: Builder<Registration>, 1: array{status: string, room_id: int|null, academic_year: string}}
+     */
+    private function buildFilteredQuery(Request $request): array
+    {
         $statusFilter = $request->string('status')->toString();
         $roomFilter = $request->integer('room_id') ?: null;
         $academicYearFilter = trim($request->string('academic_year')->toString());
 
-        // Eager loading completo (incluindo pagamentos) para exibir o estado financeiro sem N+1.
         $query = Registration::with(['enrollment.course', 'enrollment.payments', 'room.classroom', 'payments'])
             ->latest();
 
@@ -54,30 +198,11 @@ class RegistrationController extends Controller
             $query->where('academic_year', $academicYearFilter);
         }
 
-        $registrations = $query->paginate(10)->withQueryString();
-
-        $rooms = Room::orderBy('name')->get(['id', 'name']);
-        $academicYears = Registration::select('academic_year')
-            ->distinct()
-            ->orderByDesc('academic_year')
-            ->pluck('academic_year');
-
-        $confirmedCount = Registration::whereIn('status', [
-            Registration::STATUS_ACTIVE,
-            Registration::STATUS_COMPLETED,
-        ])->count();
-        $pendingCount = Registration::where('status', Registration::STATUS_PENDING)->count();
-
-        return view('admin.registration.list.index', compact(
-            'registrations',
-            'rooms',
-            'academicYears',
-            'confirmedCount',
-            'pendingCount',
-            'statusFilter',
-            'roomFilter',
-            'academicYearFilter',
-        ));
+        return [$query, [
+            'status' => $statusFilter,
+            'room_id' => $roomFilter,
+            'academic_year' => $academicYearFilter,
+        ]];
     }
 
     /**
@@ -86,6 +211,7 @@ class RegistrationController extends Controller
      */
     public function create(): View
     {
+        // Carrega todas as candidaturas com curso e pagamentos para avaliar o estado financeiro
         $enrollments = Enrollment::with(['course', 'payments'])
             ->latest()
             ->get();
@@ -99,7 +225,9 @@ class RegistrationController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('admin.registration.create.index', compact('enrollments', 'rooms'));
+        $enrollmentsData = $this->formatEnrollmentsForSearch($enrollments);
+
+        return view('admin.registration.create.index', compact('enrollments', 'rooms', 'enrollmentsData'));
     }
 
     /**
@@ -115,11 +243,13 @@ class RegistrationController extends Controller
     {
         $validated = $request->validated();
 
+        // Carrega a inscrição e a turma seleccionada (contando vagas já ocupadas)
         $enrollment = Enrollment::with(['course', 'payments'])->findOrFail($validated['enrollment_id']);
         $room = Room::withCount([
             'registrations' => fn ($query) => $query->where('status', '!=', Registration::STATUS_CANCELED),
         ])->findOrFail($validated['room_id']);
 
+        // Valida coerência entre curso da inscrição e curso da turma, além da lotação disponível
         if ((int) $room->course_id !== (int) $enrollment->course_id) {
             return back()
                 ->withInput()
@@ -145,21 +275,18 @@ class RegistrationController extends Controller
                 ->withErrors(['enrollment_id' => 'Este candidato já possui uma matrícula activa ou pendente nesta turma para o ano lectivo indicado.']);
         }
 
-        // Regra central: confirmação da matrícula depende do estado confirmado do pagamento.
-        $requiresPaymentConfirmation = in_array(
-            $validated['status'],
-            [Registration::STATUS_ACTIVE, Registration::STATUS_COMPLETED],
-            true
-        );
+        // Regra central: activação da matrícula depende do estado confirmado do pagamento.
+        $requiresPaymentConfirmation = $validated['status'] === Registration::STATUS_ACTIVE;
 
         if ($requiresPaymentConfirmation && ! $enrollment->hasConfirmedPayment()) {
             return back()
                 ->withInput()
                 ->withErrors([
-                    'status' => 'A confirmação da matrícula depende da confirmação do pagamento. Registe e confirme o pagamento primeiro ou guarde a matrícula como Pendente.',
+                    'status' => 'A activação da matrícula depende da confirmação do pagamento. Registe e confirme o pagamento primeiro ou guarde a matrícula como Desactivado.',
                 ]);
         }
 
+        $validated['registration_date'] = $validated['registration_date'] ?? now()->toDateString();
         $validated['confirmed_at'] = $requiresPaymentConfirmation ? now() : null;
 
         // Cria a matrícula; só gera número oficial de estudante (EST-AAAA-NNNN) se já estiver confirmada/paga.
@@ -191,8 +318,8 @@ class RegistrationController extends Controller
         );
 
         $message = $registration->isConfirmed()
-            ? 'Matrícula registada e confirmada com sucesso.'
-            : 'Matrícula registada como Pendente. A confirmação será efectuada após a confirmação do pagamento.';
+            ? 'Matrícula registada como Activo com sucesso.'
+            : 'Matrícula registada como Desactivado. Poderá ser activada após a confirmação do pagamento.';
 
         return redirect()->route('registration.index')
             ->with('success', $message);
@@ -204,6 +331,7 @@ class RegistrationController extends Controller
      */
     public function show(int $id): View
     {
+        // Carrega a matrícula com todas as relações financeiras e académicas necessárias
         $registration = Registration::with([
             'enrollment.course',
             'enrollment.payments',
@@ -213,6 +341,7 @@ class RegistrationController extends Controller
             'payments',
         ])->findOrFail($id);
 
+        // Calcula a ocupação actual da turma excluindo matrículas canceladas
         if ($registration->room) {
             $registration->room->loadCount([
                 'registrations' => fn ($query) => $query->where('status', '!=', Registration::STATUS_CANCELED),
@@ -229,6 +358,7 @@ class RegistrationController extends Controller
     {
         $registration = Registration::with(['enrollment.course', 'enrollment.payments'])->findOrFail($id);
 
+        // Lista todas as inscrições e as turmas abertas (mantendo sempre a turma actual da matrícula)
         $enrollments = Enrollment::with(['course', 'payments'])
             ->latest()
             ->get();
@@ -244,7 +374,9 @@ class RegistrationController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('admin.registration.edit.index', compact('registration', 'enrollments', 'rooms'));
+        $enrollmentsData = $this->formatEnrollmentsForSearch($enrollments);
+
+        return view('admin.registration.edit.index', compact('registration', 'enrollments', 'rooms', 'enrollmentsData'));
     }
 
     /**
@@ -255,11 +387,13 @@ class RegistrationController extends Controller
         $registration = Registration::findOrFail($id);
         $validated = $request->validated();
 
+        // Carrega a inscrição e a turma destino com contagem actual de ocupação
         $enrollment = Enrollment::with(['course', 'payments'])->findOrFail($validated['enrollment_id']);
         $room = Room::withCount([
             'registrations' => fn ($query) => $query->where('status', '!=', Registration::STATUS_CANCELED),
         ])->findOrFail($validated['room_id']);
 
+        // Garante compatibilidade de curso e disponibilidade de vagas ao trocar de turma
         if ((int) $room->course_id !== (int) $enrollment->course_id) {
             return back()
                 ->withInput()
@@ -272,27 +406,29 @@ class RegistrationController extends Controller
                 ->withErrors(['room_id' => 'A turma selecionada já atingiu a capacidade máxima.']);
         }
 
-        $requiresPaymentConfirmation = in_array(
-            $validated['status'],
-            [Registration::STATUS_ACTIVE, Registration::STATUS_COMPLETED],
-            true
-        );
+        $requiresPaymentConfirmation = $validated['status'] === Registration::STATUS_ACTIVE;
 
-        // Impede promover a matrícula para Activa/Concluída sem pagamento confirmado.
+        // Impede activar a matrícula sem pagamento confirmado.
         if ($requiresPaymentConfirmation && ! $enrollment->hasConfirmedPayment()) {
             return back()
                 ->withInput()
                 ->withErrors([
-                    'status' => 'Não é possível confirmar esta matrícula sem pagamento confirmado.',
+                    'status' => 'Não é possível activar esta matrícula sem pagamento confirmado.',
                 ]);
         }
 
+        if (empty($validated['registration_date'])) {
+            unset($validated['registration_date']);
+        }
+
+        // Define ou limpa a data de confirmação conforme o estado seleccionado
         if ($requiresPaymentConfirmation) {
             $validated['confirmed_at'] = $registration->confirmed_at ?? now();
-        } elseif ($validated['status'] === Registration::STATUS_PENDING) {
+        } else {
             $validated['confirmed_at'] = null;
         }
 
+        // Executa a actualização atómica gerando número de estudante se promovida pela primeira vez
         DB::transaction(function () use ($registration, $validated, $enrollment, $requiresPaymentConfirmation): void {
             if ($requiresPaymentConfirmation && empty($registration->student_number)) {
                 $validated['student_number'] = Registration::generateStudentNumber($enrollment);
@@ -305,6 +441,7 @@ class RegistrationController extends Controller
             }
         });
 
+        // Regista a actualização na auditoria
         $this->activityLogger->log(
             action: 'registration.updated',
             module: ActivityLog::MODULE_REGISTRATIONS,
@@ -325,16 +462,19 @@ class RegistrationController extends Controller
     {
         $registration = Registration::with(['enrollment.course', 'enrollment.payments'])->findOrFail($id);
 
+        // Retorna de imediato se a matrícula já se encontrar confirmada
         if ($registration->isConfirmed()) {
             return redirect()->route('registration.show', $registration->id)
                 ->with('success', 'Esta matrícula já se encontra confirmada.');
         }
 
+        // Bloqueia a confirmação caso a propina do curso ainda não esteja integralmente paga
         if (! $registration->enrollment || ! $registration->enrollment->hasConfirmedPayment()) {
             return redirect()->route('registration.show', $registration->id)
                 ->with('error', 'Não é possível confirmar esta matrícula enquanto o pagamento não estiver confirmado.');
         }
 
+        // Atribui o número oficial de estudante, activa a matrícula e actualiza a inscrição
         DB::transaction(function () use ($registration): void {
             $studentNumber = $registration->student_number
                 ?: Registration::generateStudentNumber($registration->enrollment);
@@ -350,6 +490,7 @@ class RegistrationController extends Controller
             }
         });
 
+        // Regista a confirmação na trilha de auditoria
         $this->activityLogger->log(
             action: 'registration.confirmed',
             module: ActivityLog::MODULE_REGISTRATIONS,
@@ -368,6 +509,7 @@ class RegistrationController extends Controller
      */
     public function destroy(int $id): RedirectResponse
     {
+        // Localiza a matrícula, elimina logicamente e regista na auditoria
         $registration = Registration::findOrFail($id);
         $code = $registration->formattedCode();
         $registration->delete();
@@ -382,5 +524,42 @@ class RegistrationController extends Controller
 
         return redirect()->route('registration.index')
             ->with('success', 'Matrícula eliminada com sucesso.');
+    }
+
+    /**
+     * Prepara os dados das inscrições para pesquisa instantânea e preenchimento automático no formulário.
+     *
+     * @param  Collection<int, Enrollment>  $enrollments
+     * @return list<array{
+     *     id: int,
+     *     code: string,
+     *     name: string,
+     *     bi: string,
+     *     phone: string,
+     *     email: string,
+     *     shift: string,
+     *     course_id: int|null,
+     *     course_name: string,
+     *     is_paid: bool,
+     *     payment_label: string,
+     *     payment_badge: string
+     * }>
+     */
+    private function formatEnrollmentsForSearch(Collection $enrollments): array
+    {
+        return $enrollments->map(static fn (Enrollment $enrollment): array => [
+            'id' => (int) $enrollment->id,
+            'code' => $enrollment->formattedCode(),
+            'name' => (string) $enrollment->name,
+            'bi' => (string) ($enrollment->number_of_identify ?? ''),
+            'phone' => (string) ($enrollment->phone ?? ''),
+            'email' => (string) ($enrollment->email ?? ''),
+            'shift' => (string) ($enrollment->shift ?? ''),
+            'course_id' => $enrollment->course_id !== null ? (int) $enrollment->course_id : null,
+            'course_name' => (string) ($enrollment->course->name ?? 'N/A'),
+            'is_paid' => $enrollment->hasConfirmedPayment(),
+            'payment_label' => $enrollment->paymentStatusLabel(),
+            'payment_badge' => $enrollment->paymentStatusBadgeClass(),
+        ])->values()->all();
     }
 }

@@ -21,6 +21,9 @@ use Illuminate\View\View;
  */
 class ClassroomController extends Controller
 {
+    /**
+     * Injeta o serviço de registo de actividades de auditoria.
+     */
     public function __construct(
         private readonly ActivityLogger $activityLogger,
     ) {}
@@ -32,10 +35,12 @@ class ClassroomController extends Controller
     {
         $query = Classroom::query();
 
+        // Carrega a contagem de turmas associadas quando a tabela `rooms` estiver disponível
         if (class_exists(Room::class) && Schema::hasTable('rooms')) {
             $query->withCount('rooms');
         }
 
+        // Pagina as salas da mais recente para a mais antiga
         $classrooms = $query->latest()->paginate(10);
 
         return view('admin.classroom.list.index', compact('classrooms'));
@@ -54,10 +59,12 @@ class ClassroomController extends Controller
      */
     public function store(StoreClassroomRequest $request): RedirectResponse
     {
+        // Persiste a nova sala física com os dados validados
         $classroom = Classroom::create($request->validated());
 
         $classroomLabel = "Sala {$classroom->number_of_classroom}";
 
+        // Regista a criação da sala no log de auditoria
         $this->activityLogger->log(
             action: 'classroom.created',
             module: ActivityLog::MODULE_CLASSROOMS,
@@ -75,8 +82,10 @@ class ClassroomController extends Controller
      */
     public function show(int $id): View
     {
+        // Procura a sala solicitada ou devolve 404
         $classroom = Classroom::findOrFail($id);
 
+        // Carrega as turmas associadas com curso e formador para exibição na ficha
         if (class_exists(Room::class) && Schema::hasTable('rooms')) {
             $classroom->load(['rooms.course', 'rooms.teacher']);
         }
@@ -99,6 +108,7 @@ class ClassroomController extends Controller
      */
     public function update(UpdateClassroomRequest $request, int $id): RedirectResponse
     {
+        // Obtém a sala e aplica as alterações validadas
         $classroom = Classroom::findOrFail($id);
         $classroom->update($request->validated());
 
@@ -109,6 +119,7 @@ class ClassroomController extends Controller
 
         $classroomLabel = "Sala {$classroom->number_of_classroom}";
 
+        // Regista a actualização na trilha de auditoria
         $this->activityLogger->log(
             action: 'classroom.updated',
             module: ActivityLog::MODULE_CLASSROOMS,
@@ -129,6 +140,7 @@ class ClassroomController extends Controller
     {
         $classroom = Classroom::findOrFail($id);
 
+        // Impede eliminar salas com turmas abertas ou em curso e desvincula as concluídas
         if (class_exists(Room::class) && Schema::hasTable('rooms')) {
             if ($classroom->rooms()->whereIn('status', ['Aberta', 'Em curso'])->exists()) {
                 return redirect()->route('classroom.index')
@@ -141,6 +153,7 @@ class ClassroomController extends Controller
             }
         }
 
+        // Executa a eliminação lógica e regista o evento na auditoria
         $classroomLabel = "Sala {$classroom->number_of_classroom}";
         $classroom->delete();
 

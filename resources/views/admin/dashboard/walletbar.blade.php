@@ -1,9 +1,7 @@
-<!--****
-		Wallet Sidebar
-		****-->
+{{-- Barra lateral direita (Wallet Sidebar) com listas rápidas do tema base --}}
 		<div class="wallet-bar wow fadeInRight dlab-scroll" id="wallet-bar" data-wow-delay="0.7s">		
 			<div class="row ">
-				<!--column-->
+				{{-- Secção 1: Lista resumida de estudantes recentes --}}
 				<div class="col-xl-12">
 					<div class="card bg-transparent mb-1">
 						<div class="card-header border-0 px-3 d-flex justify-content-between align-items-center">
@@ -119,8 +117,7 @@
 						</div>
 					</div>
 				</div>
-				<!--/column-->
-				<!--column-->
+				{{-- Secção 2: Caixa de mensagens recentes --}}
 				<div class="col-xl-12">
 					<div class="card massage bg-transparent mb-0">
 						<div class="card-header border-0 px-3 py-0">
@@ -225,8 +222,7 @@
 						</div>
 					</div>
 				</div>
-				<!--/column-->
-				<!--column-->
+				{{-- Secção 3: Lista complementar do template base --}}
 				<div class="col-xl-12 ">
 					<div class="card tags bg-transparent mb-0">
 						<div class="card-header border-0 px-3 py-0">

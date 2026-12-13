@@ -77,6 +77,7 @@
                     <div class="card-body p-4">
                         {{-- Barra de Filtros --}}
                         <form action="{{ route('activity-log.index') }}" method="GET" class="row g-2 align-items-end mb-4 p-3 border rounded bg-light">
+                            {{-- Campos de campos de entrada e selectores para filtragem dos registos --}}
                             <div class="col-12 col-md-6 col-lg-3">
                                 <label for="search" class="form-label small font-w600 text-muted mb-1">Pesquisar</label>
                                 <input
@@ -197,6 +198,7 @@
                             </table>
                         </div>
 
+                        {{-- Paginação preservando os filtros aplicados na query string --}}
                         @if ($logs instanceof \Illuminate\Pagination\LengthAwarePaginator && $logs->hasPages())
                             <div class="card-footer bg-white border-top">
                                 {{ $logs->links() }}

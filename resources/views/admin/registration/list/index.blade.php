@@ -13,7 +13,7 @@
 			<div class="col-6">
 				<div class="payment-metric-card d-flex justify-content-between align-items-center">
 					<div>
-						<small class="text-muted text-uppercase font-w600 d-block mb-1">Confirmadas</small>
+						<small class="text-muted text-uppercase font-w600 d-block mb-1">Activos</small>
 						<h4 class="mb-0 font-w700 text-success">{{ $confirmedCount }}</h4>
 					</div>
 					<div class="payment-metric-icon payment-icon-success">
@@ -24,11 +24,11 @@
 			<div class="col-6">
 				<div class="payment-metric-card d-flex justify-content-between align-items-center">
 					<div>
-						<small class="text-muted text-uppercase font-w600 d-block mb-1">Pendentes</small>
-						<h4 class="mb-0 font-w700 text-warning">{{ $pendingCount }}</h4>
+						<small class="text-muted text-uppercase font-w600 d-block mb-1">Desactivados</small>
+						<h4 class="mb-0 font-w700 text-danger">{{ $pendingCount }}</h4>
 					</div>
-					<div class="payment-metric-icon payment-icon-warning">
-						<i class="fa fa-hourglass-half"></i>
+					<div class="payment-metric-icon payment-icon-danger">
+						<i class="fa fa-ban"></i>
 					</div>
 				</div>
 			</div>
@@ -37,21 +37,26 @@
 		<div class="row">
 			<div class="col-xl-12">
 				<div class="card" id="accordion-four">
+					{{-- Cabeçalho do cartão com atalhos para relatório, pagamento e nova matrícula --}}
 					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
 						<h4 class="card-title mb-0">Matrículas</h4>
-						@if (Auth::user()?->canEdit())
-							<div class="d-flex flex-wrap gap-2">
+						<div class="d-flex flex-wrap gap-2">
+							<a href="{{ route('registration.report', request()->query()) }}" target="_blank" class="btn btn-outline-primary btn-sm" aria-label="Gerar relatório de matrículas">
+								<i class="fa fa-file-text-o me-1"></i> Gerar<span class="d-none d-sm-inline"> Relatório</span>
+							</a>
+							@if (Auth::user()?->canEdit())
 								<a href="{{ route('payment.create') }}" class="btn btn-outline-success btn-sm" aria-label="Registar pagamento">
 									<i class="fa fa-money me-1"></i> Pagamento
 								</a>
 								<a href="{{ route('registration.create') }}" class="btn btn-primary btn-sm" aria-label="Nova matrícula">
 									<i class="fa fa-plus me-1"></i> Nova<span class="d-none d-sm-inline"> Matrícula</span>
 								</a>
-							</div>
-						@endif
+							@endif
+						</div>
 					</div>
 
 					<div class="card-body p-4">
+						{{-- Alertas de sucesso ou erro das operações CRUD --}}
 						@if (session('success'))
 							<div class="alert alert-success alert-dismissible fade show mb-4">
 								<i class="fa fa-check-circle me-2"></i>{{ session('success') }}
@@ -113,12 +118,14 @@
 							</div>
 						</form>
 
+						{{-- Tabela responsiva de matrículas com estado financeiro e acções por registo --}}
 						<div class="table-responsive">
 							<table class="display table table-hover style-1 custom-table cf-mobile-cards">
 								<thead>
 									<tr>
-										<th>Nº Estudante / Matrícula</th>
-										<th>Candidato / Curso</th>
+										<th>ID</th>
+										<th>Candidato</th>
+										<th>Curso</th>
 										<th>Turma</th>
 										<th>Ano Lectivo</th>
 										<th>Pagamento</th>
@@ -134,28 +141,20 @@
 											$paymentBadge = $registration->enrollment?->paymentStatusBadgeClass() ?? 'badge-danger';
 										@endphp
 										<tr>
-											<td data-label="Nº Estudante">
-												<div class="cf-cell-content">
-													@if ($registration->student_number)
-														<span class="badge light badge-success font-w600 d-inline-block mb-1">
-															{{ $registration->student_number }}
-														</span>
-													@else
-														<span class="badge light badge-secondary d-inline-block mb-1">
-															Por atribuir
-														</span>
-													@endif
-													<small class="d-block text-muted">{{ $registration->formattedCode() }}</small>
-												</div>
+											<td data-label="ID">
+												<span class="badge light badge-primary font-w600">
+													{{ $registration->formattedCode() }}
+												</span>
 											</td>
 
-											<td data-label="Candidato / Curso">
-												<div class="cf-cell-content">
-													<a href="{{ route('registration.show', $registration->id) }}" class="font-w600 text-dark d-block">
-														{{ $registration->enrollment->name ?? 'N/A' }}
-													</a>
-													<small class="text-muted">{{ $registration->enrollment->course->name ?? 'N/A' }}</small>
-												</div>
+											<td data-label="Candidato">
+												<a href="{{ route('registration.show', $registration->id) }}" class="font-w600 text-dark d-block">
+													{{ $registration->enrollment->name ?? 'N/A' }}
+												</a>
+											</td>
+
+											<td data-label="Curso">
+												<span class="fw-semibold">{{ $registration->enrollment->course->name ?? 'N/A' }}</span>
 											</td>
 
 											<td data-label="Turma">
@@ -210,7 +209,7 @@
 																<form action="{{ route('registration.confirm', $registration->id) }}" method="POST" class="d-inline">
 																	@csrf
 																	<button type="submit" class="dropdown-item text-success border-0 bg-transparent w-100 text-start">
-																		<i class="fa fa-check-circle me-2"></i> Confirmar Matrícula
+																		<i class="fa fa-check-circle me-2"></i> Activar Matrícula
 																	</button>
 																</form>
 															@endif
@@ -238,7 +237,7 @@
 										</tr>
 									@empty
 										<tr>
-											<td colspan="7" class="text-center py-4 text-muted">
+											<td colspan="8" class="text-center py-4 text-muted">
 												<i class="fa fa-info-circle me-1"></i> Nenhuma matrícula registada até ao momento.
 											</td>
 										</tr>
@@ -247,6 +246,7 @@
 							</table>
 						</div>
 
+						{{-- Paginação preservando filtros aplicados --}}
 						@if ($registrations instanceof \Illuminate\Pagination\LengthAwarePaginator && $registrations->hasPages())
 							<div class="card-footer bg-white border-top">
 								{{ $registrations->links() }}

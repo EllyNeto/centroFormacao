@@ -1,3 +1,4 @@
+{{-- Vista: Detalhes da Turma, Lotação e Lista de Matrículas (admin/room/details/index.blade.php) --}}
 @extends('layout.main')
 
 @section('title', 'Detalhes da Turma')
@@ -8,6 +9,7 @@
         <div class="row">
             <div class="col-xl-12">
                 <div class="card">
+                    {{-- Cabeçalho da turma com botões de impressão, exportação CSV, edição e retorno --}}
                     <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center border-bottom gap-2">
                         <h4 class="card-title mb-0 text-dark">{{ $room->name }}</h4>
                         <div class="d-flex align-items-center flex-wrap gap-2">
@@ -29,6 +31,7 @@
                     </div>
 
                     <div class="card-body p-4">
+                        {{-- Pré-cálculo das colecções de matrículas confirmadas/pendentes e taxa de ocupação --}}
                         @php
                             $registrations = $room->relationLoaded('registrations') ? $room->registrations : collect();
                             $confirmedRegistrations = $registrations->filter(fn ($r) => $r->isConfirmed());

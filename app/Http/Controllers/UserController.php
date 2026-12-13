@@ -20,6 +20,9 @@ use Illuminate\View\View;
  */
 class UserController extends Controller
 {
+    /**
+     * Injeta o serviço de registo de actividades de auditoria.
+     */
     public function __construct(
         private readonly ActivityLogger $activityLogger,
     ) {}
@@ -29,10 +32,12 @@ class UserController extends Controller
      */
     public function index(): View
     {
+        // Pagina os utilizadores do mais recente para o mais antigo
         $users = User::query()
             ->latest('id')
             ->paginate(10);
 
+        // Agrupa as contagens por nível de acesso para os cartões de estatísticas
         $roleCounts = User::query()
             ->selectRaw('role, COUNT(*) as total')
             ->groupBy('role')
@@ -67,6 +72,7 @@ class UserController extends Controller
      */
     public function store(StoreUserRequest $request): RedirectResponse
     {
+        // Normaliza o nome e email e cria a conta já com verificação de email preenchida
         $validated = $request->validated();
         $normalizedEmail = mb_strtolower(trim((string) $validated['email']));
 
@@ -78,6 +84,7 @@ class UserController extends Controller
             'email_verified_at' => now(),
         ]);
 
+        // Regista a criação da conta e respectivo perfil na auditoria
         $this->activityLogger->log(
             action: 'user.created',
             module: ActivityLog::MODULE_USERS,
@@ -112,6 +119,7 @@ class UserController extends Controller
         $validated = $request->validated();
         $nextRole = (string) $validated['role'];
 
+        // Impede que o administrador remova o próprio privilégio ou deixe o sistema sem administradores
         if ($user->isAdmin() && $nextRole !== User::ROLE_ADMIN) {
             if ((int) Auth::id() === (int) $user->id) {
                 return back()
@@ -126,6 +134,7 @@ class UserController extends Controller
             }
         }
 
+        // Captura o estado anterior e monta os dados a actualizar (palavra-passe apenas se fornecida)
         $previousRole = $user->role;
         $previousRoleLabel = $user->roleLabel();
         $passwordChanged = ! empty($validated['password']);
@@ -142,6 +151,7 @@ class UserController extends Controller
 
         $user->update($payload);
 
+        // Regista na auditoria diferenciando alteração de perfil de actualização simples
         $roleChanged = $previousRole !== $nextRole;
         $action = $roleChanged ? 'user.role_changed' : 'user.updated';
         $description = $roleChanged
@@ -175,18 +185,21 @@ class UserController extends Controller
     {
         $user = User::findOrFail($id);
 
+        // Bloqueia a eliminação da própria conta actualmente em sessão
         if ((int) Auth::id() === (int) $user->id) {
             return redirect()
                 ->route('user.index')
                 ->with('error', 'Não é possível eliminar a conta actualmente autenticada.');
         }
 
+        // Garante que existe pelo menos um administrador activo no sistema
         if ($user->isAdmin() && User::where('role', User::ROLE_ADMIN)->count() <= 1) {
             return redirect()
                 ->route('user.index')
                 ->with('error', 'O sistema deve manter pelo menos um Administrador activo.');
         }
 
+        // Guarda snapshot dos dados do utilizador antes de o eliminar para registo de auditoria
         $deletedSnapshot = [
             'id' => $user->id,
             'name' => $user->name,
@@ -196,6 +209,7 @@ class UserController extends Controller
 
         $user->delete();
 
+        // Regista a eliminação na trilha de auditoria
         $this->activityLogger->log(
             action: 'user.deleted',
             module: ActivityLog::MODULE_USERS,

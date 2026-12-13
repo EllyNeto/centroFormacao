@@ -1,3 +1,4 @@
+{{-- Vista: Perfil e Detalhes do Formador (admin/teacher/details/index.blade.php) --}}
 @extends('layout.main')
 
 @section('title', 'Detalhes do Formador')

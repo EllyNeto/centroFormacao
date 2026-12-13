@@ -25,6 +25,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class RoomController extends Controller
 {
+    /**
+     * Injeta o serviço de registo de actividades de auditoria.
+     */
     public function __construct(
         private readonly ActivityLogger $activityLogger,
     ) {}
@@ -34,6 +37,7 @@ class RoomController extends Controller
      */
     public function index(Request $request): View
     {
+        // Lê os filtros opcionais por curso, estado e turno
         $courseFilter = $request->integer('course_id') ?: null;
         $statusFilter = $request->string('status')->toString();
         $shiftFilter = $request->string('shift')->toString();
@@ -47,6 +51,7 @@ class RoomController extends Controller
             ])
             ->latest();
 
+        // Aplica os filtros seleccionados na pesquisa
         if ($courseFilter !== null) {
             $query->where('course_id', $courseFilter);
         }
@@ -85,6 +90,7 @@ class RoomController extends Controller
      */
     public function create(): View
     {
+        // Carrega apenas cursos activos, além dos formadores e salas disponíveis
         $courses = Course::where('status', true)->orderBy('name')->get();
         $teachers = Teacher::orderBy('name')->get();
         $classrooms = Classroom::orderBy('number_of_classroom')->get();
@@ -99,6 +105,7 @@ class RoomController extends Controller
     {
         $validated = $request->validated();
 
+        // Verifica conflitos de horário na sala física ou na agenda do formador
         $conflict = $this->findScheduleConflict($validated);
         if ($conflict !== null) {
             return back()
@@ -111,6 +118,7 @@ class RoomController extends Controller
         $validated['max_capacity'] = $classroom->capacity;
         $validated['status'] = 'Aberta';
 
+        // Cria a turma e regista a acção na auditoria
         $room = Room::create($validated);
 
         $this->activityLogger->log(
@@ -152,6 +160,7 @@ class RoomController extends Controller
             ->sortBy(fn (Registration $registration): string => strtolower((string) ($registration->enrollment?->name ?? '')))
             ->values();
 
+        // Contabiliza confirmados vs. pendentes e aplica o filtro escolhido para impressão
         $confirmedCount = $allRegistrations->filter(fn (Registration $registration): bool => $registration->isConfirmed())->count();
         $pendingCount = $allRegistrations->filter(fn (Registration $registration): bool => $registration->isPending())->count();
 
@@ -219,6 +228,7 @@ class RoomController extends Controller
                 'Confirmada Em',
             ], ';');
 
+            // Escreve uma linha CSV para cada formando incluído na lista filtrada
             foreach ($registrations as $index => $registration) {
                 fputcsv($output, [
                     $index + 1,
@@ -266,6 +276,7 @@ class RoomController extends Controller
         $room = Room::findOrFail($id);
         $validated = $request->validated();
 
+        // Verifica conflitos de sala/formador quando a turma permanece activa (não concluída)
         if ($validated['status'] !== 'Concluída') {
             $conflict = $this->findScheduleConflict($validated, $room->id);
             if ($conflict !== null) {
@@ -275,11 +286,13 @@ class RoomController extends Controller
             }
         }
 
+        // Sincroniza a capacidade da turma com a sala física seleccionada e actualiza o registo
         $classroom = Classroom::findOrFail($validated['classroom_id']);
         $validated['max_capacity'] = $classroom->capacity;
 
         $room->update($validated);
 
+        // Regista a actualização na auditoria
         $this->activityLogger->log(
             action: 'room.updated',
             module: ActivityLog::MODULE_ROOMS,
@@ -306,6 +319,7 @@ class RoomController extends Controller
      */
     private function findScheduleConflict(array $validated, ?int $ignoreRoomId = null): ?array
     {
+        // Normaliza os parâmetros de sala, formador, dias da semana, horas e intervalo de datas
         $classroomId = (int) $validated['classroom_id'];
         $teacherId = (int) $validated['teacher_id'];
         $days = array_values((array) ($validated['days_of_week'] ?? []));
@@ -314,6 +328,7 @@ class RoomController extends Controller
         $startDate = ! empty($validated['start_date']) ? (string) $validated['start_date'] : null;
         $endDate = ! empty($validated['end_date']) ? (string) $validated['end_date'] : null;
 
+        // Procura apenas turmas activas que partilhem a mesma sala física ou o mesmo formador
         $candidates = Room::query()
             ->where('status', '!=', 'Concluída')
             ->when($ignoreRoomId !== null, fn ($query) => $query->where('id', '!=', $ignoreRoomId))
@@ -323,6 +338,7 @@ class RoomController extends Controller
             })
             ->get(['id', 'name', 'classroom_id', 'teacher_id', 'days_of_week', 'start_time', 'end_time', 'start_date', 'end_date']);
 
+        // Avalia intersecção de dias, sobreposição horária e cruzamento de datas em cada candidata
         foreach ($candidates as $other) {
             $otherDays = is_array($other->days_of_week) ? $other->days_of_week : [];
             if (empty(array_intersect($days, $otherDays))) {
@@ -348,6 +364,7 @@ class RoomController extends Controller
                 continue;
             }
 
+            // Devolve o conflito indicando se ocorreu por sala física ocupada ou por formador ocupado
             if ((int) $other->classroom_id === $classroomId) {
                 return [
                     'field' => 'classroom_id',
@@ -371,11 +388,13 @@ class RoomController extends Controller
     {
         $room = Room::findOrFail($id);
 
+        // Bloqueia eliminação caso existam matrículas associadas à turma
         if ($room->registrations()->exists()) {
             return redirect()->route('room.index')
                 ->with('error', 'Não é possível eliminar esta turma pois existem matrículas associadas.');
         }
 
+        // Executa a eliminação lógica e regista na auditoria
         $roomName = $room->name;
         $room->delete();
 

@@ -20,6 +20,7 @@ class RegistrationUnitTest extends TestCase
         $registration = new Registration;
 
         $this->assertEquals([
+            'registration_code',
             'student_number',
             'enrollment_id',
             'room_id',
@@ -42,20 +43,32 @@ class RegistrationUnitTest extends TestCase
         $this->assertSame('datetime', $casts['deleted_at']);
     }
 
-    public function test_registration_formatted_code_and_status_badges(): void
+    public function test_registration_formatted_code_is_coded_and_status_badges_match_two_states(): void
     {
-        $registration = new Registration(['status' => 'Activa']);
-        $registration->id = 12;
+        $withStoredCode = new Registration([
+            'registration_code' => 'MAT-2026-482917',
+            'status' => Registration::STATUS_ACTIVE,
+        ]);
+        $withStoredCode->id = 12;
 
-        $this->assertSame('MAT-0012', $registration->formattedCode());
-        $this->assertSame('badge-success', $registration->statusBadgeClass());
-        $this->assertTrue($registration->isConfirmed());
+        $this->assertSame('MAT-2026-482917', $withStoredCode->formattedCode());
+        $this->assertSame('badge-success', $withStoredCode->statusBadgeClass());
+        $this->assertTrue($withStoredCode->isConfirmed());
 
-        $pending = new Registration(['status' => 'Pendente']);
-        $this->assertSame('badge-warning', $pending->statusBadgeClass());
-        $this->assertTrue($pending->isPending());
+        $withoutStoredCode = new Registration([
+            'academic_year' => '2026/2027',
+            'status' => Registration::STATUS_DISABLED,
+        ]);
+        $withoutStoredCode->id = 12;
 
-        $canceled = new Registration(['status' => 'Cancelada']);
-        $this->assertSame('badge-danger', $canceled->statusBadgeClass());
+        $fallbackCode = $withoutStoredCode->formattedCode();
+        $this->assertMatchesRegularExpression('/^MAT-2026-\d{6}$/', $fallbackCode);
+        $this->assertStringNotContainsString('-000012', $fallbackCode);
+        $this->assertSame('badge-danger', $withoutStoredCode->statusBadgeClass());
+        $this->assertTrue($withoutStoredCode->isPending());
+
+        $generatedCode = Registration::generateRegistrationCode('2026');
+        $this->assertMatchesRegularExpression('/^MAT-2026-\d{6}$/', $generatedCode);
+        $this->assertSame([Registration::STATUS_ACTIVE, Registration::STATUS_DISABLED], Registration::STATUSES);
     }
 }

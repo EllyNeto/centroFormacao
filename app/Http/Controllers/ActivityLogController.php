@@ -20,15 +20,18 @@ class ActivityLogController extends Controller
      */
     public function index(Request $request): View
     {
+        // Lê e sanitiza os parâmetros de filtro vindos da query string
         $search = trim($request->string('search')->toString());
         $moduleFilter = trim($request->string('module')->toString());
         $userFilter = $request->integer('user_id') ?: null;
         $dateFrom = trim($request->string('date_from')->toString());
         $dateTo = trim($request->string('date_to')->toString());
 
+        // Inicia a consulta carregando apenas os campos necessários do utilizador autor
         $query = ActivityLog::query()
             ->with('user:id,name,email,role');
 
+        // Aplica pesquisa textual livre sobre descrição, autor, alvo, IP ou código de acção
         if ($search !== '') {
             $like = '%'.$search.'%';
             $query->where(function ($subQuery) use ($like): void {
@@ -40,16 +43,19 @@ class ActivityLogController extends Controller
             });
         }
 
+        // Filtra por módulo apenas se pertencer à lista oficial de módulos auditados
         if ($moduleFilter !== '' && in_array($moduleFilter, ActivityLog::MODULES, true)) {
             $query->where('module', $moduleFilter);
         } else {
             $moduleFilter = '';
         }
 
+        // Filtra pelo utilizador autor seleccionado
         if ($userFilter !== null) {
             $query->where('user_id', $userFilter);
         }
 
+        // Aplica o intervalo de datas validando o formato YYYY-MM-DD
         if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom) === 1) {
             $query->whereDate('created_at', '>=', $dateFrom);
         } else {
@@ -62,17 +68,20 @@ class ActivityLogController extends Controller
             $dateTo = '';
         }
 
+        // Pagina os registos ordenando do mais recente para o mais antigo preservando filtros
         $logs = $query
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(15)
             ->withQueryString();
 
+        // Calcula os contadores resumidos apresentados nos cartões do topo
         $totalLogsCount = ActivityLog::query()->count();
         $todayLogsCount = ActivityLog::query()->whereDate('created_at', today())->count();
         $authLogsCount = ActivityLog::query()->where('module', ActivityLog::MODULE_AUTH)->count();
         $userModuleLogsCount = ActivityLog::query()->where('module', ActivityLog::MODULE_USERS)->count();
 
+        // Prepara as listas auxiliares para os selectores de filtro da interface
         $modules = ActivityLog::MODULES;
         $users = User::query()->orderBy('name')->get(['id', 'name', 'role']);
 

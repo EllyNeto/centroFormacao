@@ -108,6 +108,7 @@
         if (clean.indexOf('/turma') === 0) return 'room';
         if (clean.indexOf('/inscricao') === 0 || clean.indexOf('/inscricoes') === 0) return 'enrollment';
         if (clean.indexOf('/matricula') === 0) return 'registration';
+        if (clean.indexOf('/formando') === 0) return 'student';
         if (clean.indexOf('/pagamento') === 0) return 'payment';
         if (clean.indexOf('/relatorio') === 0) return 'report';
         if (clean.indexOf('/utilizador') === 0) return 'user';
@@ -145,7 +146,7 @@
             var linkKey = resolveModuleKey(new URL(item.href, window.location.origin).pathname);
             var isMatch =
                 linkKey === targetKey ||
-                (linkKey === 'registration' && targetKey === 'enrollment') ||
+                (linkKey === 'registration' && (targetKey === 'enrollment' || targetKey === 'student')) ||
                 (linkKey === 'payment' && targetKey === 'report');
             item.classList.toggle('is-active', isMatch);
         });
@@ -168,7 +169,7 @@
         if (/\/(detalhes|ver|show)(\/|$)/i.test(clean) || /\/\d+$/.test(clean)) {
             return 'detail';
         }
-        if (/^\/(pagamento|matricula|turma|utilizador)/.test(clean)) {
+        if (/^\/(pagamento|matricula|formando|turma|utilizador)/.test(clean)) {
             return 'list-metrics';
         }
         return 'list';

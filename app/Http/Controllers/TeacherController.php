@@ -10,7 +10,6 @@ use App\Models\Teacher;
 use App\Services\ActivityLogger;
 use App\Services\ImageUploadService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
@@ -22,9 +21,9 @@ use Illuminate\View\View;
  * protegida (soft delete). Inclui gestão de fotografias de perfil através do
  * serviço dedicado `ImageUploadService`.
  *
- * @see \App\Services\ImageUploadService Para tratamento de upload de imagens.
- * @see \App\Models\Teacher Modelo de dados do formador.
- * @see \App\Services\ActivityLogger Para registo de auditoria de acções.
+ * @see ImageUploadService Para tratamento de upload de imagens.
+ * @see Teacher Modelo de dados do formador.
+ * @see ActivityLogger Para registo de auditoria de acções.
  */
 class TeacherController extends Controller
 {
@@ -51,10 +50,11 @@ class TeacherController extends Controller
      * A contagem de turmas só é carregada quando a tabela `rooms` existe na base
      * de dados, evitando erros em ambientes de teste ou instalações iniciais.
      *
-     * @return \Illuminate\View\View View com a lista paginada de formadores.
+     * @return View View com a lista paginada de formadores.
      */
     public function index(): View
     {
+        // Inicia a consulta base de formadores
         $query = Teacher::query();
 
         // Carrega a contagem de turmas apenas quando a tabela `rooms` está disponível.
@@ -62,6 +62,7 @@ class TeacherController extends Controller
             $query->withCount('rooms');
         }
 
+        // Pagina os resultados do mais recente para o mais antigo
         $teachers = $query->latest()->paginate(10);
 
         return view('admin.teacher.list.index', compact('teachers'));
@@ -70,7 +71,7 @@ class TeacherController extends Controller
     /**
      * Exibe o formulário de criação de um novo formador.
      *
-     * @return \Illuminate\View\View View do formulário de cadastro.
+     * @return View View do formulário de cadastro.
      */
     public function create(): View
     {
@@ -83,11 +84,12 @@ class TeacherController extends Controller
      * Processa o upload opcional de fotografia através do `ImageUploadService`,
      * cria o registo no banco de dados e regista a acção no log de auditoria.
      *
-     * @param  \App\Http\Requests\Teacher\StoreTeacherRequest  $request  Requête com dados validados.
-     * @return \Illuminate\Http\RedirectResponse Redireciona para a listagem com mensagem de sucesso.
+     * @param  StoreTeacherRequest  $request  Requête com dados validados.
+     * @return RedirectResponse Redireciona para a listagem com mensagem de sucesso.
      */
     public function store(StoreTeacherRequest $request): RedirectResponse
     {
+        // Processa o upload da fotografia de perfil (se enviada) na pasta `teachers`
         $validated = $this->imageUploadService->handleImageUpload(
             $request,
             $request->validated(),
@@ -95,6 +97,7 @@ class TeacherController extends Controller
             directory: 'teachers'
         );
 
+        // Cria o registo do formador e guarda o evento na auditoria
         $teacher = Teacher::create($validated);
 
         $this->activityLogger->log(
@@ -116,12 +119,14 @@ class TeacherController extends Controller
      * cursos e salas físicas onde o formador lecciona.
      *
      * @param  int  $id  Identificador único do formador.
-     * @return \Illuminate\View\View View com os detalhes do formador.
+     * @return View View com os detalhes do formador.
      */
     public function show(int $id): View
     {
+        // Procura o formador ou devolve 404
         $teacher = Teacher::findOrFail($id);
 
+        // Carrega as turmas leccionadas com curso e sala física associados
         if (class_exists(Room::class) && Schema::hasTable('rooms')) {
             $teacher->load(['rooms.course', 'rooms.classroom']);
         }
@@ -133,7 +138,7 @@ class TeacherController extends Controller
      * Exibe o formulário de edição de um formador existente.
      *
      * @param  int  $id  Identificador único do formador.
-     * @return \Illuminate\View\View View do formulário de edição preenchido.
+     * @return View View do formulário de edição preenchido.
      */
     public function edit(int $id): View
     {
@@ -148,12 +153,13 @@ class TeacherController extends Controller
      * Substitui a fotografia anterior quando um novo ficheiro é enviado, através
      * do `ImageUploadService`. Regista a alteração no log de auditoria.
      *
-     * @param  \App\Http\Requests\Teacher\UpdateTeacherRequest  $request  Requête com dados validados.
+     * @param  UpdateTeacherRequest  $request  Requête com dados validados.
      * @param  int  $id  Identificador único do formador.
-     * @return \Illuminate\Http\RedirectResponse Redireciona para a listagem com mensagem de sucesso.
+     * @return RedirectResponse Redireciona para a listagem com mensagem de sucesso.
      */
     public function update(UpdateTeacherRequest $request, int $id): RedirectResponse
     {
+        // Localiza o formador e trata eventual substituição da fotografia
         $teacher = Teacher::findOrFail($id);
 
         $validated = $this->imageUploadService->handleImageUpload(
@@ -163,6 +169,7 @@ class TeacherController extends Controller
             directory: 'teachers'
         );
 
+        // Actualiza os dados e regista a acção no histórico de auditoria
         $teacher->update($validated);
 
         $this->activityLogger->log(
@@ -184,17 +191,19 @@ class TeacherController extends Controller
      * preservando a integridade dos dados académicos.
      *
      * @param  int  $id  Identificador único do formador.
-     * @return \Illuminate\Http\RedirectResponse Redireciona para a listagem com resultado da operação.
+     * @return RedirectResponse Redireciona para a listagem com resultado da operação.
      */
     public function destroy(int $id): RedirectResponse
     {
         $teacher = Teacher::findOrFail($id);
 
+        // Impede eliminar formadores que ainda possuam turmas vinculadas
         if (class_exists(Room::class) && Schema::hasTable('rooms') && $teacher->rooms()->exists()) {
             return redirect()->route('teacher.index')
                 ->with('error', 'Não é possível eliminar este formador pois existem turmas associadas.');
         }
 
+        // Executa a eliminação lógica e regista o evento na auditoria
         $teacherName = $teacher->name;
         $teacher->delete();
 

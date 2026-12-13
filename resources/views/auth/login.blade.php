@@ -8,6 +8,7 @@
 
 @section('content')
 <div>
+    {{-- Alerta informativo de estado (ex.: sessão terminada ou senha redefinida) --}}
     @if (session('status'))
         <div class="cf-auth-alert cf-auth-alert-success" role="status">
             <i class="fa fa-check-circle" aria-hidden="true"></i>
@@ -15,6 +16,7 @@
         </div>
     @endif
 
+    {{-- Alerta de erro de autenticação ou credenciais inválidas --}}
     @if ($errors->any())
         <div class="cf-auth-alert cf-auth-alert-error" role="alert">
             <i class="fa fa-exclamation-circle" aria-hidden="true"></i>
@@ -22,9 +24,11 @@
         </div>
     @endif
 
+    {{-- Formulário de autenticação com validação de email e palavra-passe --}}
     <form action="{{ route('login.store') }}" method="POST" data-auth-form="1" novalidate>
         @csrf
 
+        {{-- Campo de endereço de email --}}
         <div class="cf-field">
             <label for="email" class="cf-field-label">Endereço de email</label>
             <input
@@ -43,6 +47,7 @@
             @enderror
         </div>
 
+        {{-- Campo de palavra-passe --}}
         <div class="cf-field">
             <label for="password" class="cf-field-label">Palavra-passe</label>
             <input
@@ -59,6 +64,7 @@
             @enderror
         </div>
 
+        {{-- Ligação para recuperação de palavra-passe e botão de submissão --}}
         <div class="cf-auth-row">
             <a href="{{ route('password.request') }}" class="cf-auth-link">
                 Esqueceu a palavra-passe?

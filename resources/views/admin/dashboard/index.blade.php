@@ -8,6 +8,7 @@
 @section('title', 'Dashboard')
 
 @section('content')
+{{-- Cálculo da saudação conforme a hora do dia e variáveis auxiliares dos KPIs --}}
 @php
     $hour = (int) now()->format('H');
     $greeting = $hour < 12 ? 'Bom dia' : ($hour < 18 ? 'Boa tarde' : 'Boa noite');
@@ -16,6 +17,7 @@
 @endphp
 <div class="content-body">
     <div class="container-fluid">
+        {{-- Alertas de feedback de sessão (sucesso ou erro) --}}
         @if (session('success'))
             <div class="alert alert-success alert-dismissible fade show mb-4 cf-animate-in">
                 <i class="fa fa-check-circle me-2"></i>{{ session('success') }}
@@ -357,6 +359,7 @@
 
         {{-- 5. Acesso Rápido Operacional: Turmas Activas (destaque) + Apoio Financeiro --}}
         <div class="row g-3">
+            {{-- Tabela rápida das turmas abertas ou em curso com progresso de vagas --}}
             <div class="col-xl-6">
                 <div class="card cf-dashboard-card cf-academia-card cf-animate-in mb-0">
                     <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -424,6 +427,7 @@
                 </div>
             </div>
 
+            {{-- Tabela rápida do resumo financeiro e últimos pagamentos registados --}}
             <div class="col-xl-6">
                 <div class="card cf-dashboard-card cf-academia-card cf-animate-in mb-0">
                     <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">

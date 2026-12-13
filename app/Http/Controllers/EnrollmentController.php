@@ -11,24 +11,25 @@ use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\ImageUploadService;
 use App\Services\PaymentEnrollmentSyncService;
-use App\Services\StudentNumberService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Controlador de Gestão de Inscrições / Candidaturas (`EnrollmentController`).
  *
  * Responsável pelo ciclo de vida das inscrições de candidatos no centro de formação:
- * listagem, registo inicial com snapshot do valor do curso, edição, visualização
- * de detalhes com histórico financeiro e eliminação protegida. Inclui integração
- * com o serviço de sincronização de pagamentos (`PaymentEnrollmentSyncService`) e
- * o serviço de upload de imagens (`ImageUploadService`).
+ * listagem com filtros, registo inicial com snapshot do valor do curso, edição,
+ * visualização de detalhes com histórico financeiro e eliminação protegida.
+ * Inclui integração com o serviço de sincronização de pagamentos
+ * (`PaymentEnrollmentSyncService`) e o serviço de upload de imagens
+ * (`ImageUploadService`).
  *
- * @see \App\Services\PaymentEnrollmentSyncService Para sincronização de estados financeiros.
- * @see \App\Services\ImageUploadService Para tratamento de upload de imagens.
- * @see \App\Models\Enrollment Modelo de dados de inscrição.
+ * @see PaymentEnrollmentSyncService Para sincronização de estados financeiros.
+ * @see ImageUploadService Para tratamento de upload de imagens.
+ * @see Enrollment Modelo de dados de inscrição.
  */
 class EnrollmentController extends Controller
 {
@@ -60,27 +61,218 @@ class EnrollmentController extends Controller
     }
 
     /**
-     * Lista todas as inscrições registadas com curso e pagamentos pré-carregados.
+     * Lista todas as inscrições registadas com filtros opcionais e paginação.
+     *
+     * Filtros disponíveis:
+     * - `course_id`: filtra inscrições por curso específico.
+     * - `status`: filtra pelo estado da inscrição (Pendente, Matriculado, Pago, Cancelado, etc.).
+     * - `shift`: filtra inscrições pelo turno pretendido (Manhã, Tarde, Noite).
      *
      * Utiliza eager loading para evitar consultas N+1 ao aceder aos dados do curso
      * e pagamentos de cada inscrição na listagem.
      *
-     * @return \Illuminate\View\View View com a lista paginada de inscrições.
+     * @param  Request  $request  Requête HTTP com parâmetros de filtro.
+     * @return View View com a lista paginada e filtrada de inscrições.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
-        // Carrega as relações course e payments para evitar consultas N+1.
-        $enrollments = Enrollment::with(['course', 'payments'])
-            ->latest()
-            ->paginate(10);
+        [$query, $filters] = $this->buildFilteredQuery($request);
 
-        return view('admin.enrollment.list.index', compact('enrollments'));
+        // Ordena pelos mais recentes e pagina com preservação dos parâmetros de filtro na URL.
+        $enrollments = $query->latest()->paginate(10)->withQueryString();
+
+        // Carrega todos os cursos e anos disponíveis para os selects de filtro na vista.
+        $courses = Course::orderBy('name')->get(['id', 'name']);
+        $years = Enrollment::query()
+            ->whereNotNull('created_at')
+            ->pluck('created_at')
+            ->map(static fn ($timestamp): string => $timestamp->format('Y'))
+            ->unique()
+            ->sortDesc()
+            ->values();
+
+        // Listas de valores permitidos para os selects de estado e turno.
+        $statuses = Enrollment::STATUSES;
+        $shifts = Enrollment::SHIFTS;
+
+        return view('admin.enrollment.list.index', [
+            'enrollments' => $enrollments,
+            'courses' => $courses,
+            'years' => $years,
+            'courseFilter' => $filters['course_id'],
+            'statusFilter' => $filters['status'],
+            'shiftFilter' => $filters['shift'],
+            'yearFilter' => $filters['year'],
+            'dateFrom' => $filters['date_from'],
+            'dateTo' => $filters['date_to'],
+            'search' => $filters['search'],
+            'statuses' => $statuses,
+            'shifts' => $shifts,
+        ]);
+    }
+
+    /**
+     * Gera o relatório imprimível em formato A4 das inscrições respeitando os filtros aplicados.
+     */
+    public function printReport(Request $request): View
+    {
+        [$query, $filters] = $this->buildFilteredQuery($request);
+
+        $enrollments = $query->latest()->get();
+
+        $selectedCourseName = $filters['course_id'] !== null
+            ? (Course::where('id', $filters['course_id'])->value('name') ?? 'N/A')
+            : 'Todos';
+
+        $totals = [
+            'total' => $enrollments->count(),
+            'enrolled' => $enrollments->where('status', 'Matriculado')->count(),
+            'paid' => $enrollments->where('status', 'Pago')->count(),
+            'pending' => $enrollments->where('status', 'Pendente')->count(),
+        ];
+
+        $shiftStats = collect(Enrollment::SHIFTS)->map(static fn (string $shift): array => [
+            'shift' => $shift,
+            'count' => $enrollments->where('shift', $shift)->count(),
+        ]);
+
+        return view('admin.enrollment.report.print', compact(
+            'enrollments',
+            'filters',
+            'selectedCourseName',
+            'totals',
+            'shiftStats',
+        ));
+    }
+
+    /**
+     * Exporta o relatório de inscrições filtradas em formato CSV (UTF-8 com BOM).
+     */
+    public function exportReport(Request $request): StreamedResponse
+    {
+        [$query] = $this->buildFilteredQuery($request);
+
+        $enrollments = $query->latest()->get();
+        $filename = 'relatorio-inscricoes-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(static function () use ($enrollments): void {
+            $handle = fopen('php://output', 'w');
+            if ($handle === false) {
+                return;
+            }
+
+            // BOM UTF-8 para abertura correcta com acentuação no Excel
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            fputcsv($handle, [
+                'Código',
+                'Candidato',
+                'BI',
+                'Género',
+                'Contacto',
+                'Email',
+                'Curso',
+                'Turno',
+                'Estado',
+                'Data',
+            ], ';');
+
+            $sanitizeCsv = static function (?string $value): string {
+                $str = (string) ($value ?? '');
+                if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+                    return "'".$str;
+                }
+
+                return $str;
+            };
+
+            foreach ($enrollments as $enrollment) {
+                fputcsv($handle, [
+                    $enrollment->formattedCode(),
+                    $sanitizeCsv($enrollment->name),
+                    $sanitizeCsv($enrollment->number_of_identify),
+                    $sanitizeCsv($enrollment->gender ?: '-'),
+                    $sanitizeCsv($enrollment->phone),
+                    $sanitizeCsv($enrollment->email),
+                    $sanitizeCsv($enrollment->course->name ?? 'N/A'),
+                    $sanitizeCsv($enrollment->shift),
+                    $sanitizeCsv($enrollment->status),
+                    $enrollment->created_at ? $enrollment->created_at->format('d/m/Y') : '-',
+                ], ';');
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    /**
+     * Constrói a query filtrada de inscrições partilhada entre listagem, relatório A4 e exportação CSV.
+     *
+     * @return array{0: Builder<Enrollment>, 1: array{course_id: int|null, status: string, shift: string, year: string, date_from: string, date_to: string, search: string}}
+     */
+    private function buildFilteredQuery(Request $request): array
+    {
+        $courseFilter = $request->integer('course_id') ?: null;
+        $statusFilter = trim($request->string('status')->toString());
+        $yearFilter = trim($request->string('year')->toString());
+        $dateFrom = trim($request->string('date_from')->toString());
+        $dateTo = trim($request->string('date_to')->toString());
+        $search = trim($request->string('search')->toString());
+        $shiftFilter = trim($request->string('shift')->toString());
+
+        $query = Enrollment::with(['course', 'payments']);
+
+        if ($courseFilter !== null) {
+            $query->where('course_id', $courseFilter);
+        }
+
+        if ($statusFilter !== '' && in_array($statusFilter, Enrollment::STATUSES, true)) {
+            $query->where('status', $statusFilter);
+        }
+
+        if ($shiftFilter !== '' && in_array($shiftFilter, Enrollment::SHIFTS, true)) {
+            $query->where('shift', $shiftFilter);
+        }
+
+        if ($yearFilter !== '' && preg_match('/^\d{4}$/', $yearFilter) === 1) {
+            $query->whereYear('created_at', (int) $yearFilter);
+        }
+
+        if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom) === 1) {
+            $query->whereDate('created_at', '>=', $dateFrom);
+        }
+
+        if ($dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo) === 1) {
+            $query->whereDate('created_at', '<=', $dateTo);
+        }
+
+        if ($search !== '') {
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
+            $like = '%'.$escaped.'%';
+            $query->where(function ($subQuery) use ($like): void {
+                $subQuery->where('name', 'like', $like)
+                    ->orWhere('email', 'like', $like)
+                    ->orWhere('number_of_identify', 'like', $like);
+            });
+        }
+
+        return [$query, [
+            'course_id' => $courseFilter,
+            'status' => $statusFilter,
+            'shift' => $shiftFilter,
+            'year' => $yearFilter,
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
+            'search' => $search,
+        ]];
     }
 
     /**
      * Exibe o formulário de criação de nova inscrição com lista de cursos activos.
      *
-     * @return \Illuminate\View\View View do formulário de inscrição.
+     * @return View View do formulário de inscrição.
      */
     public function create(): View
     {
@@ -99,8 +291,8 @@ class EnrollmentController extends Controller
      * iniciais (valor do curso e desconto), define o estado como Pendente e regista
      * a acção no log de auditoria.
      *
-     * @param  \App\Http\Requests\Enrollment\StoreEnrollmentRequest  $request  Requête com dados validados.
-     * @return \Illuminate\Http\RedirectResponse Redireciona para a listagem com mensagem de sucesso.
+     * @param  StoreEnrollmentRequest  $request  Requête com dados validados.
+     * @return RedirectResponse Redireciona para a listagem com mensagem de sucesso.
      */
     public function store(StoreEnrollmentRequest $request): RedirectResponse
     {
@@ -145,7 +337,7 @@ class EnrollmentController extends Controller
      * exibir todas as informações relevantes numa única consulta.
      *
      * @param  int  $id  Identificador único da inscrição.
-     * @return \Illuminate\View\View View com os detalhes da inscrição.
+     * @return View View com os detalhes da inscrição.
      */
     public function show(int $id): View
     {
@@ -163,7 +355,7 @@ class EnrollmentController extends Controller
      * para permitir alteração sem perder a referência original.
      *
      * @param  int  $id  Identificador único da inscrição.
-     * @return \Illuminate\View\View View do formulário de edição preenchido.
+     * @return View View do formulário de edição preenchido.
      */
     public function edit(int $id): View
     {
@@ -185,9 +377,9 @@ class EnrollmentController extends Controller
      * Processa upload de fotografia, aplica campos financeiros (apenas para administradores),
      * actualiza o registo e dispara a sincronização de pagamentos se houver alteração financeira.
      *
-     * @param  \App\Http\Requests\Enrollment\UpdateEnrollmentRequest  $request  Requête com dados validados.
+     * @param  UpdateEnrollmentRequest  $request  Requête com dados validados.
      * @param  int  $id  Identificador único da inscrição.
-     * @return \Illuminate\Http\RedirectResponse Redireciona para a listagem com mensagem de sucesso.
+     * @return RedirectResponse Redireciona para a listagem com mensagem de sucesso.
      */
     public function update(UpdateEnrollmentRequest $request, int $id): RedirectResponse
     {
@@ -238,7 +430,7 @@ class EnrollmentController extends Controller
      * preservando a integridade financeira e acadêmica.
      *
      * @param  int  $id  Identificador único da inscrição.
-     * @return \Illuminate\Http\RedirectResponse Redireciona para a listagem com resultado da operação.
+     * @return RedirectResponse Redireciona para a listagem com resultado da operação.
      */
     public function destroy(int $id): RedirectResponse
     {
@@ -280,8 +472,8 @@ class EnrollmentController extends Controller
      * personalizados e descontos.
      *
      * @param  array<string, mixed>  $validated  Dados já validados pelo Form Request.
-     * @param  \App\Models\Course  $course  Curso associado à inscrição.
-     * @param  \App\Models\User|null  $actor  Utilizador que está a efectuar a operação.
+     * @param  Course  $course  Curso associado à inscrição.
+     * @param  User|null  $actor  Utilizador que está a efectuar a operação.
      * @return array<string, mixed> Dados validados com campos financeiros preenchidos.
      */
     private function applyInitialFinancialFields(array $validated, Course $course, ?User $actor): array
@@ -318,8 +510,8 @@ class EnrollmentController extends Controller
      * Aplica alterações financeiras na edição apenas quando o utilizador é Administrador.
      *
      * @param  array<string, mixed>  $validated  Dados já validados pelo Form Request.
-     * @param  \App\Models\Enrollment  $enrollment  Inscrição a ser actualizada.
-     * @param  \App\Models\User|null  $actor  Utilizador que está a efectuar a operação.
+     * @param  Enrollment  $enrollment  Inscrição a ser actualizada.
+     * @param  User|null  $actor  Utilizador que está a efectuar a operação.
      * @return array{0: array<string, mixed>, 1: bool} Tuplo com dados validados e flag de alteração financeira.
      */
     private function applyUpdatedFinancialFields(array $validated, Enrollment $enrollment, ?User $actor): array

@@ -12,6 +12,7 @@
         <div class="row">
             <div class="col-xl-12">
                 <div class="card shadow-sm border-0">
+                    {{-- Cabeçalho do cartão com nome do curso e botão de retorno --}}
                     <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
                         <h4 class="card-title mb-0 text-primary fw-bold">
                             <i class="fa fa-edit me-2"></i>Editar: {{ $course->name }}
@@ -30,7 +31,9 @@
                             {{-- Alerta centralizado do Laravel para erros de validação dos campos --}}
                             <x-alerts type="error" :errors="$errors" />
 
+                            {{-- Campos editáveis do curso --}}
                             <div class="row">
+                                {{-- Nome do curso --}}
                                 <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
                                     <label for="name" class="form-label text-primary fw-semibold">
                                         Nome do Curso <span class="text-danger">*</span>
@@ -44,6 +47,7 @@
                                     @enderror
                                 </div>
 
+                                {{-- Carga horária total em horas --}}
                                 <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
                                     <label for="duration" class="form-label text-primary fw-semibold">
                                         Carga Horária <span class="text-danger">*</span>
@@ -61,6 +65,7 @@
                                     </div>
                                 </div>
 
+                                {{-- Valor da propina em Kwanzas --}}
                                 <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
                                     <label for="value" class="form-label text-primary fw-semibold">
                                         Preço do Curso<span class="text-danger">*</span>
@@ -77,6 +82,7 @@
                                     </div>
                                 </div>
 
+                                {{-- Estado de activação (Activo / Inactivo) --}}
                                 <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
                                     <label for="status" class="form-label text-primary fw-semibold">
                                         Estado <span class="text-danger">*</span>
@@ -90,6 +96,7 @@
                                     @enderror
                                 </div>
 
+                                {{-- Descrição ou observações sobre o curso --}}
                                 <div class="col-12 mb-3">
                                     <label for="description" class="form-label text-primary fw-semibold">
                                         Observação
@@ -104,6 +111,7 @@
                             </div>
                         </div>
 
+                        {{-- Rodapé com botão de actualização --}}
                         <div class="card-footer px-4 py-3 bg-light border-top d-flex justify-content-end align-items-center gap-2">
                             <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center">
                                 <i class="fa fa-refresh me-1"></i> Actualizar Curso

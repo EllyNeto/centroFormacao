@@ -1,13 +1,7 @@
-		<!--**********************************
-            Content body start
-        ***********************************-->
-        <!--**********************************
-            Content body start
-        ***********************************-->
+{{-- Componente demonstrativo de cartões, gráficos, calendário e tabelas do tema base (components/graphic.blade.php) --}}
 		<div class="content-body">
-            <!-- row -->
 			<div class="container-fluid">
-				<!-- Row -->
+				{{-- Linha 1: Cartões de indicadores resumidos (Estudantes, Formadores, Eventos, Refeições) --}}
 				<div class="row">
 					<div class="col-xl-12">
 						<div class="card">
@@ -70,8 +64,8 @@
 						</div>
 					</div>
 				</div>
+				{{-- Linha 2: Gráficos de desempenho semanal e visão geral por período --}}
 				<div class="row">
-					<div class="col-xl-6 ">
 						<div class="card crypto-chart ">
 							<div class="card-header pb-0 border-0 flex-wrap">
 								<div class="mb-2 mb-sm-0">
@@ -134,7 +128,9 @@
 						</div>
 					</div>
 				</div>
+				{{-- Linha 3: Calendário escolar e tabela de detalhes de formadores --}}
 				<div class="row">
+					{{-- Cartão do calendário escolar --}}
 					<div class="col-xl-4 wow fadeInUp" data-wow-delay="1.5s">
 						<div class="card">
 							<div class="card-header pb-0 border-0 flex-wrap">
@@ -149,7 +145,7 @@
 							</div>
 						</div>
 					</div>
-					<!--column-->
+					{{-- Cartão com tabela de desempenho e honorários de formadores --}}
 					<div class="col-xl-8">
 						<div class="card">
 							<div class="card-header py-3 border-0 px-3">
@@ -288,9 +284,7 @@
 							</div>
 						</div>
 					</div>
-					<!--/column-->
-				</div>
-				<!-- column-->
+				{{-- Linha 4: Tabela de estudantes com pagamentos pendentes --}}
 				<div class="col-xl-12">
 					<div class="card">
 						<div class="card-header border-0 p-3">
@@ -858,7 +852,4 @@
 				</div>
 			</div>
 		</div>
-		
-        <!--**********************************
-            Content body end
-        ***********************************-->
+		{{-- Fim do corpo principal do componente --}}

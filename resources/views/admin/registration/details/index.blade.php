@@ -8,6 +8,7 @@
 @section('content')
 <div class="content-body">
     <div class="container-fluid">
+        {{-- Mensagens de feedback da sessão (confirmação, edição, etc.) --}}
         @if (session('success'))
             <div class="alert alert-success alert-dismissible fade show mb-4">
                 <i class="fa fa-check-circle me-2"></i>{{ session('success') }}
@@ -25,6 +26,7 @@
         <div class="row">
             <div class="col-xl-12">
                 <div class="card">
+                    {{-- Cabeçalho com código da matrícula, estado financeiro e acções rápidas --}}
                     <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center border-bottom gap-2">
                         <div>
                             <div class="d-flex flex-wrap align-items-center gap-2">

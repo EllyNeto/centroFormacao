@@ -16,64 +16,83 @@
 				<div class="card" id="accordion-four">
 					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
 						<h4 class="card-title mb-0">Inscrições</h4>
-						@if (Auth::user()?->canEdit())
-							<a href="{{ route('enrollment.create') }}" class="btn btn-primary btn-sm" aria-label="Registar nova inscrição">
-								Registar<span class="d-none d-sm-inline"> Inscrição</span>
+						<div class="d-flex flex-wrap gap-2">
+							<a href="{{ route('enrollment.report', request()->query()) }}" target="_blank" class="btn btn-outline-primary btn-sm" aria-label="Gerar relatório de inscrições">
+								<i class="fa fa-file-text-o me-1"></i> Gerar<span class="d-none d-sm-inline"> Relatório</span>
 							</a>
-						@endif
-						{{-- Barra de Filtros 
-                        <form action="{{ route('payment.index') }}" method="GET" class="row g-2 align-items-end mb-4 p-3 border rounded bg-light">
-                            <div class="col-12 col-md-6 col-lg-3">
-                                <label for="search" class="form-label small font-w600 text-muted mb-1">Pesquisar</label>
-                                <input type="text" name="search" id="search" class="form-control form-control-sm" value="{{ $search }}" placeholder="Factura, recibo, candidato ou BI...">
-                            </div>
-                            <div class="col-12 col-sm-6 col-md-3 col-lg-2">
-                                <label for="type_filter" class="form-label small font-w600 text-muted mb-1">Tipo</label>
-                                <select name="payment_type" id="type_filter" class="form-control form-control-sm select2-select">
-                                    <option value="">Todos os Tipos</option>
-                                    @foreach ($types as $typeOption)
-                                        <option value="{{ $typeOption }}" {{ ($typeFilter ?? '') === $typeOption ? 'selected' : '' }}>
-                                            {{ $typeOption }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div class="col-12 col-sm-6 col-md-3 col-lg-2">
-                                <label for="status_filter" class="form-label small font-w600 text-muted mb-1">Estado</label>
-                                <select name="status" id="status_filter" class="form-control form-control-sm select2-select">
-                                    <option value="">Todos os Estados</option>
-                                    @foreach ($statuses as $statusOption)
-                                        <option value="{{ $statusOption }}" {{ $statusFilter === $statusOption ? 'selected' : '' }}>
-                                            {{ $statusOption }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div class="col-12 col-sm-6 col-md-3 col-lg-3">
-                                <label for="method_filter" class="form-label small font-w600 text-muted mb-1">Método</label>
-                                <select name="payment_method" id="method_filter" class="form-control form-control-sm select2-select">
-                                    <option value="">Todos os Métodos</option>
-                                    @foreach ($methods as $methodOption)
-                                        <option value="{{ $methodOption }}" {{ $methodFilter === $methodOption ? 'selected' : '' }}>
-                                            {{ $methodOption }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div class="col-12 col-lg-2 d-flex gap-2">
-                                <button type="submit" class="btn btn-primary btn-sm flex-grow-1">
-                                    <i class="fa fa-filter me-1"></i> Filtrar
-                                </button>
-                                @if ($search !== '' || $statusFilter !== '' || $methodFilter !== '' || ($typeFilter ?? '') !== '')
-                                    <a href="{{ route('payment.index') }}" class="btn btn-outline-secondary btn-sm" title="Limpar filtros">
-                                        <i class="fa fa-times"></i>
-                                    </a>
-                                @endif
-                            </div>
-                        </form>--}}
+							@if (Auth::user()?->canEdit())
+								<a href="{{ route('enrollment.create') }}" class="btn btn-primary btn-sm" aria-label="Registar nova inscrição">
+									Registar<span class="d-none d-sm-inline"> Inscrição</span>
+								</a>
+							@endif
+						</div>
 					</div>
 
 					<div class="card-body p-4">
+						{{-- Barra de Filtros --}}
+						<form action="{{ route('enrollment.index') }}" method="GET" class="row g-2 align-items-end mb-4 p-3 border rounded bg-light">
+							{{-- <div class="col-12 col-md-6 col-lg-3">
+								<label for="search" class="form-label small font-w600 text-muted mb-1">Pesquisar</label>
+								<input type="text" name="search" id="search" class="form-control form-control-sm" value="{{ $search }}" placeholder="Nome, email ou BI...">
+							</div> --}}
+							<div class="col-12 col-sm-6 col-lg-3">
+								<label for="course_filter" class="form-label small font-w600 text-muted mb-1">Curso</label>
+								<select name="course_id" id="course_filter" class="form-control form-control-sm select2-select">
+									<option value="">Todos os Cursos</option>
+									@foreach ($courses as $courseOption)
+										<option value="{{ $courseOption->id }}" {{ (int) $courseFilter === (int) $courseOption->id ? 'selected' : '' }}>
+											{{ $courseOption->name }}
+										</option>
+									@endforeach
+								</select>
+							</div>
+							<div class="col-12 col-sm-6 col-lg-3">
+								<label for="status_filter" class="form-label small font-w600 text-muted mb-1">Estado</label>
+								<select name="status" id="status_filter" class="form-control form-control-sm select2-select">
+									<option value="">Todos os Estados</option>
+									@foreach ($statuses as $statusOption)
+										<option value="{{ $statusOption }}" {{ $statusFilter === $statusOption ? 'selected' : '' }}>
+											{{ $statusOption }}
+										</option>
+									@endforeach
+								</select>
+							</div>
+							<div class="col-12 col-sm-6 col-lg-3">
+								<label for="shift_filter" class="form-label small font-w600 text-muted mb-1">Turno</label>
+								<select name="shift" id="shift_filter" class="form-control form-control-sm select2-select">
+									<option value="">Todos os Turnos</option>
+									@foreach ($shifts as $shiftOption)
+										<option value="{{ $shiftOption }}" {{ $shiftFilter === $shiftOption ? 'selected' : '' }}>
+											{{ $shiftOption }}
+										</option>
+									@endforeach
+								</select>
+							</div>
+							<div class="col-12 col-sm-6 col-lg-3">
+								<label for="year_filter" class="form-label small font-w600 text-muted mb-1">Ano</label>
+								<select name="year" id="year_filter" class="form-control form-control-sm select2-select">
+									<option value="">Todos os Anos</option>
+									@foreach ($years as $yearOption)
+										<option value="{{ $yearOption }}" {{ $yearFilter === $yearOption ? 'selected' : '' }}>
+											{{ $yearOption }}
+										</option>
+									@endforeach
+								</select>
+							</div>
+							<div class="col-12 col-lg-11 d-flex">
+								<button type="submit" class="btn btn-primary btn-sm w-100">
+									<i class="fa fa-filter me-1"></i> Filtrar
+								</button>
+							</div>
+							<div class="col-12 col-lg-1 d-flex">
+								@if ($courseFilter !== null || $statusFilter !== '' || $shiftFilter !== '' || $yearFilter !== '')
+									<a href="{{ route('enrollment.index') }}" class="btn btn-outline-danger btn-sm w-100" title="Limpar filtros">
+										<i class="fa fa-times"></i>
+									</a>
+								@endif
+							</div>
+						</form>
+
 						{{-- Mensagem de Sucesso --}}
 						@if (session('success'))
 							<div class="alert alert-success alert-dismissible fade show mb-4 enrollment-alert">

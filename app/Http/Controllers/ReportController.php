@@ -47,6 +47,7 @@ class ReportController extends Controller
      */
     public function exportCourseAdoption(Request $request): StreamedResponse
     {
+        // Reutiliza exactamente os mesmos dados filtrados do painel e da versão de impressão
         $data = $this->buildCourseAdoptionData($request);
         $courseMetrics = $data['courseMetrics'];
         $totals = $data['totals'];
@@ -62,6 +63,7 @@ class ReportController extends Controller
             // BOM UTF-8 garante leitura correcta de acentuação em português no Excel.
             fwrite($output, "\xEF\xBB\xBF");
 
+            // Cabeçalho das colunas do relatório CSV
             fputcsv($output, [
                 'Curso',
                 'Valor (Kz)',
@@ -80,6 +82,7 @@ class ReportController extends Controller
                 'Receita Confirmada (Kz)',
             ], ';');
 
+            // Escreve uma linha por cada curso incluído nos filtros
             foreach ($courseMetrics as $row) {
                 fputcsv($output, [
                     $row['course_name'],
@@ -139,6 +142,7 @@ class ReportController extends Controller
      */
     private function buildCourseAdoptionData(Request $request): array
     {
+        // Extrai filtros da requisição e selecciona os cursos abrangidos
         $filters = $this->extractFilters($request);
 
         $coursesQuery = Course::withCount('rooms')->orderBy('name');
@@ -147,10 +151,12 @@ class ReportController extends Controller
         }
         $selectedCourses = $coursesQuery->get();
 
+        // Carrega inscrições, matrículas e pagamentos já filtrados
         $enrollments = $this->fetchFilteredEnrollments($filters);
         $registrations = $this->fetchFilteredRegistrations($filters);
         $payments = $this->fetchFilteredPayments($filters);
 
+        // Consolida métricas por curso, totais globais, distribuição por turno e tendência mensal
         $courseMetrics = $this->buildCourseMetrics($selectedCourses, $enrollments, $registrations, $payments);
         [$totals, $genderStats] = $this->buildGlobalTotalsAndGenderStats($courseMetrics);
 
@@ -167,6 +173,7 @@ class ReportController extends Controller
             'courseShares' => $courseMetrics->pluck('adoption_share')->all(),
         ];
 
+        // Carrega opções disponíveis para os selectores do formulário de filtros
         $allCourses = Course::orderBy('name')->get(['id', 'name']);
         $academicYears = Registration::select('academic_year')
             ->distinct()
@@ -322,6 +329,7 @@ class ReportController extends Controller
         Collection $registrations,
         Collection $payments,
     ): Collection {
+        // Indexa inscrições, matrículas e pagamentos por `course_id` para agregação em O(n)
         $enrollmentsByCourse = $enrollments->groupBy('course_id');
         $registrationsByCourse = $registrations->groupBy(
             fn (Registration $registration): int => (int) ($registration->enrollment?->course_id ?? $registration->room?->course_id ?? 0)
@@ -330,10 +338,12 @@ class ReportController extends Controller
             fn (Payment $payment): int => (int) ($payment->enrollment?->course_id ?? 0)
         );
 
+        // Total global de matrículas confirmadas usado no cálculo da quota de adesão (%)
         $totalConfirmedAllCourses = $registrations
             ->filter(fn (Registration $registration): bool => $registration->isConfirmed())
             ->count();
 
+        // Calcula os indicadores individuais de cada curso e ordena por maior número de confirmados
         return $selectedCourses->map(function (Course $course) use (
             $enrollmentsByCourse,
             $registrationsByCourse,
@@ -465,6 +475,7 @@ class ReportController extends Controller
             7 => 'Jul', 8 => 'Ago', 9 => 'Set', 10 => 'Out', 11 => 'Nov', 12 => 'Dez',
         ];
 
+        // Agrupa os lançamentos dos últimos 6 meses cronologicamente
         $monthlyTrend = [];
         for ($i = 5; $i >= 0; $i--) {
             $month = Carbon::now()->startOfMonth()->subMonths($i);

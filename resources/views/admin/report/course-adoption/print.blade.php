@@ -16,6 +16,7 @@
     <script src="{{ asset('js/print-students.js') }}?v={{ filemtime(public_path('js/print-students.js')) }}" defer></script>
 </head>
 <body>
+    {{-- Barra superior de acções (voltar, exportar CSV e imprimir PDF) oculta na impressão --}}
     <div class="no-print-bar no-print">
         <a href="{{ route('report.courseAdoption', request()->query()) }}" class="btn btn-secondary">
             <i class="fa fa-arrow-left"></i> Voltar ao Relatório
@@ -30,7 +31,9 @@
         </div>
     </div>
 
+    {{-- Folha A4 formatada do relatório para impressão --}}
     <div class="sheet">
+        {{-- Cabeçalho institucional e resumo dos filtros aplicados --}}
         <div class="doc-header">
             <h2>Centro de Formação Profissional</h2>
             <h1>Relatório de Matrículas e Adesão aos Cursos</h1>
@@ -42,6 +45,7 @@
             </p>
         </div>
 
+        {{-- Faixa de indicadores globais (KPIs) --}}
         <div class="kpi-strip">
             <div class="kpi-box">
                 <small>Inscrições</small>
@@ -61,6 +65,7 @@
             </div>
         </div>
 
+        {{-- Tabela consolidada de adesão, género, conversão e receita por curso --}}
         <div class="doc-table-wrap">
             <table class="students-table">
                 <thead>
@@ -111,7 +116,9 @@
             </table>
         </div>
 
+        {{-- Tabela de distribuição de inscrições e matrículas por turno --}}
         <h3 class="doc-section-heading">Distribuição por Turno</h3>
+        {{-- Tabela consolidada de adesão, género, conversão e receita por curso --}}
         <div class="doc-table-wrap">
             <table class="students-table">
                 <thead>
@@ -135,6 +142,7 @@
             </table>
         </div>
 
+        {{-- Bloco de assinaturas e carimbo oficial --}}
         <div class="signature-section">
             <div class="signature-box">
                 <div class="signature-line"></div>
@@ -148,6 +156,7 @@
             </div>
         </div>
 
+        {{-- Rodapé do documento impresso com data/hora de emissão --}}
         <div class="doc-footer">
             <span>Emitido em: {{ now()->format('d/m/Y \à\s H:i') }}</span>
             <span>Sistema Integrado de Gestão do Centro de Formação</span>

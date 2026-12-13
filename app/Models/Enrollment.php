@@ -31,8 +31,34 @@ class Enrollment extends Model
         'Feminino',
     ];
 
+    /**
+     * Estados administrativos possíveis de uma inscrição.
+     *
+     * @var list<string>
+     */
+    public const STATUSES = [
+        'Pendente',
+        'Pago',
+        'Matriculado',
+        'Lista de Espera',
+        'Cancelado',
+    ];
+
+    /**
+     * Turnos disponíveis para as inscrições.
+     *
+     * @var list<string>
+     */
+    public const SHIFTS = [
+        'Manhã',
+        'Tarde',
+        'Noite',
+    ];
+
+    /** Tabela associada ao modelo na base de dados. */
     protected $table = 'enrollments';
 
+    /** Campos permitidos para atribuição em massa. */
     protected $fillable = [
         'name',
         'email',
@@ -51,6 +77,7 @@ class Enrollment extends Model
         'fee_updated_at',
     ];
 
+    /** Conversões automáticas de tipos para datas e valores monetários. */
     protected $casts = [
         'date' => 'datetime',
         'course_fee' => 'decimal:2',
@@ -193,10 +220,12 @@ class Enrollment extends Model
      */
     private function sumConfirmedPaymentsCents(bool $tuitionOnly): int
     {
+        // Reaproveita a relação já carregada em memória quando disponível para evitar consultas extras
         $payments = $this->relationLoaded('payments')
             ? $this->payments->where('status', Payment::STATUS_CONFIRMED)
             : $this->payments()->where('status', Payment::STATUS_CONFIRMED)->get(['amount', 'payment_type']);
 
+        // Acumula apenas os pagamentos da categoria pedida (propina ou taxas adicionais)
         $totalCents = 0;
         foreach ($payments as $payment) {
             $isTuition = ($payment->payment_type ?: Payment::TYPE_TUITION) === Payment::TYPE_TUITION;
@@ -221,10 +250,12 @@ class Enrollment extends Model
      */
     public function pendingPaymentsCents(): int
     {
+        // Obtém apenas os montantes de pagamentos pendentes (em memória ou via query)
         $amounts = $this->relationLoaded('payments')
             ? $this->payments->where('status', Payment::STATUS_PENDING)->pluck('amount')
             : $this->payments()->where('status', Payment::STATUS_PENDING)->pluck('amount');
 
+        // Soma os valores convertidos em cêntimos inteiros
         $totalCents = 0;
         foreach ($amounts as $amount) {
             $totalCents += self::toCents($amount);
@@ -320,14 +351,17 @@ class Enrollment extends Model
      */
     public function paymentStatusLabel(): string
     {
+        // Verifica primeiro se a propina está integralmente liquidada (com ou sem crédito excedente)
         if ($this->hasConfirmedPayment()) {
             return $this->creditBalanceCents() > 0 ? 'Pago (Crédito)' : 'Pago';
         }
 
+        // Caso exista algum valor confirmado mas ainda falte saldo, indica pagamento parcial
         if ($this->confirmedTuitionPaymentsCents() > 0) {
             return 'Pagamento Parcial';
         }
 
+        // Caso existam apenas lançamentos por validar, indica pagamento pendente
         if ($this->pendingPaymentsCents() > 0) {
             return 'Pagamento Pendente';
         }

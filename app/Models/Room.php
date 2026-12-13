@@ -20,8 +20,10 @@ class Room extends Model
     /** @use HasFactory<RoomFactory> */
     use HasFactory, SoftDeletes;
 
+    /** Tabela associada ao modelo na base de dados. */
     protected $table = 'rooms';
 
+    /** Campos permitidos para atribuição em massa. */
     protected $fillable = [
         'name',
         'course_id',
@@ -37,6 +39,7 @@ class Room extends Model
         'days_of_week',
     ];
 
+    /** Conversões automáticas de tipos (datas, capacidade e dias da semana em JSON/array). */
     protected $casts = [
         'max_capacity' => 'integer',
         'start_date' => 'date',
@@ -112,10 +115,12 @@ class Room extends Model
      */
     public function occupiedSeats(): int
     {
+        // Prioriza a contagem pré-carregada de formandos (`withCount('students')`)
         if (isset($this->attributes['students_count']) && (int) $this->attributes['students_count'] > 0) {
             return (int) $this->attributes['students_count'];
         }
 
+        // Usa a colecção de formandos caso já esteja carregada em memória
         if ($this->relationLoaded('students')) {
             $studentsCount = $this->students->count();
             if ($studentsCount > 0) {
@@ -123,10 +128,12 @@ class Room extends Model
             }
         }
 
+        // Em alternativa, utiliza a contagem pré-carregada de matrículas
         if (isset($this->attributes['registrations_count'])) {
             return (int) $this->attributes['registrations_count'];
         }
 
+        // Por fim, conta directamente as matrículas já carregadas em memória
         if ($this->relationLoaded('registrations')) {
             return $this->registrations->count();
         }
