@@ -1,7 +1,7 @@
 {{-- 
     Vista: Detalhes da Sala de Aula (admin/classroom/detail/index.blade.php)
     Descrição: Exibe os dados gerais da sala (número, capacidade de lugares e observações) 
-               bem como a tabela das turmas ativas alocadas a esta sala com atalho para os seus detalhes.
+               bem como a tabela das turmas activas alocadas a esta sala com atalho para os seus detalhes.
 --}}
 @extends('layout.main')
 
@@ -20,7 +20,7 @@
                 {{-- Cartão de Detalhes da Sala --}}
                 <div class="card">
                     
-                    {{-- Cabeçalho do Cartão com botões de Ação (Editar e Voltar) --}}
+                    {{-- Cabeçalho do Cartão com botões de Acção (Editar e Voltar) --}}
                     <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                         <div>
                             <h4 class="card-title mb-1">Detalhes da Sala: {{ $classroom->number_of_classroom }}</h4>
@@ -45,7 +45,7 @@
                             <div class="col-md-4 mb-3">
                                 <div class="p-3 border rounded bg-light">
                                     <h6 class="text-primary mb-1">
-                                        <i class="fa fa-building me-1"></i> Número da Sala
+                                        <i class="fa fa-door-open me-1"></i> Número da Sala
                                     </h6>
                                     <p class="fw-bold mb-0 fs-16">Sala {{ $classroom->number_of_classroom }}</p>
                                 </div>
@@ -111,7 +111,7 @@
                                             <td>{{ $room->teacher->name ?? 'N/A' }}</td>
                                             <td><span class="badge light badge-info">{{ $room->shift }}</span></td>
                                             <td>
-                                                <i class="fa fa-clock-o me-1 text-muted"></i>
+                                                <i class="fa fa-clock me-1 text-muted"></i>
                                                 {{ \Carbon\Carbon::parse($room->start_time)->format('H:i') }} - {{ \Carbon\Carbon::parse($room->end_time)->format('H:i') }}
                                             </td>
                                             <td>{{ $room->max_capacity }} lugares</td>

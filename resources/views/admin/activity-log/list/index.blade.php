@@ -30,7 +30,7 @@
                         <h4 class="mb-0 font-w700 text-success">{{ $todayLogsCount }}</h4>
                     </div>
                     <div class="payment-metric-icon payment-icon-success">
-                        <i class="fa fa-calendar-check-o"></i>
+                        <i class="fa fa-calendar-check"></i>
                     </div>
                 </div>
             </div>
@@ -42,7 +42,7 @@
                         <h4 class="mb-0 font-w700 text-info">{{ $authLogsCount }}</h4>
                     </div>
                     <div class="payment-metric-icon payment-icon-info">
-                        <i class="fa fa-sign-in"></i>
+                        <i class="fa fa-right-to-bracket"></i>
                     </div>
                 </div>
             </div>
@@ -54,7 +54,7 @@
                         <h4 class="mb-0 font-w700 text-secondary">{{ $userModuleLogsCount }}</h4>
                     </div>
                     <div class="payment-metric-icon payment-icon-secondary">
-                        <i class="fa fa-shield"></i>
+                        <i class="fa fa-user-shield"></i>
                     </div>
                 </div>
             </div>

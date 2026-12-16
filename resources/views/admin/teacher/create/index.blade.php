@@ -59,7 +59,7 @@
 										<div class="col-md-6 mb-4">
 											<label for="gender" class="field-label">Género <span class="text-danger">*</span></label>
 											<select name="gender" id="gender" class="form-control form-control-akademi select2-select @error('gender') is-invalid @enderror" required>
-												<option value="" disabled {{ old('gender') ? '' : 'selected' }}>Selecione o género...</option>
+												<option value="" disabled {{ old('gender') ? '' : 'selected' }}>Seleccione o género...</option>
 												<option value="Masculino" {{ old('gender') == 'Masculino' ? 'selected' : '' }}>Masculino</option>
 												<option value="Feminino" {{ old('gender') == 'Feminino' ? 'selected' : '' }}>Feminino</option>
 											</select>

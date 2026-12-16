@@ -250,7 +250,7 @@ class UserFeatureTest extends TestCase
             'enrollment_id' => $enrollment->id,
             'registration_id' => $registration->id,
             'amount' => 15000.00,
-            'payment_method' => 'Dinheiro',
+            'payment_method' => 'TPA / Cartão',
             'payment_date' => '2026-11-23',
             'status' => Payment::STATUS_PENDING,
         ]);

@@ -23,7 +23,7 @@ class ClassroomFactory extends Factory
             'description' => fake()->randomElement([
                 'Laboratório de Informática equipado com estações de trabalho e projector HD.',
                 'Sala de Formação climatizada com quadro interactivo.',
-                'Laboratório de Redes e Infraestrutura com bancadas práticas.',
+                'Laboratório de Redes e Infra-estrutura com bancadas práticas.',
                 'Auditório de Formação Teórica e Seminários.',
             ]),
         ];

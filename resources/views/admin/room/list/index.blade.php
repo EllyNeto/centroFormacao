@@ -26,7 +26,7 @@
 						<h4 class="mb-0 font-w700 text-warning">{{ $totalPendingStudents }}</h4>
 					</div>
 					<div class="payment-metric-icon payment-icon-warning">
-						<i class="fa fa-clock-o"></i>
+						<i class="fa fa-clock"></i>
 					</div>
 				</div>
 			</div>
@@ -40,7 +40,7 @@
 						<h4 class="card-title mb-0">Turmas</h4>
 						@if (Auth::user()?->canEdit())
 							<a href="{{ route('room.create') }}" class="btn btn-primary btn-sm" aria-label="Cadastrar nova turma">
-								<i class="fa fa-plus me-1"></i> Nova<span class="d-none d-sm-inline"> Turma</span>
+								Nova<span class="d-none d-sm-inline"> Turma</span>
 							</a>
 						@endif
 					</div>
@@ -175,7 +175,7 @@
 														<i class="fa fa-print me-1"></i> Lista Nominal
 													</a>
 													<a href="{{ route('room.exportStudents', $room->id) }}" class="btn btn-outline-success btn-xs" title="Exportar Lista em CSV">
-														<i class="fa fa-download"></i> CSV
+														<i class="fa fa-file-csv"></i> CSV
 													</a>
 												</div>
 											</td>
@@ -200,7 +200,7 @@
 															<i class="fa fa-print me-2 text-info"></i> Imprimir Lista Nominal
 														</a>
 														<a class="dropdown-item" href="{{ route('room.exportStudents', $room->id) }}">
-															<i class="fa fa-download me-2 text-success"></i> Exportar Lista CSV
+															<i class="fa fa-file-csv me-2 text-success"></i> Exportar Lista CSV
 														</a>
 														@if (Auth::user()?->canEdit())
 															<a class="dropdown-item" href="{{ route('room.edit', $room->id) }}">

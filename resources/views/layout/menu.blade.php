@@ -10,7 +10,7 @@
                         <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
                         <polyline points="9 22 9 12 15 12 15 22"></polyline>
                     </svg>
-                    <span class="nav-text">Dashboard</span>
+                    <span class="nav-text">Painel principal</span>
                 </a>
             </li>
 
@@ -20,10 +20,9 @@
                 <li class="{{ request()->routeIs('user.*') ? 'mm-active' : '' }}">
                     <a href="{{ route('user.index') }}" aria-expanded="false">
                         <svg class="cf-nav-svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="9" cy="7" r="4"></circle>
-                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                            <path d="M14 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="7.5" cy="7" r="4"></circle>
+                            <path d="M19 8l3 1.5V13c0 2.5-1.5 4.2-3 5-1.5-.8-3-2.5-3-5V9.5L19 8z"></path>
                         </svg>
                         <span class="nav-text">Utilizadores</span>
                     </a>
@@ -55,9 +54,10 @@
             <li class="{{ request()->routeIs('classroom.*') ? 'mm-active' : '' }}">
                 <a href="{{ route('classroom.index') }}" aria-expanded="false">
                     <svg class="cf-nav-svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-                        <line x1="8" y1="21" x2="16" y2="21"></line>
-                        <line x1="12" y1="17" x2="12" y2="21"></line>
+                        <path d="M13 4h3a2 2 0 0 1 2 2v14"></path>
+                        <path d="M2 20h20"></path>
+                        <path d="M13 20V3.5a.5.5 0 0 0-.62-.49L5.5 4.73A2 2 0 0 0 4 6.67V20"></path>
+                        <circle cx="9.5" cy="12" r="0.8" fill="currentColor"></circle>
                     </svg>
                     <span class="nav-text">Salas</span>
                 </a>
@@ -66,8 +66,9 @@
             <li class="{{ request()->routeIs('teacher.*') ? 'mm-active' : '' }}">
                 <a href="{{ route('teacher.index') }}" aria-expanded="false">
                     <svg class="cf-nav-svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
-                        <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+                        <path d="M2 3h20"></path>
+                        <path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"></path>
+                        <path d="m7 21 5-5 5 5"></path>
                     </svg>
                     <span class="nav-text">Formadores</span>
                 </a>
@@ -103,10 +104,11 @@
             <li class="{{ request()->routeIs('registration.*') ? 'mm-active' : '' }}">
                 <a href="{{ route('registration.index') }}" aria-expanded="false">
                     <svg class="cf-nav-svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="9" cy="7" r="4"></circle>
-                        <line x1="19" y1="8" x2="19" y2="14"></line>
-                        <line x1="22" y1="11" x2="16" y2="11"></line>
+                        <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                        <circle cx="8" cy="10" r="2"></circle>
+                        <path d="M5.5 16c.6-1.5 1.5-2 2.5-2s1.9.5 2.5 2"></path>
+                        <line x1="14" y1="10" x2="19" y2="10"></line>
+                        <line x1="14" y1="14" x2="18" y2="14"></line>
                     </svg>
                     <span class="nav-text">Matrículas</span>
                 </a>
@@ -115,9 +117,8 @@
             <li class="{{ request()->routeIs('student.*') ? 'mm-active' : '' }}">
                 <a href="{{ route('student.index') }}" aria-expanded="false">
                     <svg class="cf-nav-svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="9" cy="7" r="4"></circle>
-                        <polyline points="16 11 18 13 22 9"></polyline>
+                        <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                        <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
                     </svg>
                     <span class="nav-text">Formandos</span>
                 </a>

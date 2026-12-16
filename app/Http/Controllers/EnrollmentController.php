@@ -43,7 +43,7 @@ class EnrollmentController extends Controller
     private ImageUploadService $imageUploadService;
 
     /**
-     * Construtor. Injeta as dependências necessárias para operações de inscrição,
+     * Construtor. Injecta as dependências necessárias para operações de inscrição,
      * auditoria, upload de imagens e sincronização financeira.
      *
      * @param  PaymentEnrollmentSyncService  $syncService  Serviço de sincronização financeira.
@@ -71,7 +71,7 @@ class EnrollmentController extends Controller
      * Utiliza eager loading para evitar consultas N+1 ao aceder aos dados do curso
      * e pagamentos de cada inscrição na listagem.
      *
-     * @param  Request  $request  Requête HTTP com parâmetros de filtro.
+     * @param  Request  $request  Pedido HTTP com parâmetros de filtro.
      * @return View View com a lista paginada e filtrada de inscrições.
      */
     public function index(Request $request): View
@@ -276,7 +276,7 @@ class EnrollmentController extends Controller
      */
     public function create(): View
     {
-        // Seleciona apenas cursos com status activo (true), ordenados por nome.
+        // Selecciona apenas cursos com status activo (true), ordenados por nome.
         $courses = Course::where('status', true)
             ->orderBy('name')
             ->get();
@@ -291,8 +291,8 @@ class EnrollmentController extends Controller
      * iniciais (valor do curso e desconto), define o estado como Pendente e regista
      * a acção no log de auditoria.
      *
-     * @param  StoreEnrollmentRequest  $request  Requête com dados validados.
-     * @return RedirectResponse Redireciona para a listagem com mensagem de sucesso.
+     * @param  StoreEnrollmentRequest  $request  Pedido com dados validados.
+     * @return RedirectResponse Redirecciona para a listagem com mensagem de sucesso.
      */
     public function store(StoreEnrollmentRequest $request): RedirectResponse
     {
@@ -362,7 +362,7 @@ class EnrollmentController extends Controller
         // Carrega a inscrição com relações de pagamentos e utilizador que alterou taxas.
         $enrollment = Enrollment::with(['course', 'payments', 'feeUpdatedBy'])->findOrFail($id);
 
-        // Seleciona cursos activos ou o curso actual da inscrição (mesmo inactivo).
+        // Selecciona cursos activos ou o curso actual da inscrição (mesmo inactivo).
         $courses = Course::where('status', true)
             ->orWhere('id', $enrollment->course_id)
             ->orderBy('name')
@@ -377,9 +377,9 @@ class EnrollmentController extends Controller
      * Processa upload de fotografia, aplica campos financeiros (apenas para administradores),
      * actualiza o registo e dispara a sincronização de pagamentos se houver alteração financeira.
      *
-     * @param  UpdateEnrollmentRequest  $request  Requête com dados validados.
+     * @param  UpdateEnrollmentRequest  $request  Pedido com dados validados.
      * @param  int  $id  Identificador único da inscrição.
-     * @return RedirectResponse Redireciona para a listagem com mensagem de sucesso.
+     * @return RedirectResponse Redirecciona para a listagem com mensagem de sucesso.
      */
     public function update(UpdateEnrollmentRequest $request, int $id): RedirectResponse
     {
@@ -394,7 +394,7 @@ class EnrollmentController extends Controller
             directory: 'enrollments'
         );
 
-        // Aplica alterações financeiras e deteta se houve mudança.
+        // Aplica alterações financeiras e detecta se houve mudança.
         [$validated, $financialChanged] = $this->applyUpdatedFinancialFields(
             $validated,
             $enrollment,
@@ -427,10 +427,10 @@ class EnrollmentController extends Controller
      * Elimina logicamente (SoftDelete) uma inscrição caso não possua matrículas nem pagamentos.
      *
      * Bloqueia a eliminação se existirem matrículas ou pagamentos associados,
-     * preservando a integridade financeira e acadêmica.
+     * preservando a integridade financeira e académica.
      *
      * @param  int  $id  Identificador único da inscrição.
-     * @return RedirectResponse Redireciona para a listagem com resultado da operação.
+     * @return RedirectResponse Redirecciona para a listagem com resultado da operação.
      */
     public function destroy(int $id): RedirectResponse
     {

@@ -1,6 +1,6 @@
 # Análise do Fluxo Actual do Projecto — Academia (Centro de Formação)
 
-Este documento descreve detalhadamente cada funcionalidade do sistema, a sua arquitetura, os modelos de dados, o fluxo de requisições e como cada feature foi criada.
+Este documento descreve detalhadamente cada funcionalidade do sistema, a sua arquitectura, os modelos de dados, o fluxo de requisições e como cada feature foi criada.
 
 ---
 
@@ -18,7 +18,7 @@ O sistema permite à secretaria de um centro de formação gerir todo o ciclo ac
 
 ---
 
-## 2. Arquitetura e Padrões de Código
+## 2. Arquitectura e Padrões de Código
 
 ### Padrão Arquitectural
 O projecto segue o padrão **MVC** (Model–View–Controller) do Laravel:
@@ -29,7 +29,7 @@ O projecto segue o padrão **MVC** (Model–View–Controller) do Laravel:
 | **Controllers** | `app/Http/Controllers/` | Recebe a requisição, valida, chama modelos/serviços e devolve a view |
 | **Models** | `app/Models/` | Entidades Eloquent com relações, casts, constantes de estado e métodos de negócio |
 | **Views** | `resources/views/` | Templates Blade que estendem `layout.main` |
-| **Requests** | `app/Http/Requests/` | Form Requests com validação e autorização (usuários e auth) |
+| **Requests** | `app/Http/Requests/` | Form Requests com validação e autorização (utilizadores e auth) |
 | **Middleware** | `app/Http/Middleware/EnsureUserRole.php` | Controlo de acesso baseado em role (`admin`, `editor`, `viewer`) |
 | **Services** | `app/Services/` | Lógica de negócio transaccional (sincronização pagamento ↔ matrícula) |
 | **Migrations** | `database/migrations/` | Estrutura das tabelas com SoftDeletes e chaves estrangeiras |
@@ -199,7 +199,7 @@ Registado com alias `role` em `bootstrap/app.php`.
 1. Visitante acede a `/login` (middleware `guest` → apenas não autenticados)
 2. Submete credenciais via `AuthController@login` (validação por `LoginRequest`)
 3. `Auth::attempt()` valida email/password; se falhar → `throttle:login` (rate limiting contra força bruta)
-4. Sucesso → regenera sessão e redireciona para o dashboard (`/`)
+4. Sucesso → regenera sessão e redirecciona para o dashboard (`/`)
 5. Logout via `POST /logout` → invalida sessão e regenera token CSRF
 
 ### 4.4 Pedido de acesso (sem auto-registo público)
@@ -303,7 +303,7 @@ Abaixo, cada feature em detalhe.
   4. **Regra de confirmação:** matrículas `Activa`/`Concluída` exigem pagamento confirmado na inscrição; caso contrário, fica como `Pendente` até o pagamento ser validado
 * **Número de estudante:** só é gerado (`EST-AAAA-NNNN`, independente do ID da inscrição) quando a matrícula é confirmada/paga. Reutiliza o número se o mesmo BI já for estudante confirmado anteriormente
 * **Sincronização de pagamento:** ao criar/confirmar uma matrícula, pagamentos sem `registration_id` da mesma inscrição são vinculados automaticamente
-* **Ação `confirm`:** confirma explicitamente uma matrícula `Pendente` quando o pagamento já está validado
+* **Acção `confirm`:** confirma explicitamente uma matrícula `Pendente` quando o pagamento já está validado
 * **Estados:** `Pendente`, `Activa`, `Concluída`, `Trancada`, `Cancelada`
 * **View:** `admin/registration/{list,create,details,edit}/index.blade.php`
 
@@ -334,7 +334,7 @@ Abaixo, cada feature em detalhe.
 * **Rotas (admin apenas — middleware `role:admin`):** `utilizadores/listar`, `utilizadores/adicionar`, `utilizadores`, `utilizadores/edit/{id}`, `utilizadores/update/{id}`, `utilizadores/{id}`, `utilizadores/pedidos/{id}/rejeitar`
 * **Funcionalidades:**
   * Listagem de utilizadores + pedidos de acesso pendentes (contadores)
-  * Criação de utilizador com nível (`admin`/`editor`/`viewer`) e palavra-passe (≥ 8 carateres, confirmação)
+  * Criação de utilizador com nível (`admin`/`editor`/`viewer`) e palavra-passe (≥ 8 caracteres, confirmação)
   * Ao criar utilizador a partir de um pedido pendente, aprova automaticamente esse pedido
   * Edição de dados e nível; palavra-passe opcional
   * Salvaguardas: não permite auto-despromoção do admin autenticado; não permite eliminar/despromover o último admin activo
@@ -391,7 +391,7 @@ Abaixo, cada feature em detalhe.
    - Cria a `Registration`
    - Vincula pagamentos pendentes da inscrição à matrícula
    - Actualiza estado da inscrição para `Matriculado`
-6. Redireciona para `registration.index` com mensagem de sucesso
+6. Redirecciona para `registration.index` com mensagem de sucesso
 
 ---
 

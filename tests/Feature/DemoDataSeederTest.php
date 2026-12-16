@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ActivityLog;
 use App\Models\Classroom;
 use App\Models\Course;
 use App\Models\Enrollment;
@@ -24,20 +25,29 @@ class DemoDataSeederTest extends TestCase
         $course = Course::factory()->active()->create();
         $classroom = Classroom::factory()->create();
         $teacher = Teacher::factory()->create();
-        $room = Room::factory()->ongoing()->for($course)->for($teacher)->for($classroom)->create();
-        $enrollment = Enrollment::factory()->for($course)->withDiscount(5000.00, 'Bolsa teste', $admin)->create();
+        $room = Room::factory()->ongoing()->withShift('Noite')->for($course)->for($teacher)->for($classroom)->create();
+        $enrollment = Enrollment::factory()->forCourse($course)->withShift('Noite')->withDiscount(5000.00, 'Bolsa teste', $admin)->create();
         $registration = Registration::factory()->active()->for($enrollment)->for($room)->create();
+        $disabledRegistration = Registration::factory()->disabled()->for($enrollment)->for($room)->create();
         $payment = Payment::factory()->confirmed($admin)->for($enrollment)->for($registration)->create();
+        $activityLog = ActivityLog::factory()->authLogin($admin)->create();
 
         $this->assertTrue($course->exists);
         $this->assertTrue($classroom->exists);
         $this->assertTrue($teacher->exists);
         $this->assertTrue($room->exists);
+        $this->assertSame('Noite', $room->shift);
+        $this->assertSame((float) $course->value, (float) $enrollment->course_fee);
         $this->assertSame('5000.00', $enrollment->discount_amount);
         $this->assertSame(Registration::STATUS_ACTIVE, $registration->status);
+        $this->assertMatchesRegularExpression('/^MAT-\d{4}-\d{6}$/', (string) $registration->registration_code);
         $this->assertNotNull($registration->student_number);
+        $this->assertSame(Registration::STATUS_DISABLED, $disabledRegistration->status);
+        $this->assertMatchesRegularExpression('/^MAT-\d{4}-\d{6}$/', (string) $disabledRegistration->registration_code);
         $this->assertSame(Payment::STATUS_CONFIRMED, $payment->status);
         $this->assertNotNull($payment->receipt_number);
+        $this->assertTrue($activityLog->exists);
+        $this->assertSame($admin->name, $activityLog->user_name);
     }
 
     public function test_demo_data_seeder_populates_consistent_domain_data_and_is_idempotent(): void
@@ -51,7 +61,9 @@ class DemoDataSeederTest extends TestCase
         $this->assertSame(8, Room::count());
         $this->assertSame(27, Enrollment::count());
         $this->assertSame(23, Registration::count());
+        $this->assertSame(0, Registration::whereNull('registration_code')->count());
         $this->assertGreaterThanOrEqual(25, Payment::count());
+        $this->assertGreaterThanOrEqual(6, ActivityLog::count());
 
         // Verifica cobertura de todos os estados de matrícula e pagamento.
         foreach (Registration::STATUSES as $status) {
@@ -88,6 +100,7 @@ class DemoDataSeederTest extends TestCase
             'enrollments' => Enrollment::count(),
             'registrations' => Registration::count(),
             'payments' => Payment::count(),
+            'activity_logs' => ActivityLog::count(),
         ];
 
         $this->seed(DemoDataSeeder::class);
@@ -101,6 +114,7 @@ class DemoDataSeederTest extends TestCase
             'enrollments' => Enrollment::count(),
             'registrations' => Registration::count(),
             'payments' => Payment::count(),
+            'activity_logs' => ActivityLog::count(),
         ]);
     }
 
@@ -118,9 +132,11 @@ class DemoDataSeederTest extends TestCase
             'room.index',
             'enrollment.index',
             'registration.index',
+            'student.index',
             'payment.index',
             'report.courseAdoption',
             'user.index',
+            'activity-log.index',
         ];
 
         foreach ($routes as $routeName) {

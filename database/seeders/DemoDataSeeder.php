@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\ActivityLog;
 use App\Models\Classroom;
 use App\Models\Course;
 use App\Models\Enrollment;
@@ -20,9 +21,10 @@ use Illuminate\Support\Facades\DB;
  *
  * Cobre todas as entidades e regras de negócio: utilizadores por perfil,
  * cursos activos/inactivos, salas físicas, formadores, turmas sem conflito de horário,
- * inscrições, matrículas (Activa, Concluída, Pendente, Trancada, Cancelada),
- * descontos/bolsas, pagamentos totais, parcelados, pendentes (pró-forma), anulados
- * e taxas adicionais distribuídos pelos últimos 6 meses para alimentar o Dashboard e relatórios.
+ * inscrições, matrículas com código único (`MAT-AAAA-NNNNNN`) nos estados `Activo` e `Desactivado`,
+ * descontos/bolsas, pagamentos totais, parcelados, pendentes (pró-forma), anulados,
+ * taxas adicionais e registos de auditoria (`activity_logs`) distribuídos pelos últimos 6 meses
+ * para alimentar o Dashboard, a aba Formandos, os relatórios e os logs.
  */
 class DemoDataSeeder extends Seeder
 {
@@ -45,6 +47,7 @@ class DemoDataSeeder extends Seeder
             $rooms = $this->seedRooms($courses, $teachers, $classrooms);
 
             $this->seedAcademicAndFinancialJourney($users, $courses, $rooms, $syncService);
+            $this->seedActivityLogs($users, $courses, $rooms);
         });
     }
 
@@ -171,7 +174,7 @@ class DemoDataSeeder extends Seeder
             '102' => [
                 'number_of_classroom' => 102,
                 'capacity' => 16,
-                'description' => 'Laboratório de Redes e Infraestrutura — bastidor Cisco e bancadas práticas.',
+                'description' => 'Laboratório de Redes e Infra-estrutura — bastidor Cisco e bancadas práticas.',
             ],
             '103' => [
                 'number_of_classroom' => 103,
@@ -489,7 +492,7 @@ class DemoDataSeeder extends Seeder
                 'notes' => 'Concluiu com aproveitamento excelente (18 valores).',
                 'payments' => [
                     ['type' => Payment::TYPE_TUITION, 'amount' => 25000.00, 'method' => 'Multicaixa Express', 'status' => Payment::STATUS_CONFIRMED, 'confirmed_by' => $admin, 'print_count' => 1],
-                    ['type' => Payment::TYPE_CERTIFICATE, 'amount' => 5000.00, 'method' => 'Dinheiro', 'status' => Payment::STATUS_CONFIRMED, 'confirmed_by' => $editor, 'description' => 'Emissão de Certificado Oficial', 'months_ago' => 3, 'day' => 20, 'print_count' => 1],
+                    ['type' => Payment::TYPE_CERTIFICATE, 'amount' => 5000.00, 'method' => 'TPA / Cartão', 'status' => Payment::STATUS_CONFIRMED, 'confirmed_by' => $editor, 'description' => 'Emissão de Certificado Oficial', 'months_ago' => 3, 'day' => 20, 'print_count' => 1],
                 ],
             ],
             [
@@ -524,7 +527,7 @@ class DemoDataSeeder extends Seeder
                 'final_registration_status' => Registration::STATUS_COMPLETED,
                 'notes' => 'Concluiu com distinção.',
                 'payments' => [
-                    ['type' => Payment::TYPE_TUITION, 'amount' => 25000.00, 'method' => 'Dinheiro', 'status' => Payment::STATUS_CONFIRMED, 'confirmed_by' => $editor, 'print_count' => 1],
+                    ['type' => Payment::TYPE_TUITION, 'amount' => 25000.00, 'method' => 'TPA / Cartão', 'status' => Payment::STATUS_CONFIRMED, 'confirmed_by' => $editor, 'print_count' => 1],
                 ],
             ],
 
@@ -542,7 +545,7 @@ class DemoDataSeeder extends Seeder
                 'day' => 6,
                 'notes' => 'Pagamento efectuado em duas prestações.',
                 'payments' => [
-                    ['type' => Payment::TYPE_ENROLLMENT_FEE, 'amount' => 3500.00, 'method' => 'Dinheiro', 'status' => Payment::STATUS_CONFIRMED, 'confirmed_by' => $editor, 'description' => 'Taxa administrativa de inscrição', 'print_count' => 1],
+                    ['type' => Payment::TYPE_ENROLLMENT_FEE, 'amount' => 3500.00, 'method' => 'TPA / Cartão', 'status' => Payment::STATUS_CONFIRMED, 'confirmed_by' => $editor, 'description' => 'Taxa administrativa de inscrição', 'print_count' => 1],
                     ['type' => Payment::TYPE_TUITION, 'amount' => 35000.00, 'method' => 'Transferência Bancária', 'status' => Payment::STATUS_CONFIRMED, 'confirmed_by' => $admin, 'notes' => '1.ª prestação (54%)', 'print_count' => 1],
                     ['type' => Payment::TYPE_TUITION, 'amount' => 30000.00, 'method' => 'Multicaixa Express', 'status' => Payment::STATUS_CONFIRMED, 'confirmed_by' => $admin, 'notes' => '2.ª prestação (liquidação total)', 'months_ago' => 3, 'day' => 10, 'print_count' => 1],
                 ],
@@ -665,7 +668,7 @@ class DemoDataSeeder extends Seeder
                 'day' => 4,
                 'payments' => [
                     ['type' => Payment::TYPE_TUITION, 'amount' => 65000.00, 'method' => 'Transferência Bancária', 'status' => Payment::STATUS_CONFIRMED, 'confirmed_by' => $admin, 'print_count' => 1],
-                    ['type' => Payment::TYPE_OTHER, 'amount' => 4000.00, 'method' => 'Dinheiro', 'status' => Payment::STATUS_CONFIRMED, 'confirmed_by' => $editor, 'description' => 'Cartão de Identificação e Acesso ao Laboratório', 'print_count' => 1],
+                    ['type' => Payment::TYPE_OTHER, 'amount' => 4000.00, 'method' => 'TPA / Cartão', 'status' => Payment::STATUS_CONFIRMED, 'confirmed_by' => $editor, 'description' => 'Cartão de Identificação e Acesso ao Laboratório', 'print_count' => 1],
                 ],
             ],
             [
@@ -712,7 +715,7 @@ class DemoDataSeeder extends Seeder
                 'months_ago' => 2,
                 'day' => 21,
                 'payments' => [
-                    ['type' => Payment::TYPE_TUITION, 'amount' => 45000.00, 'method' => 'Dinheiro', 'status' => Payment::STATUS_CONFIRMED, 'confirmed_by' => $editor, 'print_count' => 0],
+                    ['type' => Payment::TYPE_TUITION, 'amount' => 45000.00, 'method' => 'TPA / Cartão', 'status' => Payment::STATUS_CONFIRMED, 'confirmed_by' => $editor, 'print_count' => 0],
                 ],
             ],
             [
@@ -786,7 +789,7 @@ class DemoDataSeeder extends Seeder
                 'day' => 13,
                 'notes' => 'Pagamento parcial confirmado; saldo restante de 25 000 Kz.',
                 'payments' => [
-                    ['type' => Payment::TYPE_TUITION, 'amount' => 30000.00, 'method' => 'Dinheiro', 'status' => Payment::STATUS_CONFIRMED, 'confirmed_by' => $editor, 'notes' => 'Entrada inicial', 'print_count' => 1],
+                    ['type' => Payment::TYPE_TUITION, 'amount' => 30000.00, 'method' => 'TPA / Cartão', 'status' => Payment::STATUS_CONFIRMED, 'confirmed_by' => $editor, 'notes' => 'Entrada inicial', 'print_count' => 1],
                 ],
             ],
             [
@@ -801,7 +804,7 @@ class DemoDataSeeder extends Seeder
                 'months_ago' => 1,
                 'day' => 17,
                 'payments' => [
-                    ['type' => Payment::TYPE_TUITION, 'amount' => 25000.00, 'method' => 'Dinheiro', 'status' => Payment::STATUS_CONFIRMED, 'confirmed_by' => $editor, 'print_count' => 1],
+                    ['type' => Payment::TYPE_TUITION, 'amount' => 25000.00, 'method' => 'TPA / Cartão', 'status' => Payment::STATUS_CONFIRMED, 'confirmed_by' => $editor, 'print_count' => 1],
                 ],
             ],
             [
@@ -896,7 +899,7 @@ class DemoDataSeeder extends Seeder
                 'months_ago' => 0,
                 'day' => 5,
                 'payments' => [
-                    ['type' => Payment::TYPE_TUITION, 'amount' => 25000.00, 'method' => 'Dinheiro', 'status' => Payment::STATUS_CONFIRMED, 'confirmed_by' => $editor, 'print_count' => 1],
+                    ['type' => Payment::TYPE_TUITION, 'amount' => 25000.00, 'method' => 'TPA / Cartão', 'status' => Payment::STATUS_CONFIRMED, 'confirmed_by' => $editor, 'print_count' => 1],
                 ],
             ],
             [
@@ -973,7 +976,7 @@ class DemoDataSeeder extends Seeder
             if (! empty($scenario['room'])) {
                 $room = $rooms[$scenario['room']];
                 $registration = Registration::factory()
-                    ->pending()
+                    ->disabled()
                     ->for($enrollment)
                     ->for($room)
                     ->create([
@@ -1034,14 +1037,15 @@ class DemoDataSeeder extends Seeder
             // Sincroniza estados oficiais (gera n de estudante EST-AAAA-NNNN, confirma matrícula e actualiza inscrição).
             $syncService->syncAfterPaymentChange($enrollment, $registration);
 
-            // Aplica estados finais específicos do cenário (Concluída, Trancada, Cancelada, Lista de Espera).
+            // Aplica estados finais específicos do cenário (`Activo` ou `Desactivado`).
             if ($registration !== null && isset($scenario['final_registration_status'])) {
                 $registration->refresh();
+                $isActiveFinal = $scenario['final_registration_status'] === Registration::STATUS_ACTIVE;
                 $registration->update([
                     'status' => $scenario['final_registration_status'],
-                    'confirmed_at' => in_array($scenario['final_registration_status'], [Registration::STATUS_ACTIVE, Registration::STATUS_COMPLETED], true)
+                    'confirmed_at' => $isActiveFinal
                         ? ($registration->confirmed_at ?? $enrollmentDate)
-                        : ($scenario['final_registration_status'] === Registration::STATUS_LOCKED ? $registration->confirmed_at : null),
+                        : null,
                 ]);
             }
 
@@ -1049,6 +1053,122 @@ class DemoDataSeeder extends Seeder
                 $enrollment->update(['status' => $scenario['final_enrollment_status']]);
             }
         }
+    }
+
+    /**
+     * Popula registos de auditoria iniciais (`activity_logs`) usando `ActivityLogFactory` de forma idempotente.
+     *
+     * @param  array{admin: User, editor: User, viewer: User}  $users
+     * @param  array<string, Course>  $courses
+     * @param  array<string, Room>  $rooms
+     */
+    private function seedActivityLogs(array $users, array $courses, array $rooms): void
+    {
+        if (ActivityLog::query()->exists()) {
+            return;
+        }
+
+        $admin = $users['admin'];
+        $editor = $users['editor'];
+        $viewer = $users['viewer'];
+
+        $sampleCourse = $courses['laravel'] ?? Course::query()->first();
+        $sampleRoom = $rooms['laravel_m'] ?? Room::query()->first();
+        $sampleEnrollment = Enrollment::query()->latest('id')->first();
+        $sampleRegistration = Registration::query()->where('status', Registration::STATUS_ACTIVE)->latest('id')->first();
+        $samplePayment = Payment::query()->where('status', Payment::STATUS_CONFIRMED)->latest('id')->first();
+
+        ActivityLog::factory()->authLogin($admin)->create([
+            'ip_address' => '192.168.1.10',
+            'created_at' => now()->subDays(4)->setTime(8, 15),
+        ]);
+
+        ActivityLog::factory()->byUser($admin)->forAction(
+            action: 'user.created',
+            module: ActivityLog::MODULE_USERS,
+            description: "Registou a conta de utilizador {$editor->name} com o nível Editor.",
+            subject: $editor,
+            subjectLabel: $editor->email,
+            properties: ['role' => $editor->role],
+        )->create([
+            'ip_address' => '192.168.1.10',
+            'created_at' => now()->subDays(3)->setTime(9, 10),
+        ]);
+
+        if ($sampleCourse !== null) {
+            ActivityLog::factory()->byUser($admin)->forAction(
+                action: 'course.created',
+                module: ActivityLog::MODULE_COURSES,
+                description: "Registou o curso {$sampleCourse->name}.",
+                subject: $sampleCourse,
+                subjectLabel: $sampleCourse->name,
+                properties: ['value' => (float) $sampleCourse->value],
+            )->create([
+                'ip_address' => '192.168.1.10',
+                'created_at' => now()->subDays(2)->setTime(10, 20),
+            ]);
+        }
+
+        if ($sampleRoom !== null) {
+            ActivityLog::factory()->byUser($editor)->forAction(
+                action: 'room.created',
+                module: ActivityLog::MODULE_ROOMS,
+                description: "Criou a turma {$sampleRoom->name} no turno {$sampleRoom->shift}.",
+                subject: $sampleRoom,
+                subjectLabel: $sampleRoom->name,
+                properties: ['shift' => $sampleRoom->shift],
+            )->create([
+                'ip_address' => '192.168.1.14',
+                'created_at' => now()->subDays(2)->setTime(14, 5),
+            ]);
+        }
+
+        if ($sampleEnrollment !== null) {
+            ActivityLog::factory()->byUser($editor)->forAction(
+                action: 'enrollment.created',
+                module: ActivityLog::MODULE_ENROLLMENTS,
+                description: "Registou a inscrição de {$sampleEnrollment->name}.",
+                subject: $sampleEnrollment,
+                subjectLabel: $sampleEnrollment->formattedCode(),
+                properties: ['shift' => $sampleEnrollment->shift],
+            )->create([
+                'ip_address' => '192.168.1.14',
+                'created_at' => now()->subDay()->setTime(11, 30),
+            ]);
+        }
+
+        if ($sampleRegistration !== null) {
+            ActivityLog::factory()->byUser($editor)->forAction(
+                action: 'registration.confirmed',
+                module: ActivityLog::MODULE_REGISTRATIONS,
+                description: "Confirmou a matrícula {$sampleRegistration->formattedCode()} com número de estudante {$sampleRegistration->student_number}.",
+                subject: $sampleRegistration,
+                subjectLabel: $sampleRegistration->formattedCode(),
+                properties: ['student_number' => $sampleRegistration->student_number],
+            )->create([
+                'ip_address' => '192.168.1.14',
+                'created_at' => now()->subHours(5),
+            ]);
+        }
+
+        if ($samplePayment !== null) {
+            ActivityLog::factory()->byUser($admin)->forAction(
+                action: 'payment.confirmed',
+                module: ActivityLog::MODULE_PAYMENTS,
+                description: "Confirmou o pagamento {$samplePayment->invoice_number} no valor de ".number_format((float) $samplePayment->amount, 2, ',', '.').' Kz.',
+                subject: $samplePayment,
+                subjectLabel: $samplePayment->invoice_number,
+                properties: ['receipt_number' => $samplePayment->receipt_number],
+            )->create([
+                'ip_address' => '192.168.1.10',
+                'created_at' => now()->subHours(2),
+            ]);
+        }
+
+        ActivityLog::factory()->authLogin($viewer)->create([
+            'ip_address' => '192.168.1.22',
+            'created_at' => now()->subMinutes(25),
+        ]);
     }
 
     /**

@@ -1,5 +1,5 @@
 /**
- * Script de Manipulação e Interatividade para Inscrições / Candidaturas
+ * Script de Manipulação e Interactividade para Inscrições / Candidaturas
  * Módulo 5: Inscrições
  * Desacopla 100% de JavaScript dos ficheiros Blade do módulo de inscrições.
  */
@@ -25,7 +25,7 @@
                 var $el = window.jQuery(this);
                 if (!$el.data('select2')) {
                     $el.select2({
-                        placeholder: 'Selecione o Curso...',
+                        placeholder: 'Seleccione o Curso...',
                         width: '100%'
                     });
                 }
@@ -66,7 +66,7 @@
         }
 
         // -------------------------------------------------------------------------
-        // 2. Filtragem Dinâmica de Turmas de acordo com o Curso Selecionado
+        // 2. Filtragem Dinâmica de Turmas de acordo com o Curso Seleccionado
         // -------------------------------------------------------------------------
         var roomSelect = document.getElementById('room_id');
 

@@ -167,7 +167,7 @@ class ReportFeatureTest extends TestCase
             'enrollment_id' => $e3->id,
             'registration_id' => $r3->id,
             'amount' => 20000.00,
-            'payment_method' => 'Dinheiro',
+            'payment_method' => 'TPA / Cartão',
             'payment_date' => '2026-11-22',
             'paid_at' => now(),
             'status' => Payment::STATUS_CONFIRMED,

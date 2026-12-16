@@ -108,7 +108,7 @@
             });
         };
 
-        // 2. Gráfico de Visão Geral (Turnos, Cursos e Faturação Mensal)
+        // 2. Gráfico de Visão Geral (Turnos, Cursos e Facturação Mensal)
         var overiewChart = function() {
             var chartElement = document.querySelector("#overiewChart");
             if (!chartElement) return;

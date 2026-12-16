@@ -29,7 +29,7 @@
 					</div>
 
 					<div class="card-body p-4">
-						{{-- Seção de Perfil Superior com Foto, Nome e Especialização --}}
+						{{-- Secção de Perfil Superior com Foto, Nome e Especialização --}}
 						<div class="row align-items-center mb-4 pb-3 border-bottom">
 							{{-- Foto de Perfil --}}
 							<div class="col-auto">
@@ -74,7 +74,7 @@
 						{{-- Tabela de Turmas Atribuidas ao Formador --}}
 						<div class="mt-4">
 							<h5 class="font-w600 mb-3 text-dark">
-								<i class="fa fa-graduation-cap text-primary me-2"></i> Turmas Atribuídas a este Formador
+								<i class="fa fa-users text-primary me-2"></i> Turmas Atribuídas a este Formador
 							</h5>
 							<div class="table-responsive">
 								<table class="table table-bordered table-hover style-1 custom-table cf-mobile-cards">

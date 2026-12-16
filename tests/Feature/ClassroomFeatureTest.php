@@ -27,7 +27,7 @@ class ClassroomFeatureTest extends TestCase
         return Classroom::create(array_merge([
             'number_of_classroom' => 101,
             'capacity' => 30,
-            'description' => 'Sala climatizada com projetor.',
+            'description' => 'Sala climatizada com projector.',
         ], $overrides));
     }
 
@@ -181,7 +181,7 @@ class ClassroomFeatureTest extends TestCase
                 'room_id' => $room->id,
                 'academic_year' => '2026',
                 'registration_date' => '2026-11-23',
-                'status' => Registration::STATUS_PENDING,
+                'status' => Registration::STATUS_ACTIVE,
             ]);
         }
 

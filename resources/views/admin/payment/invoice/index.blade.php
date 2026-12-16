@@ -27,7 +27,7 @@
         <div class="action-buttons-group">
             @if ($payment->hasReceipt())
                 <a href="{{ route('payment.receipt', $payment->id) }}" class="btn btn-secondary">
-                    <i class="fa fa-file-text-o"></i> Abrir Recibo ({{ $payment->receipt_number }})
+                    <i class="fa fa-receipt"></i> Abrir Recibo ({{ $payment->receipt_number }})
                 </a>
             @endif
             <button type="button" id="btnPrintDocument" class="btn btn-primary">

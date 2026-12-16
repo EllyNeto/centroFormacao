@@ -27,8 +27,7 @@ final class StudentNumberService
      *    garantindo que candidatos que se inscrevem mas não pagam nunca consomem números.
      *
      * @param  Enrollment  $enrollment  Inscrição do candidato.
-     * @param  int|null    $year        Ano lectivo (predefinição: ano atual).
-     * @return string
+     * @param  int|null  $year  Ano lectivo (predefinição: ano actual).
      */
     public function generate(Enrollment $enrollment, ?int $year = null): string
     {

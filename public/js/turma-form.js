@@ -21,7 +21,7 @@
                 var $el = window.jQuery(this);
                 if (!$el.data('select2')) {
                     $el.select2({
-                        placeholder: 'Selecione uma opção',
+                        placeholder: 'Seleccione uma opção',
                         allowClear: true,
                         width: '100%'
                     });
@@ -29,7 +29,7 @@
             });
         }
 
-        // 2. Atualização automática da capacidade máxima com base na sala física selecionada
+        // 2. Actualização automática da capacidade máxima com base na sala física seleccionada
 
         function updateCapacity() {
             var selectedOption = classroomSelect.options[classroomSelect.selectedIndex];

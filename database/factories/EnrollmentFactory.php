@@ -33,7 +33,7 @@ class EnrollmentFactory extends Factory
             ),
             'gender' => fake()->randomElement(Enrollment::GENDERS),
             'image' => null,
-            'shift' => fake()->randomElement(['Manhã', 'Tarde', 'Noite']),
+            'shift' => fake()->randomElement(Enrollment::SHIFTS),
             'status' => 'Pendente',
             'date' => now(),
             'course_id' => Course::factory(),
@@ -82,6 +82,26 @@ class EnrollmentFactory extends Factory
     {
         return $this->state(fn (array $attributes): array => [
             'status' => 'Cancelado',
+        ]);
+    }
+
+    /**
+     * Associa a inscrição a um curso existente sincronizando o snapshot do valor contratado.
+     */
+    public function forCourse(Course $course): static
+    {
+        return $this->for($course)->state(fn (array $attributes): array => [
+            'course_fee' => $course->value,
+        ]);
+    }
+
+    /**
+     * Define o turno pretendido da inscrição (`Manhã`, `Tarde`, `Noite`).
+     */
+    public function withShift(string $shift): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'shift' => $shift,
         ]);
     }
 

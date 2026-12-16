@@ -23,7 +23,7 @@
         </a>
         <div class="action-buttons-group">
             <a href="{{ route('payment.invoice', $payment->id) }}" class="btn btn-secondary">
-                <i class="fa fa-file-text-o"></i> Ver Factura
+                <i class="fa fa-file-invoice-dollar"></i> Ver Factura
             </a>
             <button type="button" id="btnPrintDocument" class="btn btn-primary">
                 <i class="fa fa-print"></i> Imprimir Recibo / PDF

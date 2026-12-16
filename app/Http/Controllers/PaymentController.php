@@ -12,10 +12,13 @@ use App\Models\Registration;
 use App\Services\ActivityLogger;
 use App\Services\PaymentEnrollmentSyncService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Controlador de Gestão de Pagamentos, Saldos, Facturas e Recibos (`paymentController`).
@@ -27,7 +30,7 @@ use Illuminate\View\View;
 class PaymentController extends Controller
 {
     /**
-     * Injeta os serviços de sincronização financeira e auditoria.
+     * Injecta os serviços de sincronização financeira e auditoria.
      */
     public function __construct(
         private readonly PaymentEnrollmentSyncService $syncService,
@@ -39,43 +42,7 @@ class PaymentController extends Controller
      */
     public function index(Request $request): View
     {
-        // Lê os filtros enviados na query string
-        $statusFilter = $request->string('status')->toString();
-        $methodFilter = $request->string('payment_method')->toString();
-        $typeFilter = $request->string('payment_type')->toString();
-        $search = trim($request->string('search')->toString());
-
-        // Inicia a consulta ordenada por data de pagamento e ID mais recente
-        $query = Payment::with(['enrollment.course', 'registration.room'])
-            ->latest('payment_date')
-            ->latest('id');
-
-        // Aplica filtros de estado, método de pagamento e categoria quando válidos
-        if ($statusFilter !== '' && in_array($statusFilter, Payment::ALL_STATUSES, true)) {
-            $query->where('status', $statusFilter);
-        }
-
-        if ($methodFilter !== '' && in_array($methodFilter, Payment::METHODS, true)) {
-            $query->where('payment_method', $methodFilter);
-        }
-
-        if ($typeFilter !== '' && in_array($typeFilter, Payment::TYPES, true)) {
-            $query->where('payment_type', $typeFilter);
-        }
-
-        // Permite pesquisar por número de factura, recibo, referência, nome ou BI do formando.
-        if ($search !== '') {
-            $like = '%'.$search.'%';
-            $query->where(function ($builder) use ($like): void {
-                $builder->where('invoice_number', 'like', $like)
-                    ->orWhere('receipt_number', 'like', $like)
-                    ->orWhere('reference', 'like', $like)
-                    ->orWhereHas('enrollment', function ($enrollmentQuery) use ($like): void {
-                        $enrollmentQuery->where('name', 'like', $like)
-                            ->orWhere('number_of_identify', 'like', $like);
-                    });
-            });
-        }
+        [$query, $filters] = $this->buildFilteredQuery($request);
 
         $payments = $query->paginate(10)->withQueryString();
 
@@ -90,21 +57,198 @@ class PaymentController extends Controller
         $statuses = Payment::ALL_STATUSES;
         $types = Payment::TYPES;
 
-        return view('admin.payment.list.index', compact(
+        return view('admin.payment.list.index', [
+            'payments' => $payments,
+            'totalConfirmedAmount' => $totalConfirmedAmount,
+            'confirmedCount' => $confirmedCount,
+            'pendingAmount' => $pendingAmount,
+            'pendingCount' => $pendingCount,
+            'totalCount' => $totalCount,
+            'methods' => $methods,
+            'statuses' => $statuses,
+            'types' => $types,
+            'statusFilter' => $filters['status'],
+            'methodFilter' => $filters['payment_method'],
+            'typeFilter' => $filters['payment_type'],
+            'search' => $filters['search'],
+        ]);
+    }
+
+    /**
+     * Gera o relatório imprimível em formato A4 dos pagamentos respeitando os filtros aplicados.
+     */
+    public function printReport(Request $request): View
+    {
+        [$query, $filters] = $this->buildFilteredQuery($request);
+
+        $payments = $query->get();
+
+        $confirmedPayments = $payments->filter(static fn (Payment $p): bool => $p->isConfirmed());
+        $pendingPayments = $payments->filter(static fn (Payment $p): bool => $p->isPending());
+        $canceledPayments = $payments->filter(static fn (Payment $p): bool => $p->isCanceled());
+
+        $totals = [
+            'count' => $payments->count(),
+            'confirmed_count' => $confirmedPayments->count(),
+            'confirmed_amount' => (float) $confirmedPayments->sum('amount'),
+            'pending_count' => $pendingPayments->count(),
+            'pending_amount' => (float) $pendingPayments->sum('amount'),
+            'canceled_count' => $canceledPayments->count(),
+            'canceled_amount' => (float) $canceledPayments->sum('amount'),
+        ];
+
+        $methodStats = $payments
+            ->groupBy(static fn (Payment $p): string => $p->payment_method ?: 'Outro')
+            ->map(static function ($group, string $method): array {
+                $confirmed = $group->filter(static fn (Payment $p): bool => $p->isConfirmed());
+
+                return [
+                    'method' => $method,
+                    'total_count' => $group->count(),
+                    'confirmed_count' => $confirmed->count(),
+                    'confirmed_amount' => (float) $confirmed->sum('amount'),
+                ];
+            })
+            ->sortByDesc('confirmed_amount')
+            ->values();
+
+        $typeStats = $payments
+            ->groupBy(static fn (Payment $p): string => $p->payment_type ?: Payment::TYPE_TUITION)
+            ->map(static function ($group, string $type): array {
+                $confirmed = $group->filter(static fn (Payment $p): bool => $p->isConfirmed());
+
+                return [
+                    'type' => $type,
+                    'total_count' => $group->count(),
+                    'confirmed_count' => $confirmed->count(),
+                    'confirmed_amount' => (float) $confirmed->sum('amount'),
+                ];
+            })
+            ->sortByDesc('confirmed_amount')
+            ->values();
+
+        return view('admin.payment.report.print', compact(
             'payments',
-            'totalConfirmedAmount',
-            'confirmedCount',
-            'pendingAmount',
-            'pendingCount',
-            'totalCount',
-            'methods',
-            'statuses',
-            'types',
-            'statusFilter',
-            'methodFilter',
-            'typeFilter',
-            'search',
+            'filters',
+            'totals',
+            'methodStats',
+            'typeStats',
         ));
+    }
+
+    /**
+     * Exporta o relatório de pagamentos filtrados em formato CSV (UTF-8 com BOM).
+     */
+    public function exportReport(Request $request): StreamedResponse
+    {
+        [$query] = $this->buildFilteredQuery($request);
+
+        $payments = $query->get();
+        $filename = 'relatorio-pagamentos-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(static function () use ($payments): void {
+            $handle = fopen('php://output', 'w');
+            if ($handle === false) {
+                return;
+            }
+
+            // BOM UTF-8 para abertura correcta com acentuação no Excel
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            fputcsv($handle, [
+                'Factura',
+                'Recibo',
+                'Referência',
+                'Candidato',
+                'BI',
+                'Curso',
+                'Matrícula',
+                'Tipo',
+                'Método',
+                'Data',
+                'Montante (Kz)',
+                'Estado',
+            ], ';');
+
+            $sanitizeCsv = static function (?string $value): string {
+                $str = (string) ($value ?? '');
+                if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+                    return "'".$str;
+                }
+
+                return $str;
+            };
+
+            foreach ($payments as $payment) {
+                fputcsv($handle, [
+                    $sanitizeCsv($payment->invoice_number),
+                    $sanitizeCsv($payment->receipt_number ?: '-'),
+                    $sanitizeCsv($payment->reference ?: '-'),
+                    $sanitizeCsv($payment->enrollment->name ?? 'N/A'),
+                    $sanitizeCsv($payment->enrollment->number_of_identify ?? '-'),
+                    $sanitizeCsv($payment->enrollment->course->name ?? 'N/A'),
+                    $sanitizeCsv($payment->registration ? $payment->registration->formattedCode() : '-'),
+                    $sanitizeCsv($payment->payment_type ?: Payment::TYPE_TUITION),
+                    $sanitizeCsv($payment->payment_method),
+                    $payment->payment_date ? $payment->payment_date->format('d/m/Y') : '-',
+                    number_format((float) $payment->amount, 2, ',', '.'),
+                    $sanitizeCsv($payment->status),
+                ], ';');
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    /**
+     * Constrói a query filtrada de pagamentos partilhada entre listagem, relatório A4 e exportação CSV.
+     *
+     * @return array{0: Builder<Payment>, 1: array{status: string, payment_method: string, payment_type: string, search: string}}
+     */
+    private function buildFilteredQuery(Request $request): array
+    {
+        $statusFilter = $request->string('status')->toString();
+        $methodFilter = $request->string('payment_method')->toString();
+        $typeFilter = $request->string('payment_type')->toString();
+        $search = trim($request->string('search')->toString());
+
+        $query = Payment::with(['enrollment.course', 'registration.room'])
+            ->latest('payment_date')
+            ->latest('id');
+
+        if ($statusFilter !== '' && in_array($statusFilter, Payment::ALL_STATUSES, true)) {
+            $query->where('status', $statusFilter);
+        }
+
+        if ($methodFilter !== '' && in_array($methodFilter, Payment::METHODS, true)) {
+            $query->where('payment_method', $methodFilter);
+        }
+
+        if ($typeFilter !== '' && in_array($typeFilter, Payment::TYPES, true)) {
+            $query->where('payment_type', $typeFilter);
+        }
+
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+            $query->where(function ($builder) use ($like): void {
+                $builder->where('invoice_number', 'like', $like)
+                    ->orWhere('receipt_number', 'like', $like)
+                    ->orWhere('reference', 'like', $like)
+                    ->orWhereHas('enrollment', function ($enrollmentQuery) use ($like): void {
+                        $enrollmentQuery->where('name', 'like', $like)
+                            ->orWhere('number_of_identify', 'like', $like);
+                    });
+            });
+        }
+
+        return [$query, [
+            'status' => $statusFilter,
+            'payment_method' => $methodFilter,
+            'payment_type' => $typeFilter,
+            'search' => $search,
+        ]];
     }
 
     /**
@@ -130,9 +274,11 @@ class PaymentController extends Controller
         $methods = Payment::METHODS;
         $statuses = [Payment::STATUS_CONFIRMED, Payment::STATUS_PENDING];
         $types = Payment::TYPES;
+        $enrollmentsData = $this->formatEnrollmentsForSearch($enrollments);
 
         return view('admin.payment.create.index', compact(
             'enrollments',
+            'enrollmentsData',
             'methods',
             'statuses',
             'types',
@@ -159,23 +305,10 @@ class PaymentController extends Controller
                 ->withErrors(['registration_id' => 'A matrícula seleccionada não pertence a esta inscrição.']);
         }
 
-        // Converte o montante para cêntimos inteiros e apura o saldo em dívida actual
+        // Normaliza o montante em cêntimos inteiros (eventual excedente de propina fica automaticamente como Saldo a Favor)
         $paymentType = (string) $validated['payment_type'];
         $amountCents = Enrollment::toCents($validated['amount']);
         $amount = Enrollment::fromCents($amountCents);
-        $remainingBalanceCents = $enrollment->remainingBalanceCents();
-
-        // Para Propina do Curso: excedente sobre o saldo em dívida exige confirmação explícita (gera Saldo a Favor informativo).
-        if ($paymentType === Payment::TYPE_TUITION && $amountCents > $remainingBalanceCents && ! $request->boolean('confirm_overpayment')) {
-            $excessFormatted = $this->formatKz(Enrollment::fromCents($amountCents - $remainingBalanceCents));
-            $balanceFormatted = $this->formatKz(Enrollment::fromCents($remainingBalanceCents));
-
-            return back()
-                ->withInput()
-                ->withErrors([
-                    'amount' => "O montante excede o saldo em dívida da propina ({$balanceFormatted} Kz) em {$excessFormatted} Kz. Marque a confirmação de excedente para registar como Saldo a Favor (crédito) ou seleccione uma categoria de taxa adicional.",
-                ]);
-        }
 
         // Prepara a referência, data contabilística e estado inicial do pagamento
         $reference = trim((string) ($validated['reference'] ?? '')) ?: Payment::generateReference();
@@ -331,22 +464,6 @@ class PaymentController extends Controller
         $paymentType = (string) $validated['payment_type'];
         $newAmountCents = Enrollment::toCents($validated['amount']);
         $newAmount = Enrollment::fromCents($newAmountCents);
-
-        // Valida excedente de propina considerando apenas os outros pagamentos confirmados
-        if ($paymentType === Payment::TYPE_TUITION) {
-            $otherTuitionCents = $this->sumOtherConfirmedTuitionCents($enrollment, $payment->id);
-            $maxAllowedCents = max(0, $enrollment->netCourseFeeCents() - $otherTuitionCents);
-
-            if ($newAmountCents > $maxAllowedCents && ! $request->boolean('confirm_overpayment')) {
-                $availableFormatted = $this->formatKz(Enrollment::fromCents($maxAllowedCents));
-
-                return back()
-                    ->withInput()
-                    ->withErrors([
-                        'amount' => "O valor informado excede o saldo disponível da propina ({$availableFormatted} Kz). Confirme o excedente para registar como Saldo a Favor (crédito).",
-                    ]);
-            }
-        }
 
         $isNowConfirmed = $validated['status'] === Payment::STATUS_CONFIRMED;
         $userId = $request->user()?->id;
@@ -571,26 +688,52 @@ class PaymentController extends Controller
     }
 
     /**
-     * Soma em cêntimos as propinas já confirmadas noutras facturas da mesma inscrição.
-     */
-    private function sumOtherConfirmedTuitionCents(Enrollment $enrollment, int $ignorePaymentId): int
-    {
-        $totalCents = 0;
-
-        foreach ($enrollment->payments->where('id', '!=', $ignorePaymentId)->where('status', Payment::STATUS_CONFIRMED) as $otherPayment) {
-            if ($otherPayment->isTuition()) {
-                $totalCents += Enrollment::toCents($otherPayment->amount);
-            }
-        }
-
-        return $totalCents;
-    }
-
-    /**
      * Formata valores numéricos em Kwanzas no padrão português (`12.500,00`).
      */
     private function formatKz(float $amount): string
     {
         return number_format($amount, 2, ',', '.');
+    }
+
+    /**
+     * Prepara os dados das inscrições para pesquisa instantânea no formulário de pagamento.
+     *
+     * @param  Collection<int, Enrollment>  $enrollments
+     * @return list<array{
+     *     id: int,
+     *     code: string,
+     *     name: string,
+     *     bi: string,
+     *     phone: string,
+     *     email: string,
+     *     shift: string,
+     *     course_name: string,
+     *     balance: float,
+     *     credit: float,
+     *     registration_id: int|null
+     * }>
+     */
+    private function formatEnrollmentsForSearch(Collection $enrollments): array
+    {
+        return $enrollments->map(static function (Enrollment $enrollment): array {
+            $linkedRegistration = $enrollment->registrations
+                ->whereIn('status', [Registration::STATUS_PENDING, Registration::STATUS_ACTIVE])
+                ->sortByDesc('id')
+                ->first();
+
+            return [
+                'id' => (int) $enrollment->id,
+                'code' => $enrollment->formattedCode(),
+                'name' => (string) $enrollment->name,
+                'bi' => (string) ($enrollment->number_of_identify ?? ''),
+                'phone' => (string) ($enrollment->phone ?? ''),
+                'email' => (string) ($enrollment->email ?? ''),
+                'shift' => (string) ($enrollment->shift ?? ''),
+                'course_name' => (string) ($enrollment->course->name ?? 'Não atribuído'),
+                'balance' => round($enrollment->remainingBalance(), 2),
+                'credit' => round($enrollment->creditBalance(), 2),
+                'registration_id' => $linkedRegistration ? (int) $linkedRegistration->id : null,
+            ];
+        })->values()->all();
     }
 }

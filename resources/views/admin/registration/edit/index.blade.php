@@ -51,7 +51,7 @@
                                         O pagamento desta matrícula ainda não foi confirmado. Para activar a matrícula, valide o pagamento primeiro.
                                     </span>
                                     <a href="{{ route('payment.create', ['enrollment_id' => $registration->enrollment_id, 'registration_id' => $registration->id]) }}" class="btn btn-success btn-xs">
-                                        <i class="fa fa-money me-1"></i> Registar Pagamento
+                                        <i class="fa fa-money-bill-wave me-1"></i> Registar Pagamento
                                     </a>
                                 </div>
                             @endif

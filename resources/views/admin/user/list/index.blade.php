@@ -29,7 +29,7 @@
                         <h4 class="mb-0 font-w700 text-primary">{{ $adminsCount }}</h4>
                     </div>
                     <div class="payment-metric-icon payment-icon-primary">
-                        <i class="fa fa-shield"></i>
+                        <i class="fa fa-user-shield"></i>
                     </div>
                 </div>
             </div>
@@ -81,7 +81,7 @@
                         <i class="fa fa-history me-1"></i> Logs<span class="d-none d-sm-inline"> de Actividade</span>
                     </a>
                     <a href="{{ route('user.create') }}" class="btn btn-primary btn-sm" aria-label="Cadastrar novo utilizador">
-                        <i class="fa fa-plus me-1"></i> Novo<span class="d-none d-sm-inline"> Utilizador</span>
+                        Novo<span class="d-none d-sm-inline"> Utilizador</span>
                     </a>
                 </div>
             </div>

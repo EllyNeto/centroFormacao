@@ -86,7 +86,7 @@
                                         <div class="col-md-4">
                                             <label for="course_id" class="form-label text-primary font-w600">Curso </label>
                                             <select id="course_id" name="course_id" class="form-control select2 @error('course_id') is-invalid @enderror" required>
-                                                <option value="">Selecione o Curso...</option>
+                                                <option value="">Seleccione o Curso...</option>
                                                 @foreach ($courses as $course)
                                                     <option value="{{ $course->id }}" {{ old('course_id') == $course->id ? 'selected' : '' }}>
                                                         {{ $course->name }} </option>
@@ -144,7 +144,7 @@
                         {{-- Rodapé do Formulário --}}
                         <div class="card-footer d-flex justify-content-end gap-2 border-top">
                             <button type="submit" class="btn btn-primary">
-                                <i class="fa fa-save me-1"></i> Guardar Candidatura
+                                <i class="fa fa-save me-1"></i> Submeter Candidatura
                             </button>
                         </div>
                     </form>

@@ -26,7 +26,7 @@ use Illuminate\View\View;
 class CourseController extends Controller
 {
     /**
-     * Construtor. Injeta o serviço de auditoria para registo de acções no sistema.
+     * Construtor. Injecta o serviço de auditoria para registo de acções no sistema.
      *
      * @param  ActivityLogger  $activityLogger  Serviço de registo de actividades.
      */
@@ -60,8 +60,8 @@ class CourseController extends Controller
     /**
      * Guarda um novo curso validado e regista a acção no histórico de actividade.
      *
-     * @param  StoreCourseRequest  $request  Requête com dados validados.
-     * @return RedirectResponse Redireciona para a listagem com mensagem de sucesso.
+     * @param  StoreCourseRequest  $request  Pedido com dados validados.
+     * @return RedirectResponse Redirecciona para a listagem com mensagem de sucesso.
      */
     public function store(StoreCourseRequest $request): RedirectResponse
     {
@@ -98,9 +98,9 @@ class CourseController extends Controller
     /**
      * Actualiza os dados do curso especificado e regista a alteração na auditoria.
      *
-     * @param  UpdateCourseRequest  $request  Requête com dados validados.
+     * @param  UpdateCourseRequest  $request  Pedido com dados validados.
      * @param  int  $id  Identificador único do curso.
-     * @return RedirectResponse Redireciona para a listagem com mensagem de sucesso.
+     * @return RedirectResponse Redirecciona para a listagem com mensagem de sucesso.
      */
     public function update(UpdateCourseRequest $request, int $id): RedirectResponse
     {
@@ -149,7 +149,7 @@ class CourseController extends Controller
      * Elimina logicamente (SoftDelete) o curso, bloqueando a remoção se houver turmas ou inscrições vinculadas.
      *
      * @param  int  $id  Identificador único do curso.
-     * @return RedirectResponse Redireciona para a listagem com resultado da operação.
+     * @return RedirectResponse Redirecciona para a listagem com resultado da operação.
      */
     public function destroy(int $id): RedirectResponse
     {

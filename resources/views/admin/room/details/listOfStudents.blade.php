@@ -30,7 +30,7 @@
                 <i class="fa fa-arrow-left"></i> Voltar aos Detalhes
             </a>
             <a href="{{ route('room.index') }}" class="btn btn-secondary">
-                <i class="fa fa-list"></i> Turmas
+                <i class="fa fa-users"></i> Turmas
             </a>
         </div>
         <div class="action-buttons-group">
@@ -43,7 +43,7 @@
                 Todos ({{ $totalConfirmed + $totalPending }})
             </a>
             <a href="{{ route('room.exportStudents', ['id' => $room->id, 'filter' => $currentFilter]) }}" class="btn btn-secondary">
-                <i class="fa fa-download"></i> CSV
+                <i class="fa fa-file-csv"></i> CSV
             </a>
             <button type="button" id="btnPrintDocument" class="btn btn-primary">
                 <i class="fa fa-print"></i> Imprimir Lista Nominal
@@ -171,7 +171,7 @@
             </div>
             <div class="signature-box">
                 <div class="signature-line"></div>
-                <div class="signature-title">Coordenação Pedagógica / Direção</div>
+                <div class="signature-title">Coordenação Pedagógica / Direcção</div>
                 <small class="signature-name">Carimbo e Assinatura</small>
             </div>
         </div>

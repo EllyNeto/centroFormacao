@@ -100,9 +100,21 @@
 
         var titleEl = document.getElementById('mainDashboardChartTitle');
         if (titleEl) {
-            titleEl.textContent = mode === 'finance'
-                ? 'Receita Confirmada (6 Meses)'
-                : 'Evolução Académica (6 Meses)';
+            titleEl.textContent = 'Balanço dos Últimos 6 Meses';
+        }
+
+        var subtitleEl = document.getElementById('mainDashboardChartSubtitle');
+        if (subtitleEl) {
+            subtitleEl.textContent = mode === 'finance'
+                ? 'Receita de pagamentos confirmados (Kz) por mês'
+                : 'Inscrições e matrículas registadas por mês';
+        }
+
+        var iconEl = document.getElementById('mainDashboardChartIcon');
+        if (iconEl) {
+            iconEl.className = mode === 'finance'
+                ? 'fa fa-money-bill-wave'
+                : 'fa fa-chart-column';
         }
 
         if (mode === 'finance') {
@@ -140,7 +152,10 @@
                     animation: { duration: animDuration, easing: 'easeOutQuart' },
                     interaction: { mode: 'index', intersect: false },
                     plugins: {
-                        legend: { display: false },
+                        legend: {
+                            display: true,
+                            labels: { color: colors.textColor, usePointStyle: true, boxWidth: 8 }
+                        },
                         tooltip: {
                             backgroundColor: colors.tooltipBg,
                             cornerRadius: 10,
@@ -148,7 +163,7 @@
                             callbacks: {
                                 label: function (context) {
                                     var val = Number(context.parsed.y || 0);
-                                    return 'Receita: ' + val.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Kz';
+                                    return 'Receita confirmada: ' + val.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Kz';
                                 }
                             }
                         }
@@ -203,7 +218,14 @@
                         tooltip: {
                             backgroundColor: colors.tooltipBg,
                             cornerRadius: 10,
-                            padding: 12
+                            padding: 12,
+                            callbacks: {
+                                label: function (context) {
+                                    var val = Number(context.parsed.y || 0);
+                                    var unit = val === 1 ? 'registo' : 'registos';
+                                    return context.dataset.label + ': ' + val + ' ' + unit;
+                                }
+                            }
                         }
                     },
                     scales: {

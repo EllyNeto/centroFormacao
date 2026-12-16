@@ -42,10 +42,10 @@
             @if (Auth::user()?->canEdit())
                 <div class="cf-greeting-actions d-flex flex-wrap gap-2">
                     <a href="{{ route('enrollment.create') }}" class="btn btn-primary btn-sm cf-pill-btn" aria-label="Registar inscrição">
-                        <i class="fa fa-plus me-1"></i><span>Registar Inscrição</span>
+                        <span>Registar Inscrição</span>
                     </a>
                     <a href="{{ route('registration.create') }}" class="btn btn-outline-primary btn-sm cf-pill-btn" aria-label="Registar matrícula">
-                        <i class="fa fa-id-card-o me-1"></i><span>Registar Matrícula</span>
+                        <i class="fa fa-id-card me-1"></i><span>Registar Matrícula</span>
                     </a>
                 </div>
             @endif
@@ -78,10 +78,8 @@
                     <div class="cf-kpi-top">
                         <div class="cf-kpi-badge-box cf-kpi-box-sky">
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                                <circle cx="9" cy="7" r="4"></circle>
-                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                                <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
                             </svg>
                         </div>
                         <div class="cf-kpi-meta">
@@ -100,10 +98,11 @@
                     <div class="cf-kpi-top">
                         <div class="cf-kpi-badge-box cf-kpi-box-emerald">
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                                <circle cx="8.5" cy="7" r="4"></circle>
-                                <line x1="20" y1="8" x2="20" y2="14"></line>
-                                <line x1="23" y1="11" x2="17" y2="11"></line>
+                                <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                                <circle cx="8" cy="10" r="2"></circle>
+                                <path d="M5.5 16c.6-1.5 1.5-2 2.5-2s1.9.5 2.5 2"></path>
+                                <line x1="14" y1="10" x2="19" y2="10"></line>
+                                <line x1="14" y1="14" x2="18" y2="14"></line>
                             </svg>
                         </div>
                         <div class="cf-kpi-meta">
@@ -122,9 +121,10 @@
                     <div class="cf-kpi-top">
                         <div class="cf-kpi-badge-box cf-kpi-box-amber">
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <rect x="2" y="3" width="20" height="14" rx="2"></rect>
-                                <line x1="8" y1="21" x2="16" y2="21"></line>
-                                <line x1="12" y1="17" x2="12" y2="21"></line>
+                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="9" cy="7" r="4"></circle>
+                                <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
                             </svg>
                         </div>
                         <div class="cf-kpi-meta">
@@ -139,19 +139,22 @@
             </div>
         </div>
 
-        {{-- 3. Linha 2: Evolução Académica (6 Meses) + Actividade Recente + Agenda de Turmas --}}
+        {{-- 3. Linha 2: Balanço dos Últimos 6 Meses + Actividade Recente + Agenda de Turmas --}}
         <div class="row g-3 mb-4">
-            {{-- Gráfico Principal: Evolução Académica (Inscrições vs. Matrículas) com alternador para Receita --}}
+            {{-- Gráfico Principal: Balanço dos Últimos 6 Meses (Académico: Inscrições/Matrículas | Financeiro: Receita) --}}
             <div class="col-xl-5 col-lg-12">
                 <div class="card cf-dashboard-card cf-academia-card cf-animate-in h-100 mb-0">
                     <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                         <div class="d-flex align-items-center gap-2">
                             <span class="cf-section-icon-mini">
-                                <i class="fa fa-bar-chart"></i>
+                                <i class="fa fa-chart-column" id="mainDashboardChartIcon"></i>
                             </span>
-                            <h5 class="card-title mb-0" id="mainDashboardChartTitle">Evolução Académica (6 Meses)</h5>
+                            <div>
+                                <h5 class="card-title mb-0" id="mainDashboardChartTitle">Balanço dos Últimos 6 Meses</h5>
+                                <small class="text-muted d-block" id="mainDashboardChartSubtitle">Inscrições e matrículas registadas por mês</small>
+                            </div>
                         </div>
-                        <div class="btn-group btn-group-sm" role="group" aria-label="Alternar vista do gráfico">
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Alternar vista do balanço">
                             <button type="button" class="btn btn-primary btn-xs" data-chart-mode="academic">Académico</button>
                             <button type="button" class="btn btn-outline-primary btn-xs" data-chart-mode="finance">Financeiro</button>
                         </div>
@@ -170,7 +173,7 @@
                     <div class="card-header d-flex justify-content-between align-items-center gap-2">
                         <div class="d-flex align-items-center gap-2">
                             <span class="cf-section-icon-mini">
-                                <i class="fa fa-users"></i>
+                                <i class="fa fa-clock-rotate-left"></i>
                             </span>
                             <h5 class="card-title mb-0">Actividade Recente</h5>
                         </div>
@@ -245,7 +248,7 @@
                             </a>
                         @empty
                             <div class="cf-empty-mini text-center py-4 text-muted">
-                                <i class="fa fa-calendar-o me-1"></i> Nenhuma turma aberta ou em curso.
+                                <i class="fa fa-calendar-days me-1"></i> Nenhuma turma aberta ou em curso.
                             </div>
                         @endforelse
                     </div>

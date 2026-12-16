@@ -71,7 +71,7 @@
                                         <div class="col-md-6">
                                             <label for="course_id" class="form-label text-primary font-w600">Curso<span class="text-danger">*</span></label>
                                             <select id="course_id" name="course_id" class="form-control select2 @error('course_id') is-invalid @enderror" required>
-                                                <option value="">Selecione o Curso...</option>
+                                                <option value="">Seleccione o Curso...</option>
                                                 @foreach ($courses as $course)
                                                     <option value="{{ $course->id }}" {{ old('course_id', $enrollment->course_id) == $course->id ? 'selected' : '' }}>
                                                         {{ $course->name }} ({{ number_format($course->value, 2, ',', '.') }} Kz)

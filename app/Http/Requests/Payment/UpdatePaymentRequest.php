@@ -53,7 +53,6 @@ class UpdatePaymentRequest extends FormRequest
             'reference' => ['required', 'string', 'max:60', Rule::unique('payments', 'reference')->ignore($paymentId)],
             'status' => ['required', Rule::in(Payment::STATUSES)],
             'notes' => ['nullable', 'string', 'max:1000'],
-            'confirm_overpayment' => ['nullable', 'boolean'],
         ];
     }
 
@@ -71,6 +70,7 @@ class UpdatePaymentRequest extends FormRequest
             'amount.numeric' => 'O montante do pagamento deve ser um valor numérico válido.',
             'amount.gt' => 'O montante do pagamento deve ser superior a zero.',
             'payment_method.required' => 'Seleccione o método de pagamento.',
+            'payment_method.in' => 'O método de pagamento seleccionado não é permitido. Pagamentos em dinheiro não são aceites.',
             'payment_date.required' => 'Informe a data do pagamento.',
             'payment_date.date' => 'Informe uma data de pagamento válida.',
             'reference.required' => 'Informe a referência do pagamento.',

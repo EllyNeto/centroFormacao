@@ -20,7 +20,7 @@ use Illuminate\View\View;
 class AuthController extends Controller
 {
     /**
-     * Injeta o serviço de registo de actividades de auditoria.
+     * Injecta o serviço de registo de actividades de auditoria.
      */
     public function __construct(
         private readonly ActivityLogger $activityLogger,

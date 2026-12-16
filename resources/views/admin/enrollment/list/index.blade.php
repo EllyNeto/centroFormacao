@@ -18,7 +18,7 @@
 						<h4 class="card-title mb-0">Inscrições</h4>
 						<div class="d-flex flex-wrap gap-2">
 							<a href="{{ route('enrollment.report', request()->query()) }}" target="_blank" class="btn btn-outline-primary btn-sm" aria-label="Gerar relatório de inscrições">
-								<i class="fa fa-file-text-o me-1"></i> Gerar<span class="d-none d-sm-inline"> Relatório</span>
+								<i class="fa fa-file-lines me-1"></i> Gerar<span class="d-none d-sm-inline"> Relatório</span>
 							</a>
 							@if (Auth::user()?->canEdit())
 								<a href="{{ route('enrollment.create') }}" class="btn btn-primary btn-sm" aria-label="Registar nova inscrição">
@@ -183,10 +183,10 @@
 														</a>
 														@if (Auth::user()?->canEdit())
 															<a class="dropdown-item text-success" href="{{ route('payment.create', ['enrollment_id' => $enrollment->id]) }}">
-																<i class="fa fa-money me-2"></i> Registar Pagamento
+																<i class="fa fa-money-bill-wave me-2"></i> Registar Pagamento
 															</a>
 															<a class="dropdown-item" href="{{ route('registration.create', ['enrollment_id' => $enrollment->id]) }}">
-																<i class="fa fa-id-card-o me-2 text-info"></i> Registar Matrícula
+																<i class="fa fa-id-card me-2 text-info"></i> Registar Matrícula
 															</a>
 															<a class="dropdown-item" href="{{ route('enrollment.edit', $enrollment->id) }}">
 																<i class="fa fa-edit me-2 text-warning"></i> Editar

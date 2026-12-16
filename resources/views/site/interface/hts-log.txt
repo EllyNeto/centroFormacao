@@ -1,0 +1,12 @@
+HTTrack3.49-23 launched on Sun, 13 Dec 2026 20:01:04 at https://livewp.site/html/smartedu/index.html +*.png +*.gif +*.jpg +*.jpeg +*.css +*.js -ad.doubleclick.net/* -mime:application/foobar
+(webhttrack -q -%i -w https://livewp.site/html/smartedu/index.html -O "/home/eneto/websites/interface" -%P -N0 -s2 -p3 -D -a -K0 -c4 -%k -A100000 -F "Mozilla/5.0 (compatible; HTTrack/3.x; +https://www.httrack.com/)" -%F "<!-- Mirrored from {url} by HTTrack Website Copier/3.x [XR&CO], {date} -->" +*.png +*.gif +*.jpg +*.jpeg +*.css +*.js -ad.doubleclick.net/* -mime:application/foobar -%s -%u -f2 -%I0 -%f )
+
+Information, Warnings and Errors reported for this mirror:
+note:	the hts-log.txt file, and hts-cache folder, may contain sensitive information,
+	such as username/password authentication for websites mirrored in this project
+	do not share these files/folders if you want these information to remain private
+
+20:02:13	Error: 	"Not Found" (404) at link https://livewp.site/html/smartedu/css/owl.video.play.png (from https://livewp.site/html/smartedu/css/owl.carousel.min.css)
+
+HTTrack Website Copier/3.49-23 mirror complete in 1 minutes 9 seconds : 234 links scanned, 232 files written (9556806 bytes overall) [8174457 bytes received at 118470 bytes/sec], 8757164 bytes transferred using HTTP compression in 223 files, ratio 83%, 46.8 requests per connection
+(1 errors, 0 warnings, 0 messages)

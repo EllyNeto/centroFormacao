@@ -178,7 +178,7 @@ class ActivityLogFeatureTest extends TestCase
             'enrollment_id' => $enrollment->id,
             'payment_type' => Payment::TYPE_TUITION,
             'amount' => 50000,
-            'payment_method' => 'Dinheiro',
+            'payment_method' => 'TPA / Cartão',
             'payment_date' => '2026-12-09',
             'status' => Payment::STATUS_PENDING,
         ]);

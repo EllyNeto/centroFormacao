@@ -20,7 +20,7 @@
                         <i class="fa fa-print me-1"></i> Imprimir
                     </a>
                     <a href="{{ route('report.courseAdoption.export', request()->query()) }}" class="btn btn-success btn-sm" aria-label="Exportar CSV">
-                        <i class="fa fa-download me-1"></i> CSV
+                        <i class="fa fa-file-csv me-1"></i> CSV
                     </a>
                 </div>
             </div>
@@ -111,7 +111,7 @@
                         <small class="text-muted cf-mobile-hide">{{ $totals['rooms_count'] }} turma(s)</small>
                     </div>
                     <div class="payment-metric-icon payment-icon-primary">
-                        <i class="fa fa-file-text-o"></i>
+                        <i class="fa fa-clipboard-list"></i>
                     </div>
                 </div>
             </div>
@@ -148,7 +148,7 @@
                         <h4 class="mb-0 font-w700 text-success">{{ number_format($totals['confirmed_revenue'], 2, ',', '.') }} Kz</h4>
                     </div>
                     <div class="payment-metric-icon payment-icon-success">
-                        <i class="fa fa-money"></i>
+                        <i class="fa fa-money-bill-wave"></i>
                     </div>
                 </div>
             </div>

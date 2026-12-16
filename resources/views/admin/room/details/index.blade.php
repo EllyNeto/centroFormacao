@@ -17,7 +17,7 @@
                                 <i class="fa fa-print me-1"></i> Lista da turma
                             </a>
                             <a href="{{ route('room.exportStudents', $room->id) }}" class="btn btn-outline-success btn-sm" aria-label="Exportar CSV">
-                                <i class="fa fa-download me-1"></i> CSV
+                                <i class="fa fa-file-csv me-1"></i> CSV
                             </a>
                             @if (Auth::user()?->canEdit())
                                 <a href="{{ route('room.edit', $room->id) }}" class="btn btn-primary btn-sm" aria-label="Editar">
@@ -80,7 +80,7 @@
                             <div class="col-md-6">
                                 <div class="p-4 border rounded bg-white h-100 shadow-sm">
                                     <h5 class="font-w600 mb-3 text-dark border-bottom pb-2">
-                                        <i class="fa fa-clock-o text-muted me-2"></i>Horários e Calendário
+                                        <i class="fa fa-clock text-muted me-2"></i>Horários e Calendário
                                     </h5>
                                     <div class="row g-3">
                                         <div class="col-sm-6">
@@ -111,7 +111,7 @@
                             <div class="col-md-6">
                                 <div class="p-4 border rounded bg-white h-100 shadow-sm">
                                     <h5 class="font-w600 mb-3 text-dark border-bottom pb-2">
-                                        <i class="fa fa-building text-muted me-2"></i>Sala
+                                        <i class="fa fa-door-open text-muted me-2"></i>Sala
                                     </h5>
                                     @if($room->classroom)
                                         <div class="row g-3">
@@ -138,7 +138,7 @@
                             <div class="col-md-6">
                                 <div class="p-4 border rounded bg-white h-100 shadow-sm">
                                     <h5 class="font-w600 mb-3 text-dark border-bottom pb-2">
-                                        <i class="fa fa-book text-muted me-2"></i>Curso Associado
+                                        <i class="fa fa-book-open text-muted me-2"></i>Curso Associado
                                     </h5>
                                     @if($room->course)
                                         <div class="row g-3">
@@ -165,7 +165,7 @@
                             <div class="col-md-6">
                                 <div class="p-4 border rounded bg-white h-100 shadow-sm">
                                     <h5 class="font-w600 mb-3 text-dark border-bottom pb-2">
-                                        <i class="fa fa-user text-muted me-2"></i>Formador
+                                        <i class="fa fa-chalkboard-user text-muted me-2"></i>Formador
                                     </h5>
                                     @if($room->teacher)
                                         <div class="d-flex align-items-center mb-3">
@@ -210,7 +210,7 @@
                                             </a>
                                             @if (Auth::user()?->canEdit())
                                                 <a href="{{ route('registration.create') }}" class="btn btn-primary btn-xs">
-                                                    <i class="fa fa-plus me-1"></i> Nova Matrícula
+                                                    Nova Matrícula
                                                 </a>
                                             @endif
                                         </div>

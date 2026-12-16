@@ -146,15 +146,15 @@ class UserJourneyFeatureTest extends TestCase
         $this->assertSame(Registration::STATUS_PENDING, $carlaReg->fresh()->status);
         $this->assertSame('Pagamento Parcial', $carla->fresh()->paymentStatusLabel());
 
-        // Tentar pagar 25.000 Kz (acima dos 20.000 Kz restantes) -> bloqueado.
+        // Tentar pagar em Dinheiro -> bloqueado (pagamentos em dinheiro não são aceites).
         $this->post(route('payment.store'), [
             'enrollment_id' => $carla->id,
             'registration_id' => $carlaReg->id,
-            'amount' => 25000.00,
+            'amount' => 20000.00,
             'payment_method' => 'Dinheiro',
             'payment_date' => '2026-11-23',
             'status' => Payment::STATUS_CONFIRMED,
-        ])->assertSessionHasErrors('amount');
+        ])->assertSessionHasErrors('payment_method');
 
         // 6. Registar 2.ª prestação (20.000 Kz) -> liquida o curso e confirma automaticamente a matrícula!
         $this->post(route('payment.store'), [

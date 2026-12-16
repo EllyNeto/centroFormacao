@@ -3,7 +3,7 @@
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\PasswordResetController;
-use App\Http\Controllers\ClassRoomController;
+use App\Http\Controllers\ClassroomController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EnrollmentController;
@@ -70,11 +70,11 @@ Route::middleware('auth')->group(function (): void {
         Route::delete('/curso/{id}', [CourseController::class, 'destroy'])->name('course.destroy');
 
         // Salas de Aula
-        Route::get('/sala/adicionar', [ClassRoomController::class, 'create'])->name('classroom.create');
-        Route::post('/sala', [ClassRoomController::class, 'store'])->name('classroom.store');
-        Route::get('/sala/edit/{id}', [ClassRoomController::class, 'edit'])->name('classroom.edit');
-        Route::put('/sala/update/{id}', [ClassRoomController::class, 'update'])->name('classroom.update');
-        Route::delete('/sala/{id}', [ClassRoomController::class, 'destroy'])->name('classroom.destroy');
+        Route::get('/sala/adicionar', [ClassroomController::class, 'create'])->name('classroom.create');
+        Route::post('/sala', [ClassroomController::class, 'store'])->name('classroom.store');
+        Route::get('/sala/edit/{id}', [ClassroomController::class, 'edit'])->name('classroom.edit');
+        Route::put('/sala/update/{id}', [ClassroomController::class, 'update'])->name('classroom.update');
+        Route::delete('/sala/{id}', [ClassroomController::class, 'destroy'])->name('classroom.destroy');
 
         // Formadores
         Route::get('/formador/adicionar', [TeacherController::class, 'create'])->name('teacher.create');
@@ -121,8 +121,8 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/curso/{id}', [CourseController::class, 'show'])->name('course.show');
 
     // Salas de Aula: listagem e ficha de detalhes
-    Route::get('/sala/listar', [ClassRoomController::class, 'index'])->name('classroom.index');
-    Route::get('/sala/{id}', [ClassRoomController::class, 'show'])->name('classroom.show');
+    Route::get('/sala/listar', [ClassroomController::class, 'index'])->name('classroom.index');
+    Route::get('/sala/{id}', [ClassroomController::class, 'show'])->name('classroom.show');
 
     // Formadores: listagem e ficha de detalhes
     Route::get('/formador/listar', [TeacherController::class, 'index'])->name('teacher.index');
@@ -150,8 +150,10 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/formando/listar', [StudentController::class, 'index'])->name('student.index');
     Route::get('/formando/{id}', [StudentController::class, 'show'])->name('student.show');
 
-    // Pagamentos: listagem, emissão de factura/recibo em A4 e ficha de detalhes
+    // Pagamentos: listagem, relatório imprimível/CSV, emissão de factura/recibo em A4 e ficha de detalhes
     Route::get('/pagamento/listar', [PaymentController::class, 'index'])->name('payment.index');
+    Route::get('/pagamento/imprimir-relatorio', [PaymentController::class, 'printReport'])->name('payment.report');
+    Route::get('/pagamento/exportar-relatorio', [PaymentController::class, 'exportReport'])->name('payment.report.export');
     Route::get('/pagamento/{id}/factura', [PaymentController::class, 'invoice'])->name('payment.invoice');
     Route::get('/pagamento/{id}/recibo', [PaymentController::class, 'receipt'])->name('payment.receipt');
     Route::get('/pagamento/{id}', [PaymentController::class, 'show'])->name('payment.show');

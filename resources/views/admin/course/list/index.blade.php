@@ -20,7 +20,7 @@
 						<h4 class="card-title mb-0">Cursos</h4>
 						@if (Auth::user()?->canEdit())
 							<a href="{{ route('course.create') }}" class="btn btn-primary btn-sm" aria-label="Cadastrar novo curso">
-								<i class="fa fa-plus me-1"></i> Novo<span class="d-none d-sm-inline"> Curso</span>
+								Novo<span class="d-none d-sm-inline"> Curso</span>
 							</a>
 						@endif
 					</div>
@@ -69,7 +69,7 @@
 
 											{{-- Carga Horária --}}
 											<td data-label="Carga Horária">
-												<i class="fa fa-clock-o me-1 text-muted"></i>
+												<i class="fa fa-clock me-1 text-muted"></i>
 												{{ $course->duration }} {{ $course->duration == 1 ? 'hora' : 'horas' }}
 											</td>
 

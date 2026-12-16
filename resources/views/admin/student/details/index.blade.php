@@ -26,7 +26,7 @@
                         </div>
                         <div class="d-flex flex-wrap align-items-center gap-2">
                             <a href="{{ route('registration.show', $student->id) }}" class="btn btn-outline-primary btn-sm">
-                                <i class="fa fa-id-card-o me-1"></i> Matrícula
+                                <i class="fa fa-id-card me-1"></i> Matrícula
                             </a>
                             <a href="{{ route('student.index') }}" class="btn btn-outline-secondary btn-sm">
                                 <i class="fa fa-arrow-left me-1"></i> Voltar
@@ -39,7 +39,7 @@
                         <div class="row mb-4">
                             <div class="col-md-3 mb-3">
                                 <div class="p-3 border rounded bg-light">
-                                    <h6 class="text-primary mb-1"><i class="fa fa-book me-1"></i> Curso</h6>
+                                    <h6 class="text-primary mb-1"><i class="fa fa-book-open me-1"></i> Curso</h6>
                                     <p class="fw-bold mb-0 fs-16">{{ $student->enrollment->course->name ?? 'N/A' }}</p>
                                 </div>
                             </div>
@@ -109,7 +109,7 @@
                             <div class="col-md-6">
                                 <div class="p-4 border rounded bg-white h-100 shadow-sm">
                                     <h5 class="font-w600 mb-3 border-bottom pb-2">
-                                        <i class="fa fa-building text-muted me-2"></i>Dados da Turma
+                                        <i class="fa fa-users text-muted me-2"></i>Dados da Turma
                                     </h5>
                                     @if ($student->room)
                                         <div class="row g-3">
@@ -157,7 +157,7 @@
                             <div class="col-12">
                                 <div class="p-4 border rounded bg-white shadow-sm">
                                     <h5 class="font-w600 mb-3 border-bottom pb-2">
-                                        <i class="fa fa-file-text-o text-muted me-2"></i>Pagamentos e Facturas ({{ $allPayments->count() }})
+                                        <i class="fa fa-file-invoice-dollar text-muted me-2"></i>Pagamentos e Facturas ({{ $allPayments->count() }})
                                     </h5>
 
                                     @if ($allPayments->isNotEmpty())
@@ -191,7 +191,7 @@
                                                             </td>
                                                             <td data-label="Acções" class="text-end">
                                                                 <a href="{{ route('payment.invoice', $payment->id) }}" target="_blank" class="btn btn-outline-primary btn-xs">
-                                                                    <i class="fa fa-print me-1"></i> Factura
+                                                                    <i class="fa fa-file-invoice-dollar me-1"></i> Factura
                                                                 </a>
                                                             </td>
                                                         </tr>

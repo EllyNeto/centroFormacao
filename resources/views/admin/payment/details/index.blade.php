@@ -42,11 +42,11 @@
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     <a href="{{ route('payment.invoice', $payment->id) }}" target="_blank" data-no-pjax="true" class="btn btn-outline-primary btn-sm" aria-label="Imprimir factura">
-                        <i class="fa fa-file-text-o me-1"></i> Factura
+                        <i class="fa fa-file-invoice-dollar me-1"></i> Factura
                     </a>
                     @if ($payment->isConfirmed() || $payment->hasReceipt())
                         <a href="{{ route('payment.receipt', $payment->id) }}" target="_blank" data-no-pjax="true" class="btn btn-primary btn-sm" aria-label="Imprimir recibo">
-                            <i class="fa fa-print me-1"></i> Recibo
+                            <i class="fa fa-receipt me-1"></i> Recibo
                         </a>
                     @endif
                     @if (Auth::user()?->canEdit() && $payment->isPending())
@@ -212,7 +212,7 @@
                             <p class="text-muted mb-2">Nenhuma matrícula vinculada a este pagamento.</p>
                             @if (Auth::user()?->canEdit() && $payment->enrollment)
                                 <a href="{{ route('registration.create', ['enrollment_id' => $payment->enrollment->id]) }}" class="btn btn-outline-primary btn-xs">
-                                    <i class="fa fa-plus me-1"></i> Registar Matrícula Agora
+                                    Registar Matrícula Agora
                                 </a>
                             @endif
                         @endif

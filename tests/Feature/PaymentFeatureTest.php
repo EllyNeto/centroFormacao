@@ -263,7 +263,7 @@ class PaymentFeatureTest extends TestCase
             ->assertSee('Estorno bancário confirmado pela tesouraria');
     }
 
-    public function test_store_rejects_amount_exceeding_remaining_balance(): void
+    public function test_store_automatically_records_credit_when_amount_exceeds_remaining_balance(): void
     {
         [, , $enrollment, $registration] = $this->createAcademicFlow();
 
@@ -271,13 +271,19 @@ class PaymentFeatureTest extends TestCase
             'enrollment_id' => $enrollment->id,
             'registration_id' => $registration->id,
             'amount' => 60000.00,
-            'payment_method' => 'Dinheiro',
+            'payment_method' => 'TPA / Cartão',
             'payment_date' => '2026-11-23',
             'status' => Payment::STATUS_CONFIRMED,
         ]);
 
-        $response->assertSessionHasErrors('amount');
-        $this->assertDatabaseCount('payments', 0);
+        $payment = Payment::firstOrFail();
+
+        $response->assertRedirect(route('payment.show', $payment->id));
+        $enrollment->refresh()->load(['course', 'payments']);
+        $this->assertTrue($enrollment->hasConfirmedPayment());
+        $this->assertSame(0.0, $enrollment->remainingBalance());
+        $this->assertSame(15000.0, $enrollment->creditBalance());
+        $this->assertSame(Registration::STATUS_ACTIVE, $registration->fresh()->status);
     }
 
     public function test_can_display_official_printable_invoice(): void
@@ -290,7 +296,7 @@ class PaymentFeatureTest extends TestCase
             'enrollment_id' => $enrollment->id,
             'registration_id' => $registration->id,
             'amount' => 45000.00,
-            'payment_method' => 'Dinheiro',
+            'payment_method' => 'TPA / Cartão',
             'payment_date' => '2026-11-23',
             'paid_at' => now(),
             'status' => Payment::STATUS_CONFIRMED,
@@ -317,7 +323,7 @@ class PaymentFeatureTest extends TestCase
             'enrollment_id' => $enrollment->id,
             'registration_id' => $registration->id,
             'amount' => 20000.00,
-            'payment_method' => 'Dinheiro',
+            'payment_method' => 'TPA / Cartão',
             'payment_date' => '2026-11-23',
             'paid_at' => now(),
             'status' => Payment::STATUS_CONFIRMED,
@@ -335,7 +341,7 @@ class PaymentFeatureTest extends TestCase
             'enrollment_id' => $enrollment->id,
             'registration_id' => $registration->id,
             'amount' => 25000.00,
-            'payment_method' => 'Dinheiro',
+            'payment_method' => 'TPA / Cartão',
             'payment_date' => '2026-11-23',
             'status' => Payment::STATUS_PENDING,
         ]);
@@ -357,7 +363,12 @@ class PaymentFeatureTest extends TestCase
         ]))
             ->assertStatus(200)
             ->assertViewIs('admin.payment.create.index')
-            ->assertSee($enrollment->name);
+            ->assertViewHas('enrollmentsData')
+            ->assertSee($enrollment->name)
+            ->assertSee('candidate_search')
+            ->assertSee('paymentEnrollmentsData')
+            ->assertDontSee('Conta Corrente e Saldos')
+            ->assertDontSee('confirm_overpayment');
 
         $payment = Payment::create([
             'invoice_number' => 'FT-2026-0050',
@@ -420,7 +431,7 @@ class PaymentFeatureTest extends TestCase
 
         $this->put(route('payment.update', $payment->id), [
             'amount' => 1000.00,
-            'payment_method' => 'Dinheiro',
+            'payment_method' => 'TPA / Cartão',
             'payment_date' => '2026-11-24',
             'reference' => 'REC-20261124-9999',
             'status' => Payment::STATUS_PENDING,
@@ -472,7 +483,7 @@ class PaymentFeatureTest extends TestCase
             'enrollment_id' => $enrollment->id,
             'registration_id' => $registration->id,
             'amount' => 15000.00,
-            'payment_method' => 'Dinheiro',
+            'payment_method' => 'TPA / Cartão',
             'payment_date' => '2026-11-23',
             'status' => Payment::STATUS_PENDING,
         ])->assertRedirect();
@@ -486,7 +497,7 @@ class PaymentFeatureTest extends TestCase
             'enrollment_id' => $enrollment->id,
             'registration_id' => $registration->id,
             'amount' => 15000.00,
-            'payment_method' => 'Dinheiro',
+            'payment_method' => 'TPA / Cartão',
             'payment_date' => '2026-11-23',
             'status' => Payment::STATUS_PENDING,
         ])->assertRedirect();
@@ -496,11 +507,11 @@ class PaymentFeatureTest extends TestCase
         $this->assertSame('FT-2026-0002', $secondPayment->invoice_number);
     }
 
-    public function test_overpayment_with_explicit_confirmation_records_credit_balance(): void
+    public function test_overpayment_automatically_records_credit_balance_without_confirmation(): void
     {
         [, , $enrollment, $registration] = $this->createAcademicFlow();
 
-        // Sem confirm_overpayment -> bloqueado
+        // Sem confirm_overpayment -> liquida propina e regista automaticamente 10.000 Kz de Saldo a Favor (crédito)
         $this->post(route('payment.store'), [
             'enrollment_id' => $enrollment->id,
             'registration_id' => $registration->id,
@@ -509,18 +520,6 @@ class PaymentFeatureTest extends TestCase
             'payment_method' => 'Transferência Bancária',
             'payment_date' => '2026-11-23',
             'status' => Payment::STATUS_CONFIRMED,
-        ])->assertSessionHasErrors('amount');
-
-        // Com confirm_overpayment = 1 -> liquida propina e regista 10.000 Kz de Saldo a Favor (crédito)
-        $this->post(route('payment.store'), [
-            'enrollment_id' => $enrollment->id,
-            'registration_id' => $registration->id,
-            'payment_type' => Payment::TYPE_TUITION,
-            'amount' => 55000.00,
-            'payment_method' => 'Transferência Bancária',
-            'payment_date' => '2026-11-23',
-            'status' => Payment::STATUS_CONFIRMED,
-            'confirm_overpayment' => 1,
         ])->assertRedirect();
 
         $enrollment->refresh()->load(['course', 'payments']);
@@ -540,7 +539,7 @@ class PaymentFeatureTest extends TestCase
             'enrollment_id' => $enrollment->id,
             'payment_type' => Payment::TYPE_OTHER,
             'amount' => 5000.00,
-            'payment_method' => 'Dinheiro',
+            'payment_method' => 'TPA / Cartão',
             'payment_date' => '2026-11-23',
             'status' => Payment::STATUS_CONFIRMED,
         ])->assertSessionHasErrors('description');
@@ -552,7 +551,7 @@ class PaymentFeatureTest extends TestCase
             'payment_type' => Payment::TYPE_MATERIAL,
             'description' => 'Kit de manuais técnicos',
             'amount' => 45000.00,
-            'payment_method' => 'Dinheiro',
+            'payment_method' => 'TPA / Cartão',
             'payment_date' => '2026-11-23',
             'status' => Payment::STATUS_CONFIRMED,
         ])->assertRedirect();
@@ -582,7 +581,7 @@ class PaymentFeatureTest extends TestCase
             'payment_type' => Payment::TYPE_CERTIFICATE,
             'description' => 'Emissão de certificado oficial',
             'amount' => 7500.00,
-            'payment_method' => 'Dinheiro',
+            'payment_method' => 'TPA / Cartão',
             'payment_date' => '2026-11-24',
             'status' => Payment::STATUS_CONFIRMED,
         ])->assertRedirect();
@@ -633,5 +632,108 @@ class PaymentFeatureTest extends TestCase
         $this->get(route('payment.receipt', $payment->id))
             ->assertStatus(200)
             ->assertSee('2.ª VIA');
+    }
+
+    public function test_cash_payment_method_is_rejected_on_store_and_update(): void
+    {
+        [, , $enrollment, $registration] = $this->createAcademicFlow();
+
+        $this->assertNotContains('Dinheiro', Payment::METHODS);
+
+        $this->get(route('payment.create'))
+            ->assertStatus(200)
+            ->assertDontSee('value="Dinheiro"', false);
+
+        // Criação em Dinheiro é rejeitada
+        $this->post(route('payment.store'), [
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'payment_type' => Payment::TYPE_TUITION,
+            'amount' => 45000.00,
+            'payment_method' => 'Dinheiro',
+            'payment_date' => '2026-11-23',
+            'status' => Payment::STATUS_CONFIRMED,
+        ])->assertSessionHasErrors('payment_method');
+
+        $this->assertDatabaseCount('payments', 0);
+
+        // Edição de pagamento pendente para Dinheiro também é rejeitada
+        $pending = Payment::create([
+            'invoice_number' => 'FT-2026-0400',
+            'reference' => 'REC-20261123-4400',
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'amount' => 20000.00,
+            'payment_method' => 'Transferência Bancária',
+            'payment_date' => '2026-11-23',
+            'status' => Payment::STATUS_PENDING,
+        ]);
+
+        $this->put(route('payment.update', $pending->id), [
+            'payment_type' => Payment::TYPE_TUITION,
+            'amount' => 20000.00,
+            'payment_method' => 'Dinheiro',
+            'payment_date' => '2026-11-23',
+            'reference' => 'REC-20261123-4400',
+            'status' => Payment::STATUS_PENDING,
+        ])->assertSessionHasErrors('payment_method');
+
+        $this->assertSame('Transferência Bancária', $pending->fresh()->payment_method);
+    }
+
+    public function test_can_print_and_export_payment_report_with_filters(): void
+    {
+        [, , $enrollment, $registration] = $this->createAcademicFlow();
+
+        Payment::create([
+            'invoice_number' => 'FT-2026-0501',
+            'receipt_number' => 'RC-2026-0501',
+            'reference' => 'REC-20261123-5501',
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'payment_type' => Payment::TYPE_TUITION,
+            'amount' => 45000.00,
+            'payment_method' => 'Multicaixa Express',
+            'payment_date' => '2026-11-23',
+            'paid_at' => now(),
+            'status' => Payment::STATUS_CONFIRMED,
+        ]);
+
+        Payment::create([
+            'invoice_number' => 'FT-2026-0502',
+            'reference' => 'REC-20261124-5502',
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'payment_type' => Payment::TYPE_CERTIFICATE,
+            'description' => 'Emissão de certificado',
+            'amount' => 7500.00,
+            'payment_method' => 'TPA / Cartão',
+            'payment_date' => '2026-11-24',
+            'status' => Payment::STATUS_PENDING,
+        ]);
+
+        // Listagem expõe botão de relatório
+        $this->get(route('payment.index'))
+            ->assertStatus(200)
+            ->assertSee(route('payment.report'));
+
+        // Relatório A4 filtrado por estado Confirmado
+        $reportResponse = $this->get(route('payment.report', ['status' => Payment::STATUS_CONFIRMED]));
+        $reportResponse->assertStatus(200);
+        $reportResponse->assertViewIs('admin.payment.report.print');
+        $reportResponse->assertSee('Relatório Geral de Pagamentos');
+        $reportResponse->assertSee('FT-2026-0501');
+        $reportResponse->assertSee('RC-2026-0501');
+        $reportResponse->assertSee('45.000,00 Kz');
+        $reportResponse->assertDontSee('FT-2026-0502');
+
+        // Exportação CSV respeitando os mesmos filtros
+        $csvResponse = $this->get(route('payment.report.export', ['status' => Payment::STATUS_CONFIRMED]));
+        $csvResponse->assertStatus(200);
+        $csvResponse->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+        $content = $csvResponse->streamedContent();
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $content);
+        $this->assertStringContainsString('FT-2026-0501', $content);
+        $this->assertStringNotContainsString('FT-2026-0502', $content);
     }
 }

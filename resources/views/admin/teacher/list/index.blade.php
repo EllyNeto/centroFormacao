@@ -15,13 +15,13 @@
 						<h4 class="card-title mb-0">Formadores</h4>
 						@if (Auth::user()?->canEdit())
 							<a href="{{ route('teacher.create') }}" class="btn btn-primary btn-sm" aria-label="Cadastrar novo formador">
-								<i class="fa fa-plus me-1"></i> Novo<span class="d-none d-sm-inline"> Formador</span>
+								Novo<span class="d-none d-sm-inline"> Formador</span>
 							</a>
 						@endif
 					</div>
 
 					<div class="card-body p-4">
-						{{-- Exibe mensagem de sucesso após criar, atualizar ou eliminar um formador --}}
+						{{-- Exibe mensagem de sucesso após criar, actualizar ou eliminar um formador --}}
 						@if (session('success'))
 							<div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
 								<i class="fa fa-check-circle me-2"></i> {{ session('success') }}
@@ -29,7 +29,7 @@
 							</div>
 						@endif
 
-						{{-- Exibe mensagem de erro se o formador não puder ser eliminado (ex: turmas ativas vinculadas) --}}
+						{{-- Exibe mensagem de erro se o formador não puder ser eliminado (ex: turmas activas vinculadas) --}}
 						@if (session('error'))
 							<div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
 								<i class="fa fa-exclamation-triangle me-2"></i> {{ session('error') }}

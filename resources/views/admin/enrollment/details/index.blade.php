@@ -21,7 +21,7 @@
                         <div class="d-flex flex-wrap align-items-center gap-2">
                             @if (Auth::user()?->canEdit())
                                 <a href="{{ route('payment.create', ['enrollment_id' => $enrollment->id]) }}" class="btn btn-success btn-sm" aria-label="Registar pagamento">
-                                    <i class="fa fa-money me-1"></i> Registar Pagamento
+                                    <i class="fa fa-money-bill-wave me-1"></i> Registar Pagamento
                                 </a>
                                 <a href="{{ route('enrollment.edit', $enrollment->id) }}" class="btn btn-warning btn-sm text-white" aria-label="Editar">
                                     <i class="fa fa-edit me-1"></i><span class="d-none d-sm-inline"> Editar</span>
@@ -34,7 +34,7 @@
                     </div>
 
                     <div class="card-body p-4">
-                        {{-- Barra Superior de Resumo do Candidato e Estado Atual --}}
+                        {{-- Barra Superior de Resumo do Candidato e Estado Actual --}}
                         <div class="p-3 mb-4 rounded border bg-light">
                             <div class="row align-items-center">
                                 <div class="col-md-6 mb-3 mb-md-0 d-flex align-items-center">
@@ -107,7 +107,7 @@
                             <div class="col-md-6">
                                 <div class="p-4 border rounded bg-white h-100 shadow-sm">
                                     <h5 class="font-w600 mb-3 border-bottom pb-2">
-                                        <i class="fa fa-graduation-cap text-muted me-2"></i>Curso Pretendido
+                                        <i class="fa fa-book-open text-muted me-2"></i>Curso Pretendido
                                     </h5>
                                     @if ($enrollment->course)
                                         <div class="row g-3">
@@ -131,7 +131,7 @@
                                                 @endif
                                             </div>
                                             <div class="col-12">
-                                                <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Turno Selecionado</small>
+                                                <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Turno Seleccionado</small>
                                                 <span class="badge light badge-primary">{{ $enrollment->shift }}</span>
                                             </div>
                                         </div>
@@ -146,11 +146,11 @@
                                 <div class="p-4 border rounded bg-white shadow-sm">
                                     <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2 flex-wrap gap-2">
                                         <h5 class="font-w600 mb-0">
-                                            <i class="fa fa-id-card-o text-muted me-2"></i>Matrículas Associadas
+                                            <i class="fa fa-id-card text-muted me-2"></i>Matrículas Associadas
                                         </h5>
                                         @if (Auth::user()?->canEdit())
                                             <a href="{{ route('registration.create', ['enrollment_id' => $enrollment->id]) }}" class="btn btn-primary btn-xs">
-                                                <i class="fa fa-plus me-1"></i> Nova Matrícula
+                                                Nova Matrícula
                                             </a>
                                         @endif
                                     </div>
@@ -220,7 +220,7 @@
                                     <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2 flex-wrap gap-2">
                                         <div>
                                             <h5 class="font-w600 mb-0">
-                                                <i class="fa fa-money text-muted me-2"></i>Conta Corrente, Facturas e Recibos
+                                                <i class="fa fa-money-bill-wave text-muted me-2"></i>Conta Corrente, Facturas e Recibos
                                             </h5>
                                             <small class="text-muted">
                                                 Propina Paga: <strong class="text-success">{{ number_format($enrollment->confirmedTuitionPaymentsTotal(), 2, ',', '.') }} Kz</strong>
@@ -235,7 +235,7 @@
                                         </div>
                                         @if (Auth::user()?->canEdit())
                                             <a href="{{ route('payment.create', ['enrollment_id' => $enrollment->id]) }}" class="btn btn-success btn-xs">
-                                                <i class="fa fa-plus me-1"></i> Registar Pagamento
+                                                Registar Pagamento
                                             </a>
                                         @endif
                                     </div>
@@ -273,11 +273,11 @@
                                                             </td>
                                                             <td data-label="Acções" class="text-end">
                                                                 <a href="{{ route('payment.invoice', $payment->id) }}" target="_blank" data-no-pjax="true" class="btn btn-outline-primary btn-xs">
-                                                                    <i class="fa fa-file-text-o me-1"></i> Factura
+                                                                    <i class="fa fa-file-invoice-dollar me-1"></i> Factura
                                                                 </a>
                                                                 @if ($payment->isConfirmed() || $payment->hasReceipt())
                                                                     <a href="{{ route('payment.receipt', $payment->id) }}" target="_blank" data-no-pjax="true" class="btn btn-outline-success btn-xs">
-                                                                        <i class="fa fa-print me-1"></i> Recibo
+                                                                        <i class="fa fa-receipt me-1"></i> Recibo
                                                                     </a>
                                                                 @endif
                                                             </td>

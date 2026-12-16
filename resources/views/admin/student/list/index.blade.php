@@ -42,7 +42,7 @@
 						<h4 class="card-title mb-0">Formandos</h4>
 						@if (Auth::user()?->canEdit())
 							<a href="{{ route('registration.create') }}" class="btn btn-primary btn-sm" aria-label="Nova matrícula">
-								<i class="fa fa-plus me-1"></i> Nova<span class="d-none d-sm-inline"> Matrícula</span>
+								Nova<span class="d-none d-sm-inline"> Matrícula</span>
 							</a>
 						@endif
 					</div>
@@ -168,11 +168,11 @@
 															<i class="fa fa-eye me-2 text-primary"></i> Ver Ficha
 														</a>
 														<a class="dropdown-item" href="{{ route('registration.show', $student->id) }}">
-															<i class="fa fa-id-card-o me-2 text-info"></i> Ver Matrícula
+															<i class="fa fa-id-card me-2 text-info"></i> Ver Matrícula
 														</a>
 														@if ($student->enrollment)
 															<a class="dropdown-item" href="{{ route('enrollment.show', $student->enrollment->id) }}">
-																<i class="fa fa-file-text-o me-2 text-secondary"></i> Ver Inscrição
+																<i class="fa fa-clipboard-list me-2 text-secondary"></i> Ver Inscrição
 															</a>
 														@endif
 													</div>

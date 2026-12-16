@@ -15,7 +15,7 @@
                     {{-- Cabeçalho do cartão com título e ligação para a listagem --}}
                     <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
                         <h4 class="card-title mb-0 text-primary fw-bold">
-                            <i class="fa fa-book me-2"></i>Novo Curso
+                            <i class="fa fa-book-open me-2"></i>Novo Curso
                         </h4>
                         <a href="{{ route('course.index') }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center">
                             <i class="fa fa-arrow-left me-1"></i> Voltar

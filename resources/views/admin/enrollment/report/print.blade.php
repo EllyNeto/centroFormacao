@@ -22,7 +22,7 @@
         </a>
         <div class="action-buttons-group">
             <a href="{{ route('enrollment.report.export', request()->query()) }}" class="btn btn-secondary">
-                <i class="fa fa-download"></i> Exportar CSV
+                <i class="fa fa-file-csv"></i> Exportar CSV
             </a>
             <button type="button" id="btnPrintDocument" class="btn btn-primary">
                 <i class="fa fa-print"></i> Imprimir / PDF

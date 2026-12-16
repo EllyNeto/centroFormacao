@@ -45,6 +45,24 @@ class RoomFactory extends Factory
     }
 
     /**
+     * Define o turno da turma (`Manhã`, `Tarde`, `Noite`) ajustando o horário padrão compatível.
+     */
+    public function withShift(string $shift): static
+    {
+        [$startTime, $endTime] = match ($shift) {
+            'Tarde' => ['14:00', '17:00'],
+            'Noite' => ['18:00', '20:30'],
+            default => ['08:00', '11:00'],
+        };
+
+        return $this->state(fn (array $attributes): array => [
+            'shift' => $shift,
+            'start_time' => $startTime,
+            'end_time' => $endTime,
+        ]);
+    }
+
+    /**
      * Estado de turma aberta para novas matrículas.
      */
     public function open(): static

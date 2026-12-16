@@ -28,7 +28,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class RegistrationController extends Controller
 {
     /**
-     * Injeta o serviço de registo de actividades de auditoria.
+     * Injecta o serviço de registo de actividades de auditoria.
      */
     public function __construct(
         private readonly ActivityLogger $activityLogger,
@@ -253,13 +253,13 @@ class RegistrationController extends Controller
         if ((int) $room->course_id !== (int) $enrollment->course_id) {
             return back()
                 ->withInput()
-                ->withErrors(['room_id' => 'A turma selecionada não pertence ao curso desta inscrição.']);
+                ->withErrors(['room_id' => 'A turma seleccionada não pertence ao curso desta inscrição.']);
         }
 
         if ($room->isFull()) {
             return back()
                 ->withInput()
-                ->withErrors(['room_id' => 'A turma selecionada já atingiu a capacidade máxima.']);
+                ->withErrors(['room_id' => 'A turma seleccionada já atingiu a capacidade máxima.']);
         }
 
         // Evita duplicar a matrícula do mesmo candidato na mesma turma e ano lectivo.
@@ -397,13 +397,13 @@ class RegistrationController extends Controller
         if ((int) $room->course_id !== (int) $enrollment->course_id) {
             return back()
                 ->withInput()
-                ->withErrors(['room_id' => 'A turma selecionada não pertence ao curso desta inscrição.']);
+                ->withErrors(['room_id' => 'A turma seleccionada não pertence ao curso desta inscrição.']);
         }
 
         if ((int) $room->id !== (int) $registration->room_id && $room->isFull()) {
             return back()
                 ->withInput()
-                ->withErrors(['room_id' => 'A turma selecionada já atingiu a capacidade máxima.']);
+                ->withErrors(['room_id' => 'A turma seleccionada já atingiu a capacidade máxima.']);
         }
 
         $requiresPaymentConfirmation = $validated['status'] === Registration::STATUS_ACTIVE;

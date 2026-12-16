@@ -16,6 +16,6 @@
     @csrf
     @method({{ $method }})
     <button type="submit" class="btn btn-danger btn-sm">
-        <i class="bi bi-trash"></i> {{ $label }}
+        <i class="fa fa-trash me-1"></i> {{ $label }}
     </button>
 </form>

@@ -41,7 +41,7 @@
                                     <div class="mb-3">
                                         <label for="course_id" class="form-label text-primary font-w600">Curso <span class="text-danger">*</span></label>
                                         <select id="course_id" name="course_id" class="form-control select2 @error('course_id') is-invalid @enderror" required>
-                                            <option value="">Selecione o Curso...</option>
+                                            <option value="">Seleccione o Curso...</option>
                                             @foreach($courses as $course)
                                                 <option value="{{ $course->id }}" {{ old('course_id') == $course->id ? 'selected' : '' }}>
                                                    {{ $course->name }}  {{-- ({{ $course->duration }}h - {{ number_format($course->value, 2, ',', '.') }} Kz) --}}
@@ -57,7 +57,7 @@
                                     <div class="mb-3">
                                         <label for="teacher_id" class="form-label text-primary font-w600">Formador<span class="text-danger">*</span></label>
                                         <select id="teacher_id" name="teacher_id" class="form-control select2 @error('teacher_id') is-invalid @enderror" required>
-                                            <option value="">Selecione o Formador...</option>
+                                            <option value="">Seleccione o Formador...</option>
                                             @foreach($teachers as $teacher)
                                                 <option value="{{ $teacher->id }}" {{ old('teacher_id') == $teacher->id ? 'selected' : '' }}>
                                                     {{ $teacher->name }} — {{ $teacher->specialization }}
@@ -73,7 +73,7 @@
                                     <div class="mb-3">
                                         <label for="classroom_id" class="form-label text-primary font-w600">Sala de Aula <span class="text-danger">*</span></label>
                                         <select id="classroom_id" name="classroom_id" class="form-control select2 @error('classroom_id') is-invalid @enderror" required>
-                                            <option value="" data-capacity="">Selecione a Sala Física...</option>
+                                            <option value="" data-capacity="">Seleccione a Sala Física...</option>
                                             @foreach($classrooms as $classroom)
                                                 <option value="{{ $classroom->id }}" data-capacity="{{ $classroom->capacity }}" {{ old('classroom_id') == $classroom->id ? 'selected' : '' }}>
                                                     Sala {{ $classroom->number_of_classroom }} (Capacidade: {{ $classroom->capacity }} lugares)
@@ -88,7 +88,7 @@
                                     {{-- Capacidade Máxima (Campo Readonly derivado automaticamente da sala) --}}
                                     <div class="mb-3">
                                         <label for="max_capacity" class="form-label text-primary font-w600">Capacidade Máxima</label>
-                                        <input type="number" id="max_capacity" name="max_capacity" class="form-control bg-light readonly-capacity @error('max_capacity') is-invalid @enderror" value="{{ old('max_capacity') }}" placeholder="Herdada da sala selecionada" readonly>
+                                        <input type="number" id="max_capacity" name="max_capacity" class="form-control bg-light readonly-capacity @error('max_capacity') is-invalid @enderror" value="{{ old('max_capacity') }}" placeholder="Herdada da sala seleccionada" readonly>
                                         <small class="text-muted d-block mt-1">
                                             <i class="fa fa-info-circle me-1"></i> Preenchido automaticamente com base na capacidade da sala física escolhida.
                                         </small>
@@ -153,7 +153,7 @@
                                         </div>
                                     </div>
 
-                                    {{-- Seleção dos Dias da Semana --}}
+                                    {{-- Selecção dos Dias da Semana --}}
                                     <div class="mb-3">
                                         <label class="form-label text-primary font-w600 d-block">Dias da Semana <span class="text-danger">*</span></label>
                                         <div class="d-flex flex-wrap gap-2 mt-1 p-3 border rounded bg-light">

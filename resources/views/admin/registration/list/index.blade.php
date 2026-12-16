@@ -42,14 +42,14 @@
 						<h4 class="card-title mb-0">Matrículas</h4>
 						<div class="d-flex flex-wrap gap-2">
 							<a href="{{ route('registration.report', request()->query()) }}" target="_blank" class="btn btn-outline-primary btn-sm" aria-label="Gerar relatório de matrículas">
-								<i class="fa fa-file-text-o me-1"></i> Gerar<span class="d-none d-sm-inline"> Relatório</span>
+								<i class="fa fa-file-lines me-1"></i> Gerar<span class="d-none d-sm-inline"> Relatório</span>
 							</a>
 							@if (Auth::user()?->canEdit())
 								<a href="{{ route('payment.create') }}" class="btn btn-outline-success btn-sm" aria-label="Registar pagamento">
-									<i class="fa fa-money me-1"></i> Pagamento
+									<i class="fa fa-money-bill-wave me-1"></i> Pagamento
 								</a>
 								<a href="{{ route('registration.create') }}" class="btn btn-primary btn-sm" aria-label="Nova matrícula">
-									<i class="fa fa-plus me-1"></i> Nova<span class="d-none d-sm-inline"> Matrícula</span>
+									Nova<span class="d-none d-sm-inline"> Matrícula</span>
 								</a>
 							@endif
 						</div>
@@ -172,7 +172,7 @@
 													<span class="badge light {{ $paymentBadge }}">{{ $paymentLabel }}</span>
 													@if ($latestPayment)
 														<a href="{{ route('payment.invoice', $latestPayment->id) }}" target="_blank" class="d-block small text-primary mt-1 text-decoration-none">
-															<i class="fa fa-file-text-o me-1"></i>{{ $latestPayment->invoice_number }}
+															<i class="fa fa-file-invoice-dollar me-1"></i>{{ $latestPayment->invoice_number }}
 														</a>
 													@endif
 												</div>
@@ -203,7 +203,7 @@
 														@if (Auth::user()?->canEdit())
 															@if (! $registration->hasConfirmedPayment())
 																<a class="dropdown-item text-success" href="{{ route('payment.create', ['enrollment_id' => $registration->enrollment_id, 'registration_id' => $registration->id]) }}">
-																	<i class="fa fa-money me-2"></i> Registar Pagamento
+																	<i class="fa fa-money-bill-wave me-2"></i> Registar Pagamento
 																</a>
 															@elseif ($registration->isPending())
 																<form action="{{ route('registration.confirm', $registration->id) }}" method="POST" class="d-inline">
@@ -216,7 +216,7 @@
 														@endif
 														@if ($latestPayment)
 															<a class="dropdown-item" href="{{ route('payment.invoice', $latestPayment->id) }}" target="_blank">
-																<i class="fa fa-print me-2 text-info"></i> Imprimir Factura
+																<i class="fa fa-file-invoice-dollar me-2 text-info"></i> Imprimir Factura
 															</a>
 														@endif
 														@if (Auth::user()?->canEdit())

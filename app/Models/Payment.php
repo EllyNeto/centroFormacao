@@ -84,7 +84,6 @@ class Payment extends Model
      * @var list<string>
      */
     public const METHODS = [
-        'Dinheiro',
         'Transferência Bancária',
         'Multicaixa Express',
         'TPA / Cartão',

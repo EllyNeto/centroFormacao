@@ -21,7 +21,7 @@
                         <small class="text-muted cf-mobile-hide">{{ $confirmedCount }} pago(s)</small>
                     </div>
                     <div class="payment-metric-icon payment-icon-success">
-                        <i class="fa fa-check-circle"></i>
+                        <i class="fa fa-money-bill-wave"></i>
                     </div>
                 </div>
             </div>
@@ -34,7 +34,7 @@
                         <small class="text-muted cf-mobile-hide">{{ $pendingCount }} por confirmar</small>
                     </div>
                     <div class="payment-metric-icon payment-icon-warning">
-                        <i class="fa fa-clock-o"></i>
+                        <i class="fa fa-clock"></i>
                     </div>
                 </div>
             </div>
@@ -46,7 +46,7 @@
                         <h4 class="mb-0 font-w700 text-primary">{{ $totalCount }}</h4>
                     </div>
                     <div class="payment-metric-icon payment-icon-primary">
-                        <i class="fa fa-file-text-o"></i>
+                        <i class="fa fa-file-invoice-dollar"></i>
                     </div>
                 </div>
             </div>
@@ -58,7 +58,7 @@
                         <h4 class="mb-0 font-w700 text-success">{{ $confirmedCount }}</h4>
                     </div>
                     <div class="payment-metric-icon payment-icon-success">
-                        <i class="fa fa-check"></i>
+                        <i class="fa fa-circle-check"></i>
                     </div>
                 </div>
             </div>
@@ -70,11 +70,16 @@
                 <div class="card">
                     <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
                         <h4 class="card-title mb-0">Pagamentos</h4>
-                        @if (Auth::user()?->canEdit())
-                            <a href="{{ route('payment.create') }}" class="btn btn-primary btn-sm" aria-label="Registar pagamento">
-                                <i class="fa fa-plus me-1"></i> Registar<span class="d-none d-sm-inline"> Pagamento</span>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{{ route('payment.report', request()->query()) }}" target="_blank" data-no-pjax="true" class="btn btn-outline-primary btn-sm" aria-label="Gerar relatório de pagamentos">
+                                <i class="fa fa-file-lines me-1"></i> Gerar<span class="d-none d-sm-inline"> Relatório</span>
                             </a>
-                        @endif
+                            @if (Auth::user()?->canEdit())
+                                <a href="{{ route('payment.create') }}" class="btn btn-primary btn-sm" aria-label="Registar pagamento">
+                                    Registar<span class="d-none d-sm-inline"> Pagamento</span>
+                                </a>
+                            @endif
+                        </div>
                     </div>
 
                     <div class="card-body p-4">
@@ -229,11 +234,11 @@
                                                             <i class="fa fa-eye me-2 text-primary"></i> Ver Detalhes
                                                         </a>
                                                         <a class="dropdown-item" href="{{ route('payment.invoice', $payment->id) }}" target="_blank" data-no-pjax="true">
-                                                            <i class="fa fa-file-text-o me-2 text-info"></i> Imprimir Factura
+                                                            <i class="fa fa-file-invoice-dollar me-2 text-info"></i> Imprimir Factura
                                                         </a>
                                                         @if ($payment->isConfirmed() || $payment->hasReceipt())
                                                             <a class="dropdown-item" href="{{ route('payment.receipt', $payment->id) }}" target="_blank" data-no-pjax="true">
-                                                                <i class="fa fa-print me-2 text-success"></i> Imprimir Recibo
+                                                                <i class="fa fa-receipt me-2 text-success"></i> Imprimir Recibo
                                                             </a>
                                                         @endif
                                                         @if (Auth::user()?->canEdit())

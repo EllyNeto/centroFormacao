@@ -1,7 +1,7 @@
 {{--
     Vista: Relatório de Adesão aos Cursos - Versão Imprimível A4 (admin/report/course-adoption/print.blade.php)
     Descrição: Documento oficial pronto para impressão ou Guardar em PDF pelo navegador,
-               preservando exactamente os filtros aplicados na tela do relatório (ano lectivo,
+               preservando exactamente os filtros aplicados no ecrã do relatório (ano lectivo,
                curso, turno e intervalo de datas).
 --}}
 <!DOCTYPE html>
@@ -23,7 +23,7 @@
         </a>
         <div class="action-buttons-group">
             <a href="{{ route('report.courseAdoption.export', request()->query()) }}" class="btn btn-secondary">
-                <i class="fa fa-download"></i> Exportar CSV
+                <i class="fa fa-file-csv"></i> Exportar CSV
             </a>
             <button type="button" id="btnPrintDocument" class="btn btn-primary">
                 <i class="fa fa-print"></i> Imprimir / PDF

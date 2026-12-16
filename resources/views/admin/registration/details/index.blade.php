@@ -50,7 +50,7 @@
                             @if (Auth::user()?->canEdit())
                                 @if (! $registration->hasConfirmedPayment())
                                     <a href="{{ route('payment.create', ['enrollment_id' => $registration->enrollment_id, 'registration_id' => $registration->id]) }}" class="btn btn-success btn-sm" aria-label="Registar pagamento">
-                                        <i class="fa fa-money me-1"></i> Pagar
+                                        <i class="fa fa-money-bill-wave me-1"></i> Pagar
                                     </a>
                                 @elseif ($registration->isPending())
                                     <form action="{{ route('registration.confirm', $registration->id) }}" method="POST" class="d-inline">
@@ -83,12 +83,12 @@
                         @elseif (! $registration->hasConfirmedPayment())
                             <div class="alert alert-warning mb-4 py-2 px-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
                                 <span>
-                                    <i class="fa fa-clock-o me-2"></i>
+                                    <i class="fa fa-clock me-2"></i>
                                     Saldo pendente: <strong>{{ number_format($registration->enrollment?->remainingBalance() ?? 0, 2, ',', '.') }} Kz</strong>
                                 </span>
                                 @if (Auth::user()?->canEdit())
                                     <a href="{{ route('payment.create', ['enrollment_id' => $registration->enrollment_id, 'registration_id' => $registration->id]) }}" class="btn btn-success btn-xs">
-                                        <i class="fa fa-plus me-1"></i> Pagar
+                                        Pagar
                                     </a>
                                 @endif
                             </div>
@@ -119,7 +119,7 @@
                             </div>
                             <div class="col-md-3 mb-3">
                                 <div class="p-3 border rounded bg-light">
-                                    <h6 class="text-primary mb-1"><i class="fa fa-calendar-check-o me-1"></i> Data da Matrícula</h6>
+                                    <h6 class="text-primary mb-1"><i class="fa fa-calendar-check me-1"></i> Data da Matrícula</h6>
                                     <p class="fw-bold mb-0 fs-16">{{ $registration->registration_date ? $registration->registration_date->format('d/m/Y') : '-' }}</p>
                                 </div>
                             </div>
@@ -185,7 +185,7 @@
                             <div class="col-md-6">
                                 <div class="p-4 border rounded bg-white h-100 shadow-sm">
                                     <h5 class="font-w600 mb-3 border-bottom pb-2">
-                                        <i class="fa fa-building text-muted me-2"></i>Turma Atribuída
+                                        <i class="fa fa-users text-muted me-2"></i>Turma Atribuída
                                     </h5>
                                     @if ($registration->room)
                                         <div class="row g-3">
@@ -234,11 +234,11 @@
                                 <div class="p-4 border rounded bg-white shadow-sm">
                                     <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2 flex-wrap gap-2">
                                         <h5 class="font-w600 mb-0">
-                                            <i class="fa fa-file-text-o text-muted me-2"></i>Pagamentos e Facturas ({{ $allPayments->count() }})
+                                            <i class="fa fa-file-invoice-dollar text-muted me-2"></i>Pagamentos e Facturas ({{ $allPayments->count() }})
                                         </h5>
                                         @if (Auth::user()?->canEdit() && ! $registration->hasConfirmedPayment())
                                             <a href="{{ route('payment.create', ['enrollment_id' => $registration->enrollment_id, 'registration_id' => $registration->id]) }}" class="btn btn-success btn-xs">
-                                                <i class="fa fa-plus me-1"></i> Novo Pagamento
+                                                Novo Pagamento
                                             </a>
                                         @endif
                                     </div>
@@ -274,7 +274,7 @@
                                                             </td>
                                                             <td data-label="Acções" class="text-end">
                                                                 <a href="{{ route('payment.invoice', $payment->id) }}" target="_blank" class="btn btn-outline-primary btn-xs">
-                                                                    <i class="fa fa-print me-1"></i> Factura
+                                                                    <i class="fa fa-file-invoice-dollar me-1"></i> Factura
                                                                 </a>
                                                                 @if (Auth::user()?->canEdit() && $payment->isPending())
                                                                     <form action="{{ route('payment.confirm', $payment->id) }}" method="POST" class="d-inline">

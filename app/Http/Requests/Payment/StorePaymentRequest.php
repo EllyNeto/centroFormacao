@@ -52,7 +52,6 @@ class StorePaymentRequest extends FormRequest
             'status' => ['required', Rule::in([Payment::STATUS_PENDING, Payment::STATUS_CONFIRMED])],
             'reference' => ['nullable', 'string', 'max:60', Rule::unique('payments', 'reference')],
             'notes' => ['nullable', 'string', 'max:1000'],
-            'confirm_overpayment' => ['nullable', 'boolean'],
         ];
     }
 
@@ -72,6 +71,7 @@ class StorePaymentRequest extends FormRequest
             'amount.numeric' => 'O montante do pagamento deve ser um valor numérico válido.',
             'amount.gt' => 'O montante do pagamento deve ser superior a zero.',
             'payment_method.required' => 'Seleccione o método de pagamento.',
+            'payment_method.in' => 'O método de pagamento seleccionado não é permitido. Pagamentos em dinheiro não são aceites.',
             'payment_date.required' => 'Informe a data do pagamento.',
             'payment_date.date' => 'Informe uma data de pagamento válida.',
             'status.required' => 'Seleccione o estado do pagamento.',

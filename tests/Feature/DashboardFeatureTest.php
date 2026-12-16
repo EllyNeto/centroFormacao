@@ -97,7 +97,7 @@ class DashboardFeatureTest extends TestCase
                 && $stats['female_percentage'] === 100.0;
         });
         $response->assertViewHas('chartData');
-        $response->assertSee('Evolução Académica (6 Meses)');
+        $response->assertSee('Balanço dos Últimos 6 Meses');
         $response->assertSee('Distribuição por Género');
     }
 }

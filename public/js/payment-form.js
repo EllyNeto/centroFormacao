@@ -1,100 +1,98 @@
 /**
- * Script Externo de Suporte: Módulo de Pagamentos, Saldos e Recibos (public/js/payment-form.js)
+ * Script Externo de Suporte: Módulo de Pagamentos e Recibos (public/js/payment-form.js)
  * Centro de Formação Profissional
+ *
+ * Responsabilidades:
+ * 1. Fornecer pesquisa instantânea de candidatos (nome, BI, código, contacto, email ou curso)
+ *    idêntica à do formulário de Matrícula, sem dependência do Select2;
+ * 2. Preencher automaticamente o saldo da propina, exigir descrição em taxas adicionais,
+ *    gerar referências e evitar dupla submissão.
  */
 
 (function () {
     'use strict';
 
+    var MAX_VISIBLE_RESULTS = 25;
     var TYPE_TUITION = 'Propina do Curso';
     var TYPE_OTHER = 'Outro / Valor Adicional';
 
-    // Formata um valor numérico no padrão monetário angolano (ex.: 50 000,00 Kz).
-    function formatKz(value) {
-        var num = parseFloat(value) || 0;
-        return num.toLocaleString('pt-PT', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        }) + ' Kz';
-    }
-
-    // Converte para cêntimos inteiros para evitar imprecisões de ponto flutuante na simulação.
-    function toCents(value) {
-        var num = parseFloat(value);
-        if (isNaN(num)) {
-            return 0;
-        }
-        return Math.round(num * 100);
-    }
-
-    // Remove acentos e espaços para pesquisa tolerante no Select2.
-    function normalizeSearchText(str) {
-        return String(str || '')
+    // Remove acentos e normaliza o texto para pesquisa tolerante.
+    function normalizeText(value) {
+        return String(value || '')
             .normalize('NFD')
             .replace(/[\u0300-\u036f]/g, '')
             .toLowerCase()
             .trim();
     }
 
+    function formatCandidateLabel(candidate) {
+        return candidate.name;
+    }
+
     function initPaymentForm() {
-        var enrollmentSelect = document.getElementById('enrollment_id');
-        var paymentTypeSelect = document.getElementById('payment_type');
-        var descriptionInput = document.getElementById('description');
-        var descriptionRequiredMark = document.getElementById('descriptionRequiredMark');
-        var amountInput = document.getElementById('amount');
-        var registrationIdInput = document.getElementById('registration_id');
-        var btnFillBalance = document.getElementById('btnFillBalance');
-        var previewBox = document.getElementById('candidatePreviewBox');
-        var previewPlaceholder = document.getElementById('candidatePreviewPlaceholder');
-        var previewContent = document.getElementById('candidatePreviewContent');
-
-        var overpaymentBox = document.getElementById('overpaymentConfirmBox');
-        var overpaymentCheckbox = document.getElementById('confirm_overpayment');
-        var overpaymentExcessLabel = document.getElementById('overpaymentExcessLabel');
-
-        // Painel lateral de conta corrente
-        var previewName = document.getElementById('previewCandidateName');
-        var previewBi = document.getElementById('previewCandidateBi');
-        var previewPhone = document.getElementById('previewCandidatePhone');
-        var previewCourse = document.getElementById('previewCourseName');
-        var previewRegistrationLabel = document.getElementById('previewRegistrationLabel');
-        var previewCoursePrice = document.getElementById('previewCoursePrice');
-        var previewDiscountRow = document.getElementById('previewDiscountRow');
-        var previewDiscount = document.getElementById('previewDiscount');
-        var previewNetFee = document.getElementById('previewNetFee');
-        var previewTotalPaid = document.getElementById('previewTotalPaid');
-        var previewExtrasRow = document.getElementById('previewExtrasRow');
-        var previewExtrasPaid = document.getElementById('previewExtrasPaid');
-        var previewBalance = document.getElementById('previewBalance');
-        var previewCreditRow = document.getElementById('previewCreditRow');
-        var previewCredit = document.getElementById('previewCredit');
-        var previewAvatar = document.getElementById('previewCandidateAvatar');
-        var previewAvatarIcon = document.getElementById('previewCandidateAvatarIcon');
-
-        // Simulação pós-lançamento
-        var previewAfterBalance = document.getElementById('previewAfterBalance');
-        var previewAfterCreditRow = document.getElementById('previewAfterCreditRow');
-        var previewAfterCredit = document.getElementById('previewAfterCredit');
-        var previewExtraNote = document.getElementById('previewExtraNote');
-
-        var btnGenerateRef = document.getElementById('btnGenerateReference');
-        var referenceInput = document.getElementById('reference');
-
-        if (!enrollmentSelect || !previewBox || enrollmentSelect.dataset.cfPaymentBound === '1') {
+        var form = document.querySelector('form[data-payment-form="1"]');
+        if (!form || form.dataset.cfPaymentBound === '1') {
             return;
         }
-        enrollmentSelect.dataset.cfPaymentBound = '1';
+        form.dataset.cfPaymentBound = '1';
 
-        function getSelectedOption() {
-            return enrollmentSelect.options[enrollmentSelect.selectedIndex] || null;
+        var dataEl = form.querySelector('#paymentEnrollmentsData');
+        var searchBox = form.querySelector('[data-candidate-search-box]');
+        var searchInput = form.querySelector('#candidate_search');
+        var clearBtn = form.querySelector('#candidate_search_clear');
+        var resultsDropdown = form.querySelector('#candidate_search_results');
+        var enrollmentIdInput = form.querySelector('#enrollment_id');
+        var registrationIdInput = form.querySelector('#registration_id');
+
+        var paymentTypeSelect = form.querySelector('#payment_type');
+        var descriptionInput = form.querySelector('#description');
+        var descriptionRequiredMark = form.querySelector('#descriptionRequiredMark');
+        var amountInput = form.querySelector('#amount');
+        var btnFillBalance = form.querySelector('#btnFillBalance');
+
+        var btnGenerateRef = form.querySelector('#btnGenerateReference');
+        var referenceInput = form.querySelector('#reference');
+
+        if (!searchInput || !resultsDropdown || !enrollmentIdInput) {
+            return;
         }
 
-        function getSelectedBalance() {
-            var opt = getSelectedOption();
-            if (!opt || !opt.value) {
-                return 0;
+        var enrollments = [];
+        try {
+            enrollments = JSON.parse((dataEl && dataEl.getAttribute('data-enrollments')) || '[]');
+        } catch (err) {
+            enrollments = [];
+        }
+
+        enrollments.forEach(function (item) {
+            item._searchText = normalizeText([
+                item.code,
+                item.name,
+                item.bi,
+                item.phone,
+                item.email,
+                item.course_name,
+                item.shift
+            ].join(' '));
+        });
+
+        var hasOldAmount = form.getAttribute('data-has-old-amount') === '1';
+        var hasOldRegistration = form.getAttribute('data-has-old-registration') === '1';
+        var activeCandidate = null;
+        var currentMatches = [];
+        var focusedIndex = -1;
+
+        function findCandidateById(id) {
+            var numericId = parseInt(id, 10);
+            if (!numericId) {
+                return null;
             }
-            return parseFloat(opt.getAttribute('data-balance')) || 0;
+            for (var i = 0; i < enrollments.length; i++) {
+                if (parseInt(enrollments[i].id, 10) === numericId) {
+                    return enrollments[i];
+                }
+            }
+            return null;
         }
 
         function isTuitionSelected() {
@@ -113,225 +111,215 @@
             }
         }
 
-        // Recalcula o saldo pós-lançamento e exibe a confirmação de excedente (crédito) quando necessário.
-        function updateSimulation() {
-            var opt = getSelectedOption();
-            if (!opt || !opt.value) {
-                if (overpaymentBox) {
-                    overpaymentBox.classList.add('d-none');
-                }
-                if (overpaymentCheckbox) {
-                    overpaymentCheckbox.required = false;
-                }
+        function updateClearVisibility() {
+            if (!clearBtn) {
                 return;
             }
-
-            var balanceCents = toCents(opt.getAttribute('data-balance'));
-            var existingCreditCents = toCents(opt.getAttribute('data-credit'));
-            var enteredCents = toCents(amountInput ? amountInput.value : 0);
-            var tuition = isTuitionSelected();
-
-            var newBalanceCents = balanceCents;
-            var newCreditCents = existingCreditCents;
-            var excessCents = 0;
-
-            if (tuition && enteredCents > 0) {
-                if (enteredCents > balanceCents) {
-                    excessCents = enteredCents - balanceCents;
-                    newBalanceCents = 0;
-                    newCreditCents = existingCreditCents + excessCents;
-                } else {
-                    newBalanceCents = balanceCents - enteredCents;
-                }
-            }
-
-            if (previewAfterBalance) {
-                previewAfterBalance.textContent = formatKz(newBalanceCents / 100);
-                previewAfterBalance.className = newBalanceCents > 0 ? 'text-danger' : 'text-success';
-            }
-
-            if (previewAfterCreditRow && previewAfterCredit) {
-                previewAfterCreditRow.classList.toggle('d-none', newCreditCents <= 0);
-                previewAfterCredit.textContent = formatKz(newCreditCents / 100);
-            }
-
-            if (previewExtraNote) {
-                previewExtraNote.classList.toggle('d-none', tuition);
-            }
-
-            if (overpaymentBox && overpaymentCheckbox) {
-                var needsConfirm = tuition && excessCents > 0;
-                overpaymentBox.classList.toggle('d-none', !needsConfirm);
-                overpaymentCheckbox.required = needsConfirm;
-                if (!needsConfirm) {
-                    overpaymentCheckbox.checked = false;
-                }
-                if (overpaymentExcessLabel) {
-                    overpaymentExcessLabel.textContent = formatKz(excessCents / 100);
-                }
+            if (searchInput.value.trim() !== '' || enrollmentIdInput.value !== '') {
+                clearBtn.classList.remove('d-none');
+            } else {
+                clearBtn.classList.add('d-none');
             }
         }
 
-        // Actualiza o cartão lateral de conta corrente do candidato ao trocar de inscrição.
-        function updateCandidatePreview(shouldAutofillAmount) {
-            var selectedOption = getSelectedOption();
+        function closeDropdown() {
+            resultsDropdown.classList.remove('is-open');
+            searchInput.setAttribute('aria-expanded', 'false');
+            focusedIndex = -1;
+        }
 
-            if (!selectedOption || !selectedOption.value) {
-                if (previewPlaceholder) previewPlaceholder.classList.remove('d-none');
-                if (previewContent) previewContent.classList.add('d-none');
-                if (previewBox) previewBox.classList.remove('is-active');
-                if (registrationIdInput) registrationIdInput.value = '';
-                updateSimulation();
-                return;
-            }
+        function applyCandidate(candidate, options) {
+            options = options || {};
+            activeCandidate = candidate;
+            enrollmentIdInput.value = String(candidate.id);
+            searchInput.value = formatCandidateLabel(candidate);
 
-            var name = selectedOption.getAttribute('data-name') || '';
-            var bi = selectedOption.getAttribute('data-bi') || '';
-            var phone = selectedOption.getAttribute('data-phone') || '';
-            var course = selectedOption.getAttribute('data-course') || 'Não atribuído';
-            var courseValue = parseFloat(selectedOption.getAttribute('data-course-value')) || 0;
-            var discount = parseFloat(selectedOption.getAttribute('data-discount')) || 0;
-            var netFee = parseFloat(selectedOption.getAttribute('data-net-fee')) || courseValue;
-            var paid = parseFloat(selectedOption.getAttribute('data-paid')) || 0;
-            var extras = parseFloat(selectedOption.getAttribute('data-extras')) || 0;
-            var balance = parseFloat(selectedOption.getAttribute('data-balance')) || 0;
-            var credit = parseFloat(selectedOption.getAttribute('data-credit')) || 0;
-            var regId = selectedOption.getAttribute('data-registration-id') || '';
-            var regLabel = selectedOption.getAttribute('data-registration-label') || 'Sem matrícula associada';
-            var image = selectedOption.getAttribute('data-image') || '';
-
-            if (previewName) previewName.textContent = name;
-            if (previewBi) previewBi.textContent = bi;
-            if (previewPhone) previewPhone.textContent = phone;
-            if (previewCourse) previewCourse.textContent = course;
-            if (previewRegistrationLabel) previewRegistrationLabel.textContent = regLabel;
-            if (previewCoursePrice) previewCoursePrice.textContent = formatKz(courseValue);
-            if (previewDiscountRow && previewDiscount) {
-                previewDiscountRow.classList.toggle('d-none', discount <= 0);
-                previewDiscount.textContent = '- ' + formatKz(discount);
-            }
-            if (previewNetFee) previewNetFee.textContent = formatKz(netFee);
-            if (previewTotalPaid) previewTotalPaid.textContent = formatKz(paid);
-            if (previewExtrasRow && previewExtrasPaid) {
-                previewExtrasRow.classList.toggle('d-none', extras <= 0);
-                previewExtrasPaid.textContent = formatKz(extras);
-            }
-            if (previewBalance) {
-                previewBalance.textContent = formatKz(balance);
-                previewBalance.className = balance > 0 ? 'text-danger fs-5' : 'text-success fs-5';
-            }
-            if (previewCreditRow && previewCredit) {
-                previewCreditRow.classList.toggle('d-none', credit <= 0);
-                previewCredit.textContent = formatKz(credit);
-            }
-            if (registrationIdInput) registrationIdInput.value = regId;
-
-            if (previewAvatar && previewAvatarIcon) {
-                if (image) {
-                    previewAvatar.src = image;
-                    previewAvatar.classList.remove('d-none');
-                    previewAvatarIcon.classList.add('d-none');
-                } else {
-                    previewAvatar.classList.add('d-none');
-                    previewAvatarIcon.classList.remove('d-none');
-                }
+            if (registrationIdInput && !options.preserveRegistration) {
+                registrationIdInput.value = candidate.registration_id ? String(candidate.registration_id) : '';
             }
 
-            if (previewPlaceholder) previewPlaceholder.classList.add('d-none');
-            if (previewContent) previewContent.classList.remove('d-none');
-            if (previewBox) previewBox.classList.add('is-active');
-
-            if (amountInput && isTuitionSelected() && (shouldAutofillAmount || !amountInput.value)) {
-                amountInput.value = balance > 0 ? balance.toFixed(2) : '';
-            }
             if (amountInput) {
+                var balance = parseFloat(candidate.balance) || 0;
+                if (isTuitionSelected() && (!options.preserveAmount && (options.autofillAmount || !amountInput.value))) {
+                    amountInput.value = balance > 0 ? balance.toFixed(2) : '';
+                }
                 amountInput.removeAttribute('max');
             }
 
-            updateSimulation();
+            updateClearVisibility();
+            closeDropdown();
         }
 
-        enrollmentSelect.addEventListener('change', function () {
-            updateCandidatePreview(true);
-        });
-
-        if (paymentTypeSelect) {
-            paymentTypeSelect.addEventListener('change', function () {
-                syncDescriptionRequirement();
-                updateSimulation();
-            });
+        function clearCandidate(clearSearchText) {
+            activeCandidate = null;
+            enrollmentIdInput.value = '';
+            if (registrationIdInput) {
+                registrationIdInput.value = '';
+            }
+            if (clearSearchText) {
+                searchInput.value = '';
+            }
+            updateClearVisibility();
         }
 
-        if (amountInput) {
-            amountInput.addEventListener('input', updateSimulation);
-            amountInput.addEventListener('change', updateSimulation);
-        }
+        function filterCandidates(query) {
+            var normalizedQuery = normalizeText(query);
+            if (!normalizedQuery) {
+                return enrollments.slice(0, MAX_VISIBLE_RESULTS);
+            }
 
-        // Suporte completo ao Select2 (pesquisa acento-insensível por Nome, BI, Telefone, Código e Curso).
-        if (window.jQuery) {
-            var $enrollmentSelect = window.jQuery(enrollmentSelect);
-            if (window.jQuery.fn.select2) {
-                if ($enrollmentSelect.data('select2')) {
-                    $enrollmentSelect.select2('destroy');
-                }
-                $enrollmentSelect.select2({
-                    placeholder: 'Pesquisar formando por nome, BI, telefone ou curso...',
-                    allowClear: true,
-                    width: '100%',
-                    minimumResultsForSearch: 0,
-                    language: {
-                        noResults: function () {
-                            return 'Nenhum formando encontrado';
-                        },
-                        searching: function () {
-                            return 'A pesquisar...';
-                        }
-                    },
-                    matcher: function (params, data) {
-                        if (!params.term || !params.term.trim()) {
-                            return data;
-                        }
-                        if (!data.element) {
-                            return null;
-                        }
-                        var el = data.element;
-                        var haystack = normalizeSearchText([
-                            data.text,
-                            el.getAttribute('data-name'),
-                            el.getAttribute('data-bi'),
-                            el.getAttribute('data-phone'),
-                            el.getAttribute('data-course')
-                        ].join(' '));
-                        var terms = normalizeSearchText(params.term).split(/\s+/);
-                        for (var i = 0; i < terms.length; i++) {
-                            if (terms[i] && haystack.indexOf(terms[i]) === -1) {
-                                return null;
-                            }
-                        }
-                        return data;
+            var tokens = normalizedQuery.split(/\s+/).filter(Boolean);
+            var matched = [];
+            for (var i = 0; i < enrollments.length; i++) {
+                var item = enrollments[i];
+                var allMatch = true;
+                for (var t = 0; t < tokens.length; t++) {
+                    if (item._searchText.indexOf(tokens[t]) === -1) {
+                        allMatch = false;
+                        break;
                     }
-                });
+                }
+                if (allMatch) {
+                    matched.push(item);
+                    if (matched.length >= MAX_VISIBLE_RESULTS) {
+                        break;
+                    }
+                }
+            }
+            return matched;
+        }
 
-                $enrollmentSelect.off('select2:open.cfFocus').on('select2:open.cfFocus', function () {
-                    setTimeout(function () {
-                        var searchField = document.querySelector('.select2-container--open .select2-search__field');
-                        if (searchField) {
-                            searchField.focus();
-                        }
-                    }, 0);
+        function updateFocusedItem(nextIndex) {
+            var buttons = resultsDropdown.querySelectorAll('.cf-reg-search-item');
+            buttons.forEach(function (btn) {
+                btn.classList.remove('is-focused');
+                btn.setAttribute('aria-selected', 'false');
+            });
+
+            if (buttons.length === 0) {
+                focusedIndex = -1;
+                return;
+            }
+
+            focusedIndex = Math.max(0, Math.min(nextIndex, buttons.length - 1));
+            var target = buttons[focusedIndex];
+            target.classList.add('is-focused');
+            target.setAttribute('aria-selected', 'true');
+            target.scrollIntoView({ block: 'nearest' });
+        }
+
+        function renderResults(query) {
+            currentMatches = filterCandidates(query);
+            resultsDropdown.textContent = '';
+            focusedIndex = -1;
+
+            if (currentMatches.length === 0) {
+                var emptyEl = document.createElement('div');
+                emptyEl.className = 'cf-reg-search-empty';
+                emptyEl.textContent = enrollments.length === 0
+                    ? 'Nenhuma inscrição registada.'
+                    : 'Nenhum candidato encontrado para esta pesquisa.';
+                resultsDropdown.appendChild(emptyEl);
+            } else {
+                currentMatches.forEach(function (candidate) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'cf-reg-search-item';
+                    btn.setAttribute('role', 'option');
+                    btn.setAttribute('aria-selected', 'false');
+
+                    var titleEl = document.createElement('span');
+                    titleEl.className = 'cf-reg-search-item-title';
+                    titleEl.textContent = candidate.name;
+
+                    btn.appendChild(titleEl);
+
+                    btn.addEventListener('mousedown', function (e) {
+                        // Impede perda de foco antes de aplicar a selecção
+                        e.preventDefault();
+                        applyCandidate(candidate, {
+                            autofillAmount: true,
+                            preserveAmount: false,
+                            preserveRegistration: false
+                        });
+                    });
+
+                    resultsDropdown.appendChild(btn);
                 });
             }
-            $enrollmentSelect.off('change.cfPay select2:select.cfPay select2:clear.cfPay').on('change.cfPay select2:select.cfPay select2:clear.cfPay', function () {
-                updateCandidatePreview(true);
+
+            resultsDropdown.classList.add('is-open');
+            searchInput.setAttribute('aria-expanded', 'true');
+        }
+
+        searchInput.addEventListener('focus', function () {
+            // Ao focar num candidato já seleccionado, mostra a lista completa para facilitar troca rápida
+            var queryForList = activeCandidate && searchInput.value === formatCandidateLabel(activeCandidate)
+                ? ''
+                : searchInput.value;
+            renderResults(queryForList);
+        });
+
+        searchInput.addEventListener('input', function () {
+            if (activeCandidate && searchInput.value !== formatCandidateLabel(activeCandidate)) {
+                clearCandidate(false);
+            }
+            updateClearVisibility();
+            renderResults(searchInput.value);
+        });
+
+        searchInput.addEventListener('keydown', function (e) {
+            var isOpen = resultsDropdown.classList.contains('is-open');
+
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (!isOpen) {
+                    renderResults(searchInput.value);
+                }
+                updateFocusedItem(focusedIndex + 1);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (!isOpen) {
+                    renderResults(searchInput.value);
+                }
+                updateFocusedItem(focusedIndex <= 0 ? 0 : focusedIndex - 1);
+            } else if (e.key === 'Enter') {
+                if (isOpen && currentMatches.length > 0) {
+                    e.preventDefault();
+                    var indexToPick = focusedIndex >= 0 ? focusedIndex : (currentMatches.length === 1 ? 0 : -1);
+                    if (indexToPick >= 0 && currentMatches[indexToPick]) {
+                        applyCandidate(currentMatches[indexToPick], {
+                            autofillAmount: true,
+                            preserveAmount: false,
+                            preserveRegistration: false
+                        });
+                    }
+                }
+            } else if (e.key === 'Escape') {
+                if (isOpen) {
+                    e.preventDefault();
+                    closeDropdown();
+                }
+            }
+        });
+
+        if (clearBtn) {
+            clearBtn.addEventListener('click', function () {
+                clearCandidate(true);
+                searchInput.focus();
+                renderResults('');
             });
+        }
+
+        if (paymentTypeSelect) {
+            paymentTypeSelect.addEventListener('change', syncDescriptionRequirement);
         }
 
         if (btnFillBalance && amountInput) {
             btnFillBalance.addEventListener('click', function () {
-                var balance = getSelectedBalance();
+                var balance = activeCandidate ? (parseFloat(activeCandidate.balance) || 0) : 0;
                 if (balance > 0) {
                     amountInput.value = balance.toFixed(2);
-                    updateSimulation();
                 }
             });
         }
@@ -344,8 +332,23 @@
             });
         }
 
+        // Fecha o dropdown ao clicar fora da caixa de pesquisa
+        form._closeCandidateSearchDropdown = closeDropdown;
+        form._candidateSearchBox = searchBox;
+
         syncDescriptionRequirement();
-        updateCandidatePreview(false);
+
+        // Hidrata o candidato inicial (via ?enrollment_id=, ?registration_id= ou old())
+        var initialCandidate = findCandidateById(enrollmentIdInput.value);
+        if (initialCandidate) {
+            applyCandidate(initialCandidate, {
+                autofillAmount: false,
+                preserveAmount: hasOldAmount,
+                preserveRegistration: hasOldRegistration
+            });
+        } else {
+            updateClearVisibility();
+        }
     }
 
     // Bloqueia cliques duplicados no botão de submissão após validação nativa do formulário.
@@ -377,6 +380,14 @@
     if (!window.__cfPaymentModuleBound) {
         window.__cfPaymentModuleBound = true;
         window.addEventListener('cf:page-loaded', bootstrapPaymentModule);
+        document.addEventListener('click', function (e) {
+            var form = document.querySelector('form[data-payment-form="1"]');
+            if (form && form._candidateSearchBox && !form._candidateSearchBox.contains(e.target)) {
+                if (typeof form._closeCandidateSearchDropdown === 'function') {
+                    form._closeCandidateSearchDropdown();
+                }
+            }
+        });
     }
 
     if (document.readyState === 'loading') {

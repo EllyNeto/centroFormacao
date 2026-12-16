@@ -3,7 +3,7 @@
  * Centro de Formação Profissional
  *
  * Contém todos os estilos visuais para listagem, formulários e recibo de pagamento.
- * Rigorosamente em conformidade com as regras arquiteturais: SEM CSS inline nos ficheiros Blade.
+ * Rigorosamente em conformidade com as regras arquitecturais: SEM CSS inline nos ficheiros Blade.
  */
 
 /* ==========================================================================
@@ -364,7 +364,7 @@
 }
 
 /* ==========================================================================
-   5. Regras de Impressão Direta (Print Styling)
+   5. Regras de Impressão Directa (Print Styling)
    ========================================================================== */
 @media print {
     /* Ocultar elementos desnecessários na impressão */

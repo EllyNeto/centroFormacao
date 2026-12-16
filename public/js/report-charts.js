@@ -5,7 +5,7 @@
  * Responsabilidades:
  * 1. Inicializar o gráfico de barras comparativo de adesão aos cursos
  *    (Inscrições vs. Matrículas Confirmadas vs. Pendentes) a partir de `#courseAdoptionChartData`,
- *    com suporte reativo ao Modo Claro e Modo Escuro;
+ *    com suporte reactivo ao Modo Claro e Modo Escuro;
  * 2. Aplicar larguras dinâmicas nas barras de progresso com `data-progress` para eliminar
  *    qualquer atributo `style="width: ...%"` nos ficheiros Blade.
  */

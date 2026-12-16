@@ -51,7 +51,7 @@
                                         <strong>Cadastre uma turma primeiro.</strong>
                                     </span>
                                     <a href="{{ route('room.create') }}" class="btn btn-primary btn-xs">
-                                        <i class="fa fa-plus me-1"></i> Nova Turma
+                                        Nova Turma
                                     </a>
                                 </div>
                             @endif
@@ -182,7 +182,7 @@
                         {{-- Rodapé com botão de submissão da matrícula --}}
                         <div class="card-footer d-flex justify-content-end gap-2 border-top">
                             <button type="submit" class="btn btn-primary">
-                                <i class="fa fa-save me-1"></i> Guardar Matrícula
+                                <i class="fa fa-save me-1"></i> Submeter Matrícula
                             </button>
                         </div>
                     </form>

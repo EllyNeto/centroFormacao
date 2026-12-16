@@ -24,7 +24,7 @@ function previewTeacherImage(event) {
 		reader.readAsDataURL(file);
 	} else {
 		if (fileNameDisplay) {
-			fileNameDisplay.textContent = 'Nenhum ficheiro selecionado';
+			fileNameDisplay.textContent = 'Nenhum ficheiro seleccionado';
 		}
 		if (output && !output.getAttribute('src')) {
 			output.style.display = 'none';

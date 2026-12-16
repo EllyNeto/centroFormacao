@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
  * duplicada entre `teacherController` e `enrollmentController`, garantindo:
  * - Substituição segura da imagem anterior quando um novo ficheiro é enviado;
  * - Armazenamento no disco público com nomes de diretório específicos por entidade;
- * - Validação implícita através do objeto `UploadedFile` do Laravel.
+ * - Validação implícita através do objecto `UploadedFile` do Laravel.
  */
 final class ImageUploadService
 {
@@ -25,7 +25,7 @@ final class ImageUploadService
      * - Se houver novo ficheiro, apaga a imagem anterior do disco público (quando
      *   existir) e armazena o novo ficheiro, devolvendo o caminho relativo.
      *
-     * @param  array<string, mixed>  $validated Dados já validados pelo Form Request.
+     * @param  array<string, mixed>  $validated  Dados já validados pelo Form Request.
      * @return array<string, mixed>
      */
     public function handleImageUpload(Request $request, array $validated, ?string $currentImage = null, string $directory = 'uploads'): array

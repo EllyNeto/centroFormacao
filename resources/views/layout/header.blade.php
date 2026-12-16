@@ -64,16 +64,16 @@
                                         <span><strong>Dashboard</strong><small>Visão geral e indicadores</small></span>
                                     </a>
                                     <a href="{{ route('course.index') }}" class="cf-search-result-item" data-keywords="cursos formacao catalogo precos carga horaria">
-                                        <span class="cf-search-item-icon"><i class="fa fa-book"></i></span>
+                                        <span class="cf-search-item-icon"><i class="fa fa-book-open"></i></span>
                                         <span><strong>Cursos</strong><small>Gerir catálogo e propinas</small></span>
                                     </a>
                                     <a href="{{ route('enrollment.index') }}" class="cf-search-result-item" data-keywords="inscricoes candidatos formandos candidaturas">
-                                        <span class="cf-search-item-icon"><i class="fa fa-file-text-o"></i></span>
+                                        <span class="cf-search-item-icon"><i class="fa fa-clipboard-list"></i></span>
                                         <span><strong>Inscrições / Formandos</strong><small>Lista de candidatos</small></span>
                                     </a>
                                     @if (Auth::user()?->canEdit())
                                         <a href="{{ route('enrollment.create') }}" class="cf-search-result-item" data-keywords="nova inscricao registar candidato registar formando">
-                                            <span class="cf-search-item-icon"><i class="fa fa-plus"></i></span>
+                                            <span class="cf-search-item-icon"><i class="fa fa-file-signature"></i></span>
                                             <span><strong>Nova Inscrição</strong><small>Registar novo candidato</small></span>
                                         </a>
                                     @endif
@@ -82,7 +82,7 @@
                                         <span><strong>Matrículas</strong><small>Confirmação e números de estudante</small></span>
                                     </a>
                                     <a href="{{ route('student.index') }}" class="cf-search-result-item" data-keywords="formandos alunos estudantes matriculados confirmados">
-                                        <span class="cf-search-item-icon"><i class="fa fa-user-check"></i></span>
+                                        <span class="cf-search-item-icon"><i class="fa fa-user-graduate"></i></span>
                                         <span><strong>Formandos</strong><small>Formandos com matrícula confirmada</small></span>
                                     </a>
                                     <a href="{{ route('room.index') }}" class="cf-search-result-item" data-keywords="turmas listas nominais horarios vagas">
@@ -90,15 +90,15 @@
                                         <span><strong>Turmas &amp; Listas Nominais</strong><small>Listas nominais, CSV e lotação</small></span>
                                     </a>
                                     <a href="{{ route('classroom.index') }}" class="cf-search-result-item" data-keywords="salas aula espacos capacidade">
-                                        <span class="cf-search-item-icon"><i class="fa fa-building"></i></span>
+                                        <span class="cf-search-item-icon"><i class="fa fa-door-open"></i></span>
                                         <span><strong>Salas de Aula</strong><small>Espaços físicos e capacidade</small></span>
                                     </a>
                                     <a href="{{ route('teacher.index') }}" class="cf-search-result-item" data-keywords="formadores professores docentes">
-                                        <span class="cf-search-item-icon"><i class="fa fa-graduation-cap"></i></span>
+                                        <span class="cf-search-item-icon"><i class="fa fa-chalkboard-user"></i></span>
                                         <span><strong>Formadores</strong><small>Corpo docente e especializações</small></span>
                                     </a>
                                     <a href="{{ route('payment.index') }}" class="cf-search-result-item" data-keywords="pagamentos facturas recibos financeiro tesouraria">
-                                        <span class="cf-search-item-icon"><i class="fa fa-money"></i></span>
+                                        <span class="cf-search-item-icon"><i class="fa fa-money-bill-wave"></i></span>
                                         <span><strong>Pagamentos &amp; Facturas</strong><small>Cobranças e emissão A4</small></span>
                                     </a>
                                     @if (Auth::user()?->canEdit())
@@ -108,12 +108,12 @@
                                         </a>
                                     @endif
                                     <a href="{{ route('report.courseAdoption') }}" class="cf-search-result-item" data-keywords="relatorios adesao cursos graficos conversao csv">
-                                        <span class="cf-search-item-icon"><i class="fa fa-pie-chart"></i></span>
+                                        <span class="cf-search-item-icon"><i class="fa fa-chart-pie"></i></span>
                                         <span><strong>Adesão aos Cursos</strong><small>Relatório analítico e exportação</small></span>
                                     </a>
                                     @if (Auth::user()?->canManageUsers())
                                         <a href="{{ route('user.index') }}" class="cf-search-result-item" data-keywords="utilizadores usuarios contas acessos administrador">
-                                            <span class="cf-search-item-icon"><i class="fa fa-shield"></i></span>
+                                            <span class="cf-search-item-icon"><i class="fa fa-user-shield"></i></span>
                                             <span><strong>Utilizadores</strong><small>Contas e níveis de acesso</small></span>
                                         </a>
                                         <a href="{{ route('user.create') }}" class="cf-search-result-item" data-keywords="novo utilizador cadastrar usuario criar conta">
@@ -121,7 +121,7 @@
                                             <span><strong>Cadastrar Utilizador</strong><small>Cadastrar acesso ao sistema</small></span>
                                         </a>
                                         <a href="{{ route('activity-log.index') }}" class="cf-search-result-item" data-keywords="logs auditoria historico actividade utilizadores">
-                                            <span class="cf-search-item-icon"><i class="fa fa-history"></i></span>
+                                            <span class="cf-search-item-icon"><i class="fa fa-clock-rotate-left"></i></span>
                                             <span><strong>Logs de Utilizador</strong><small>Histórico de actividade e auditoria</small></span>
                                         </a>
                                     @endif

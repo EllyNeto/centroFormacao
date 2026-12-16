@@ -18,7 +18,7 @@ body {
     padding: 20px;
 }
 
-/* Barra de Ações (Oculta na Impressão) */
+/* Barra de Acções (Oculta na Impressão) */
 .no-print-bar {
     max-width: 900px;
     margin: 0 auto 20px auto;
@@ -191,7 +191,7 @@ body {
     color: #cbd5e1;
 }
 
-/* Seção de Assinaturas e Rodapé */
+/* Secção de Assinaturas e Rodapé */
 .signature-section {
     margin-top: 50px;
     display: flex;

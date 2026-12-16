@@ -52,7 +52,7 @@
                     <h2 class="text-white fw-bold mb-0 mt-1">25 <small class="fs-14">Alunos</small></h2>
                 </div>
                 <div class="icon-box bg-white bg-opacity-25 rounded-circle p-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
-                    <i class="fa fa-pie-chart fs-20 text-white"></i>
+                    <i class="fa fa-chart-pie fs-20 text-white"></i>
                 </div>
             </div>
         </div>

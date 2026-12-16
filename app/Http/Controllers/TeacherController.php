@@ -31,7 +31,7 @@ class TeacherController extends Controller
     private ImageUploadService $imageUploadService;
 
     /**
-     * Construtor. Injeta as dependências necessárias para operações de auditoria
+     * Construtor. Injecta as dependências necessárias para operações de auditoria
      * e upload de imagens.
      *
      * @param  ActivityLogger  $activityLogger  Serviço de registo de actividades no sistema.
@@ -84,8 +84,8 @@ class TeacherController extends Controller
      * Processa o upload opcional de fotografia através do `ImageUploadService`,
      * cria o registo no banco de dados e regista a acção no log de auditoria.
      *
-     * @param  StoreTeacherRequest  $request  Requête com dados validados.
-     * @return RedirectResponse Redireciona para a listagem com mensagem de sucesso.
+     * @param  StoreTeacherRequest  $request  Pedido com dados validados.
+     * @return RedirectResponse Redirecciona para a listagem com mensagem de sucesso.
      */
     public function store(StoreTeacherRequest $request): RedirectResponse
     {
@@ -153,9 +153,9 @@ class TeacherController extends Controller
      * Substitui a fotografia anterior quando um novo ficheiro é enviado, através
      * do `ImageUploadService`. Regista a alteração no log de auditoria.
      *
-     * @param  UpdateTeacherRequest  $request  Requête com dados validados.
+     * @param  UpdateTeacherRequest  $request  Pedido com dados validados.
      * @param  int  $id  Identificador único do formador.
-     * @return RedirectResponse Redireciona para a listagem com mensagem de sucesso.
+     * @return RedirectResponse Redirecciona para a listagem com mensagem de sucesso.
      */
     public function update(UpdateTeacherRequest $request, int $id): RedirectResponse
     {
@@ -191,7 +191,7 @@ class TeacherController extends Controller
      * preservando a integridade dos dados académicos.
      *
      * @param  int  $id  Identificador único do formador.
-     * @return RedirectResponse Redireciona para a listagem com resultado da operação.
+     * @return RedirectResponse Redirecciona para a listagem com resultado da operação.
      */
     public function destroy(int $id): RedirectResponse
     {
