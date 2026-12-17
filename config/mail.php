@@ -115,4 +115,16 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Endereço Institucional de Contacto da Secretaria
+    |--------------------------------------------------------------------------
+    |
+    | Destinatário padrão para mensagens enviadas pelo formulário de contactos
+    | do site público do Centro de Formação.
+    |
+    */
+
+    'contact_address' => env('MAIL_CONTACT_ADDRESS', env('MAIL_FROM_ADDRESS', 'hello@example.com')),
+
 ];

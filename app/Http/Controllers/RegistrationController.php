@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\Registration;
 use App\Models\Room;
 use App\Services\ActivityLogger;
+use App\Services\EmailNotificationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -28,10 +29,11 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class RegistrationController extends Controller
 {
     /**
-     * Injecta o serviço de registo de actividades de auditoria.
+     * Injecta os serviços de registo de actividades de auditoria e disparo de emails.
      */
     public function __construct(
         private readonly ActivityLogger $activityLogger,
+        private readonly EmailNotificationService $emailService,
     ) {}
 
     /**
@@ -317,6 +319,10 @@ class RegistrationController extends Controller
             properties: ['status' => $registration->status, 'student_number' => $registration->student_number],
         );
 
+        if ($registration->isConfirmed()) {
+            $this->emailService->sendRegistrationConfirmed($registration);
+        }
+
         $message = $registration->isConfirmed()
             ? 'Matrícula registada como Activo com sucesso.'
             : 'Matrícula registada como Desactivado. Poderá ser activada após a confirmação do pagamento.';
@@ -428,6 +434,8 @@ class RegistrationController extends Controller
             $validated['confirmed_at'] = null;
         }
 
+        $wasConfirmed = $registration->isConfirmed();
+
         // Executa a actualização atómica gerando número de estudante se promovida pela primeira vez
         DB::transaction(function () use ($registration, $validated, $enrollment, $requiresPaymentConfirmation): void {
             if ($requiresPaymentConfirmation && empty($registration->student_number)) {
@@ -440,6 +448,11 @@ class RegistrationController extends Controller
                 $enrollment->update(['status' => 'Matriculado']);
             }
         });
+
+        if (! $wasConfirmed && $requiresPaymentConfirmation) {
+            $registration->refresh();
+            $this->emailService->sendRegistrationConfirmed($registration);
+        }
 
         // Regista a actualização na auditoria
         $this->activityLogger->log(
@@ -499,6 +512,8 @@ class RegistrationController extends Controller
             subjectLabel: $registration->formattedCode(),
             properties: ['student_number' => $registration->student_number],
         );
+
+        $this->emailService->sendRegistrationConfirmed($registration);
 
         return redirect()->route('registration.show', $registration->id)
             ->with('success', 'Matrícula confirmada com sucesso com base no pagamento validado.');

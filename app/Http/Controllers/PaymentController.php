@@ -10,6 +10,7 @@ use App\Models\Enrollment;
 use App\Models\Payment;
 use App\Models\Registration;
 use App\Services\ActivityLogger;
+use App\Services\EmailNotificationService;
 use App\Services\PaymentEnrollmentSyncService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,11 +31,12 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class PaymentController extends Controller
 {
     /**
-     * Injecta os serviços de sincronização financeira e auditoria.
+     * Injecta os serviços de sincronização financeira, auditoria e disparo de emails.
      */
     public function __construct(
         private readonly PaymentEnrollmentSyncService $syncService,
         private readonly ActivityLogger $activityLogger,
+        private readonly EmailNotificationService $emailService,
     ) {}
 
     /**
@@ -371,6 +373,10 @@ class PaymentController extends Controller
             $message .= ' A matrícula associada foi confirmada automaticamente.';
         }
 
+        if ($isConfirmed) {
+            $this->emailService->sendPaymentConfirmed($payment);
+        }
+
         return redirect()->route('payment.show', $payment->id)
             ->with('success', $message);
     }
@@ -510,6 +516,10 @@ class PaymentController extends Controller
             $message .= ' Matrícula confirmada automaticamente.';
         }
 
+        if ($isNowConfirmed) {
+            $this->emailService->sendPaymentConfirmed($payment);
+        }
+
         return redirect()->route('payment.show', $payment->id)
             ->with('success', $message);
     }
@@ -565,6 +575,8 @@ class PaymentController extends Controller
         if ($syncResult['confirmed_registrations'] > 0) {
             $message .= ' A matrícula foi confirmada automaticamente!';
         }
+
+        $this->emailService->sendPaymentConfirmed($payment);
 
         return redirect()->route('payment.show', $payment->id)
             ->with('success', $message);

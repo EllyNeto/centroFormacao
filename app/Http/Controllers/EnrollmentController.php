@@ -9,6 +9,7 @@ use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\EmailNotificationService;
 use App\Services\ImageUploadService;
 use App\Services\PaymentEnrollmentSyncService;
 use Illuminate\Database\Eloquent\Builder;
@@ -42,22 +43,28 @@ class EnrollmentController extends Controller
     /** @var ImageUploadService Serviço de upload de imagens de candidatos. */
     private ImageUploadService $imageUploadService;
 
+    /** @var EmailNotificationService Serviço centralizado de disparo de emails. */
+    private EmailNotificationService $emailService;
+
     /**
      * Construtor. Injecta as dependências necessárias para operações de inscrição,
-     * auditoria, upload de imagens e sincronização financeira.
+     * auditoria, upload de imagens, disparo de emails e sincronização financeira.
      *
      * @param  PaymentEnrollmentSyncService  $syncService  Serviço de sincronização financeira.
      * @param  ActivityLogger  $activityLogger  Serviço de registo de actividades.
      * @param  ImageUploadService  $imageUploadService  Serviço de upload de imagens.
+     * @param  EmailNotificationService  $emailService  Serviço de disparo de emails.
      */
     public function __construct(
         PaymentEnrollmentSyncService $syncService,
         ActivityLogger $activityLogger,
         ImageUploadService $imageUploadService,
+        EmailNotificationService $emailService,
     ) {
         $this->syncService = $syncService;
         $this->activityLogger = $activityLogger;
         $this->imageUploadService = $imageUploadService;
+        $this->emailService = $emailService;
     }
 
     /**
@@ -325,6 +332,10 @@ class EnrollmentController extends Controller
             subject: $enrollment,
             subjectLabel: $enrollment->name,
         );
+
+        // Dispara o email de confirmação de inscrição ao candidato.
+        $enrollment->setRelation('course', $course);
+        $this->emailService->sendEnrollmentConfirmation($enrollment);
 
         return redirect()->route('enrollment.index')
             ->with('success', 'Inscrição registada com sucesso.');

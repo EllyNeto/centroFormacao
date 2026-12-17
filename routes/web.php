@@ -11,6 +11,8 @@ use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoomController;
+use App\Http\Controllers\Site\SiteController;
+use App\Http\Controllers\Site\SiteEnrollmentController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\UserController;
@@ -22,11 +24,37 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 |
 | Controlo de acesso por níveis:
+| - Site Público (`/`): acessível a todos os visitantes para consulta de cursos,
+|   contactos e pré-inscrição online.
 | - `admin`  (Administrador): acesso total + gestão de utilizadores.
 | - `editor` (Editor): visualização + criação, edição, confirmação e eliminação operacional.
 | - `viewer` (Visualizador): apenas leitura, relatórios, impressão A4 e exportação CSV.
 |
 */
+
+// Rotas Públicas do Site Institucional do Centro de Formação
+Route::name('site.')->group(function (): void {
+    Route::get('/', [SiteController::class, 'home'])->name('home');
+    Route::get('/sobre', [SiteController::class, 'about'])->name('about');
+    Route::get('/cursos', [SiteController::class, 'courses'])->name('courses.index');
+    Route::get('/cursos/{course}', [SiteController::class, 'courseShow'])
+        ->whereNumber('course')
+        ->name('courses.show');
+    Route::get('/formadores', [SiteController::class, 'teachers'])->name('teachers.index');
+
+    // Pré-Inscrição Online (redução de filas presenciais)
+    Route::get('/pre-inscricao', [SiteEnrollmentController::class, 'create'])->name('enrollment.create');
+    Route::post('/pre-inscricao', [SiteEnrollmentController::class, 'store'])
+        ->middleware('throttle:site-forms')
+        ->name('enrollment.store');
+    Route::get('/pre-inscricao/confirmacao', [SiteEnrollmentController::class, 'confirmation'])->name('enrollment.confirmation');
+
+    // Contactos e envio de mensagens por email para a secretaria
+    Route::get('/contactos', [SiteController::class, 'contact'])->name('contact.index');
+    Route::post('/contactos', [SiteController::class, 'sendContact'])
+        ->middleware('throttle:site-forms')
+        ->name('contact.send');
+});
 
 // Rotas de Autenticação e Recuperação de Palavra-passe (acessíveis apenas a utilizadores não autenticados)
 Route::middleware('guest')->group(function (): void {
@@ -55,10 +83,10 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     // Painel de Controlo Principal e redireccionamentos legados (acessível a admin, editor e viewer)
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard.index');
-    Route::redirect('/dashboard', '/');
-    Route::redirect('/dashboard/index', '/');
-    Route::redirect('/admin/dashboard/index', '/');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
+    Route::redirect('/admin', '/dashboard');
+    Route::redirect('/dashboard/index', '/dashboard');
+    Route::redirect('/admin/dashboard/index', '/dashboard');
 
     // Operações de Escrita Académica e Financeira (apenas admin e editor — antes das rotas /{id})
     Route::middleware('role:admin,editor')->group(function (): void {

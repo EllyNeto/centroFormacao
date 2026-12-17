@@ -14,6 +14,18 @@
                 </a>
             </li>
 
+            {{-- Atalho para o Site Institucional Público --}}
+            <li>
+                <a href="{{ route('site.home') }}" target="_blank" rel="noopener noreferrer" aria-expanded="false">
+                    <svg class="cf-nav-svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                    </svg>
+                    <span class="nav-text">Site Público</span>
+                </a>
+            </li>
+
           @if (Auth::user()?->canManageUsers())
                 {{-- Administração --}}
                 <li class="cf-nav-section-title">Administração:</li>

@@ -1,138 +1,93 @@
-{{-- 
-    Vista: Detalhes da Sala de Aula (admin/classroom/detail/index.blade.php)
-    Descrição: Exibe os dados gerais da sala (número, capacidade de lugares e observações) 
-               bem como a tabela das turmas activas alocadas a esta sala com atalho para os seus detalhes.
---}}
-@extends('layout.main')
+{{-- Comprovativo de Pré-Inscrição Submetida (site/enrollment/details/index.blade.php) --}}
+@extends('site.layout.main')
 
-@section('title', 'Detalhes da Sala de Aula')
+@section('title', 'Pré-Inscrição Confirmada | Centro de Formação')
 
 @section('content')
-@php
-    $rooms = (class_exists(\App\Models\Room::class) && \Illuminate\Support\Facades\Schema::hasTable('rooms')) ? $classroom->rooms : collect();
-@endphp
+    <div class="page-title-wrapp">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-12">
+                    <h1 class="page-title-01">Pré-Inscrição Recebida</h1>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-12">
+                    <ul class="breadcrumbs">
+                        <li class="active">
+                            <a href="{{ route('site.home') }}">Início</a>
+                        </li>
+                        <li class="active">
+                            <a href="{{ route('site.enrollment.create') }}">Pré-Inscrição</a>
+                        </li>
+                        <li>Confirmação</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
 
-{{-- Estrutura principal da página --}}
-<div class="content-body">
-    <div class="container-fluid">
-        <div class="row">
-            <div class="col-xl-12">
-                {{-- Cartão de Detalhes da Sala --}}
-                <div class="card">
-                    
-                    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                        <h4 class="card-title mb-0">Sala {{ $classroom->number_of_classroom }}</h4>
-                        <div class="d-flex gap-2">
-                            @if (Auth::user()?->canEdit())
-                                <a href="{{ route('classroom.edit', $classroom->id) }}" class="btn btn-warning btn-sm text-white" aria-label="Editar sala">
-                                    <i class="fa fa-edit me-1"></i><span class="d-none d-sm-inline"> Editar</span>
-                                </a>
-                            @endif
-                            <a href="{{ route('classroom.index') }}" class="btn btn-outline-secondary btn-sm" aria-label="Voltar">
-                                <i class="fa fa-arrow-left me-1"></i><span class="d-none d-sm-inline"> Voltar</span>
-                            </a>
-                        </div>
-                    </div>
-
-                    {{-- Corpo com os cartões informativos da sala --}}
-                    <div class="card-body p-4">
-                        <div class="row mb-4">
-                            {{-- Bloco 1: Número da Sala --}}
-                            <div class="col-md-4 mb-3">
-                                <div class="p-3 border rounded bg-light">
-                                    <h6 class="text-primary mb-1">
-                                        <i class="fa fa-door-open me-1"></i> Número da Sala
-                                    </h6>
-                                    <p class="fw-bold mb-0 fs-16">Sala {{ $classroom->number_of_classroom }}</p>
-                                </div>
-                            </div>
-
-                            {{-- Bloco 2: Capacidade de Lugares --}}
-                            <div class="col-md-4 mb-3">
-                                <div class="p-3 border rounded bg-light">
-                                    <h6 class="text-primary mb-1">
-                                        <i class="fa fa-users me-1"></i> Capacidade Física
-                                    </h6>
-                                    <p class="fw-bold mb-0 fs-16">{{ $classroom->capacity }} lugares</p>
-                                </div>
-                            </div>
-
-                            {{-- Bloco 3: Total de Turmas Alocadas --}}
-                            <div class="col-md-4 mb-3">
-                                <div class="p-3 border rounded bg-light">
-                                    <h6 class="text-primary mb-1">
-                                        <i class="fa fa-calendar me-1"></i> Turmas Alocadas
-                                    </h6>
-                                    <p class="fw-bold mb-0 fs-16">{{ $rooms->count() }} turma(s)</p>
-                                </div>
-                            </div>
-
-                            {{-- Bloco 4: Observações e Equipamentos --}}
-                            <div class="col-md-12 mb-3">
-                                <div class="p-3 border rounded bg-light">
-                                    <h6 class="text-primary mb-1">
-                                        <i class="fa fa-info-circle me-1"></i> Observações 
-                                    </h6>
-                                    <p class="mb-0">{{ $classroom->description ?: 'Nenhuma observação ou equipamento registado para esta sala.' }}</p>
-                                </div>
-                            </div>
+    <div class="content-box-01 padding-top-33 padding-bottom-78">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-8 col-md-offset-2">
+                    <div class="site-enrollment-card text-center">
+                        <div class="site-alert site-alert--success text-left">
+                            <strong>Candidatura registada com sucesso!</strong>
+                            Enviámos uma cópia destes dados para o endereço de email <strong>{{ $enrollment->email }}</strong>.
                         </div>
 
-                        <hr class="my-4">
+                        <p style="margin-bottom: 6px; color: #6c7a89; font-size: 14px;">Código Oficial da Pré-Inscrição</p>
+                        <div class="site-confirmation-code">{{ $enrollment->formattedCode() }}</div>
 
-                        {{-- Secção: Turmas Alocadas a esta Sala --}}
-                        <h5 class="text-primary mb-3">
-                            <i class="fa fa-list me-2"></i> Turmas Atribuídas a Esta Sala
-                        </h5>
+                        <table class="site-summary-table">
+                            <tbody>
+                                <tr>
+                                    <th>Candidato</th>
+                                    <td>{{ $enrollment->name }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Número do BI</th>
+                                    <td>{{ $enrollment->number_of_identify }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Email</th>
+                                    <td>{{ $enrollment->email }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Telefone</th>
+                                    <td>{{ $enrollment->phone }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Curso Seleccionado</th>
+                                    <td>{{ $enrollment->course->name ?? 'N/A' }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Turno Preferencial</th>
+                                    <td>{{ $enrollment->shift }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Propina do Curso</th>
+                                    <td>{{ number_format($enrollment->netCourseFee(), 2, ',', '.') }} Kz</td>
+                                </tr>
+                                <tr>
+                                    <th>Estado Actual</th>
+                                    <td><strong>{{ $enrollment->status }}</strong></td>
+                                </tr>
+                            </tbody>
+                        </table>
 
-                        <div class="table-responsive">
-                            <table class="table table-hover style-1 custom-table cf-mobile-cards">
-                                <thead>
-                                    <tr>
-                                        <th>Nome da Turma</th>
-                                        <th>Curso</th>
-                                        <th>Formador</th>
-                                        <th>Turno</th>
-                                        <th>Horário de Aulas</th>
-                                        <th>Capacidade da Turma</th>
-                                        <th class="text-end">Acções</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {{-- Iteração sobre as turmas associadas à sala --}}
-                                    @forelse ($rooms as $room)
-                                        <tr>
-                                            <td data-label="Turma"><strong>{{ $room->name }}</strong></td>
-                                            <td data-label="Curso">{{ $room->course->name ?? 'N/A' }}</td>
-                                            <td data-label="Formador">{{ $room->teacher->name ?? 'N/A' }}</td>
-                                            <td data-label="Turno"><span class="badge light badge-info">{{ $room->shift }}</span></td>
-                                            <td data-label="Horário">
-                                                <i class="fa fa-clock me-1 text-muted"></i>
-                                                {{ \Carbon\Carbon::parse($room->start_time)->format('H:i') }} - {{ \Carbon\Carbon::parse($room->end_time)->format('H:i') }}
-                                            </td>
-                                            <td data-label="Capacidade">{{ $room->max_capacity }} lugares</td>
-                                            <td data-label="Acções" class="text-end">
-                                                <a href="{{ \Illuminate\Support\Facades\Route::has('room.show') ? route('room.show', $room->id) : '#' }}" class="btn btn-xs btn-outline-primary">
-                                                    <i class="fa fa-eye me-1"></i> Ver Turma
-                                                </a>
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        {{-- Estado quando não existem turmas atribuídas a esta sala --}}
-                                        <tr>
-                                            <td colspan="7" class="text-center py-4 text-muted">
-                                                <i class="fa fa-info-circle me-1"></i> Nenhuma turma atribuída a esta sala no momento.
-                                            </td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
+                        <p style="font-size: 13px; color: #556473; margin-bottom: 24px;">
+                            Guarde o código <strong>{{ $enrollment->formattedCode() }}</strong> para apresentar à secretaria na fase de confirmação do pagamento e matrícula.
+                        </p>
+
+                        <div>
+                            <a href="{{ route('site.courses.index') }}" class="btn-01">Ver Outros Cursos</a>
+                            <a href="{{ route('site.home') }}" class="btn-01" style="margin-left: 10px;">Voltar ao Início</a>
                         </div>
-
                     </div>
                 </div>
             </div>
         </div>
     </div>
-</div>
 @endsection

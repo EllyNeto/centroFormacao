@@ -20,6 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureUserRole::class,
         ]);
+
+        // Redirecciona utilizadores já autenticados directamente para o painel administrativo ao aceder a rotas guest.
+        $middleware->redirectUsersTo(fn (): string => route('dashboard.index'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

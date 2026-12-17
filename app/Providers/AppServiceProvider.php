@@ -56,5 +56,14 @@ class AppServiceProvider extends ServiceProvider
                     ->onlyInput('email');
             });
         });
+
+        // Limite de submissões públicas no site (pré-inscrição e contactos) para prevenção de spam.
+        RateLimiter::for('site-forms', function (Request $request): Limit {
+            return Limit::perMinutes(10, 10)->by($request->ip())->response(function () {
+                return back()
+                    ->withInput()
+                    ->with('error', 'Demasiadas submissões em poucos minutos. Aguarde alguns instantes antes de tentar novamente.');
+            });
+        });
     }
 }
