@@ -50,7 +50,8 @@
 	<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 	<!-- FAVICONS ICON -->
-	<link rel="shortcut icon" type="image/png" href="{{ asset('images/favicon.png') }}">
+	<link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}?v=2">
+	<link rel="shortcut icon" type="image/png" href="{{ asset('images/favicon.png') }}?v=2">
 
 	<!-- Dependências CSS essenciais carregadas em paralelo (sem cadeia @import) -->
 	<link href="{{ asset('icons/fontawesome/css/all.min.css') }}" rel="stylesheet">

@@ -5,12 +5,13 @@ namespace Tests\Feature;
 use App\Mail\ContactMessageMail;
 use App\Mail\EnrollmentConfirmationMail;
 use App\Models\Course;
+use App\Models\Enrollment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
- * Testes de Funcionalidade para o Site Público Institucional e Pré-Inscrição Online.
+ * Testes de Funcionalidade para o Site Público Institucional e Inscrição Online.
  */
 class SiteFeatureTest extends TestCase
 {
@@ -33,9 +34,8 @@ class SiteFeatureTest extends TestCase
             ->assertDontSee('Área Administrativa');
         $this->get(route('site.about'))->assertStatus(200)->assertSee('Sobre Nós');
         $this->get(route('site.courses.index'))->assertStatus(200)->assertSee($course->name);
-        $this->get(route('site.courses.show', $course))->assertStatus(200)->assertSee($course->name);
         $this->get(route('site.teachers.index'))->assertStatus(200)->assertSee('Formadores');
-        $this->get(route('site.enrollment.create'))->assertStatus(200)->assertSee('Pré-Inscrição Online');
+        $this->get(route('site.enrollment.create'))->assertStatus(200)->assertSee('Inscrição Online');
         $this->get(route('site.contact.index'))->assertStatus(200)->assertSee('Fale');
     }
 
@@ -101,5 +101,76 @@ class SiteFeatureTest extends TestCase
             return $mail->hasTo('secretaria@academia.ao')
                 && $mail->hasReplyTo('helena@example.com');
         });
+    }
+
+    public function test_visitor_can_lookup_enrollment_status_with_code_or_identity_number(): void
+    {
+        $course = Course::create([
+            'name' => 'Gestão de Recursos Humanos',
+            'description' => 'Curso prático de gestão.',
+            'duration' => 50,
+            'status' => true,
+            'value' => 40000.00,
+        ]);
+
+        $enrollment = Enrollment::create([
+            'name' => 'Domingos Mateus',
+            'email' => 'domingos@example.com',
+            'phone' => '923444555',
+            'number_of_identify' => '001234567LA045',
+            'gender' => 'Masculino',
+            'course_id' => $course->id,
+            'shift' => 'Noite',
+            'status' => 'Pendente',
+            'date' => now(),
+            'course_fee' => $course->value,
+            'discount_amount' => 0,
+        ]);
+
+        // Consulta pelo código oficial da inscrição
+        $this->postJson(route('site.enrollment.lookup'), [
+            'query' => $enrollment->formattedCode(),
+        ])
+            ->assertStatus(200)
+            ->assertJsonPath('enrollment.code', $enrollment->formattedCode())
+            ->assertJsonPath('enrollment.name', 'Domingos Mateus')
+            ->assertJsonPath('enrollment.course_name', 'Gestão de Recursos Humanos')
+            ->assertJsonPath('enrollment.status', 'Pendente');
+
+        // Consulta pelo número do BI
+        $this->postJson(route('site.enrollment.lookup'), [
+            'query' => '001234567LA045',
+        ])
+            ->assertStatus(200)
+            ->assertJsonPath('enrollments.0.code', $enrollment->formattedCode())
+            ->assertJsonPath('enrollments.0.name', 'Domingos Mateus');
+
+        // BI inexistente devolve 404
+        $this->postJson(route('site.enrollment.lookup'), [
+            'query' => '009999999LA045',
+        ])->assertStatus(404);
+
+        // Formato inválido devolve 422
+        $this->postJson(route('site.enrollment.lookup'), [
+            'query' => 'TEXTO-INVALIDO',
+        ])->assertStatus(422);
+    }
+
+    public function test_visitor_sending_contact_from_landing_page_redirects_back_to_contact_section(): void
+    {
+        Mail::fake();
+        config()->set('mail.contact_address', 'secretaria@academia.ao');
+
+        $response = $this->post(route('site.contact.send'), [
+            'source' => 'home',
+            'name' => 'Carla Mendes',
+            'email' => 'carla@example.com',
+            'phone' => '923111222',
+            'subject' => 'Horário de turmas',
+            'message' => 'Gostaria de saber a data de início da próxima turma nocturna.',
+        ]);
+
+        $response->assertRedirect(route('site.home').'#contactos')
+            ->assertSessionHas('contact_success');
     }
 }

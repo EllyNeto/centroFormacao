@@ -4,55 +4,51 @@
 @section('title', 'Equipa de Formadores | Centro de Formação')
 
 @section('content')
-    <div class="page-title-wrapp">
-        <div class="container">
-            <div class="row">
-                <div class="col-lg-12">
-                    <h1 class="page-title-01">Formadores</h1>
-                </div>
-            </div>
-            <div class="row">
-                <div class="col-lg-12">
-                    <ul class="breadcrumbs">
-                        <li class="active">
-                            <a href="{{ route('site.home') }}">Início</a>
-                        </li>
-                        <li>Formadores</li>
-                    </ul>
-                </div>
-            </div>
+    <section class="border-b border-slate-200/80 bg-slate-50/70 py-12 sm:py-16">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <nav class="text-xs font-medium text-slate-500" aria-label="Breadcrumb">
+                <a href="{{ route('site.home') }}" class="hover:text-brand-600">Início</a>
+                <span class="mx-2">/</span>
+                <span class="text-slate-900">Formadores</span>
+            </nav>
+            <h1 class="mt-3 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Equipa de Formadores</h1>
+            <p class="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base">
+                Conheça os profissionais experientes responsáveis pelo acompanhamento prático das nossas turmas.
+            </p>
         </div>
-    </div>
+    </section>
 
-    <div class="padding-top-33 padding-bottom-63">
-        <div class="container">
+    <section class="py-12 sm:py-16">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             @if ($teachers->isNotEmpty())
-                <div class="row">
-                    @foreach ($teachers as $index => $teacher)
-                        @php
-                            $fallbackNumber = str_pad((string) (($index % 6) + 1), 2, '0', STR_PAD_LEFT);
-                            $photoUrl = $teacher->image
-                                ? asset('storage/'.$teacher->image)
-                                : asset("site/img/team/team_{$fallbackNumber}.jpg");
-                        @endphp
-                        <div class="col-xs-12 col-sm-6 col-md-4 col-lg-4" style="margin-bottom: 30px;">
-                            <div class="team-block">
-                                <figure class="team-img">
-                                    <img src="{{ $photoUrl }}" alt="{{ $teacher->name }}" style="width: 100%; height: 290px; object-fit: cover;">
-                                </figure>
-                                <h3 class="team-title">{{ $teacher->name }}</h3>
-                                <p class="team-subtitle">{{ $teacher->specialization ?: 'Formador Profissional' }}</p>
+                <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($teachers as $teacher)
+                        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+                            <div class="flex items-center gap-4">
+                                @if ($teacher->image)
+                                    <img src="{{ asset('storage/'.$teacher->image) }}" alt="{{ $teacher->name }}" class="size-14 rounded-2xl object-cover">
+                                @else
+                                    <span class="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-lg font-bold text-brand-700">
+                                        {{ mb_strtoupper(mb_substr($teacher->name, 0, 2)) }}
+                                    </span>
+                                @endif
+                                <div>
+                                    <h2 class="text-base font-bold text-slate-950">{{ $teacher->name }}</h2>
+                                    <p class="text-xs font-semibold text-brand-600">{{ $teacher->specialization ?: 'Formador Profissional' }}</p>
+                                </div>
                             </div>
                         </div>
                     @endforeach
                 </div>
             @else
-                <div class="site-empty-state">
-                    <h4>Corpo docente em actualização</h4>
-                    <p>Em breve apresentaremos todos os nossos formadores nesta página.</p>
-                    <a href="{{ route('site.courses.index') }}" class="btn-01">Explorar Cursos</a>
+                <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center">
+                    <h2 class="text-base font-semibold text-slate-950">Corpo docente em actualização</h2>
+                    <p class="mt-1 text-sm text-slate-600">Em breve apresentaremos todos os nossos formadores nesta página.</p>
+                    <a href="{{ route('site.home') }}#cursos" class="mt-4 inline-flex items-center rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+                        Explorar Cursos
+                    </a>
                 </div>
             @endif
         </div>
-    </div>
+    </section>
 @endsection

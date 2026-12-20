@@ -45,7 +45,7 @@ class EmailMailableUnitTest extends TestCase
 
         $mailable = new EnrollmentConfirmationMail($enrollment);
 
-        $mailable->assertHasSubject('Confirmação de Pré-Inscrição (INS-0007) — Centro de Formação');
+        $mailable->assertHasSubject('Confirmação de Inscrição (INS-0007) — Centro de Formação');
         $mailable->assertSeeInHtml('Ana Silva');
         $mailable->assertSeeInHtml('INS-0007');
         $mailable->assertSeeInHtml('Desenvolvimento Web Laravel');

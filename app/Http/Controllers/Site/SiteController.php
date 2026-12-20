@@ -6,8 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Site\SendContactMessageRequest;
 use App\Models\Course;
 use App\Models\Enrollment;
-use App\Models\Registration;
-use App\Models\Room;
 use App\Models\Teacher;
 use App\Services\EmailNotificationService;
 use Illuminate\Http\RedirectResponse;
@@ -17,8 +15,8 @@ use Illuminate\View\View;
 /**
  * Controlador das Páginas Públicas do Site Institucional (`SiteController`).
  *
- * Responsável pela página inicial, catálogo e detalhes de cursos, página institucional
- * Sobre Nós, listagem de formadores e página de contactos com envio de email.
+ * Responsável pela landing page dinâmica principal, catálogo e detalhes de cursos,
+ * página institucional Sobre Nós e página de contactos.
  */
 class SiteController extends Controller
 {
@@ -30,37 +28,45 @@ class SiteController extends Controller
     ) {}
 
     /**
-     * Exibe a página inicial do site com cursos em destaque, turmas abertas e indicadores reais.
+     * Exibe a landing page principal do site com catálogo dinâmico de cursos,
+     * formulário integrado de inscrição online e consulta de estado.
      */
-    public function home(): View
+    public function home(Request $request): View
     {
         $courses = Course::query()
             ->where('status', true)
-            ->withCount([
-                'rooms as open_rooms_count' => fn ($query) => $query->where('status', 'Aberta'),
-            ])
-            ->latest('id')
-            ->limit(8)
-            ->get();
-
-        $openRooms = Room::query()
-            ->where('status', 'Aberta')
-            ->with('course')
-            ->withCount([
-                'registrations' => fn ($query) => $query->where('status', Registration::STATUS_ACTIVE),
-            ])
-            ->orderBy('start_date')
-            ->limit(3)
-            ->get();
+            ->orderBy('name')
+            ->get(['id', 'name', 'description', 'duration', 'status']);
 
         $stats = [
-            'courses' => Course::where('status', true)->count(),
-            'teachers' => Teacher::count(),
-            'rooms' => Room::where('status', 'Aberta')->count(),
+            'courses' => $courses->count(),
             'enrollments' => Enrollment::count(),
         ];
 
-        return view('site.home.index', compact('courses', 'openRooms', 'stats'));
+        $coursesPayload = $courses->values()->map(function (Course $course): array {
+            return [
+                'id' => $course->id,
+                'name' => $course->name,
+                'description' => $course->description ?: 'Curso de formação profissional orientado para a prática em sala equipada, com certificação final.',
+                'duration' => (int) $course->duration,
+                'image' => $course->coverImageUrl(),
+            ];
+        })->all();
+
+        $genders = Enrollment::GENDERS;
+        $shifts = Enrollment::SHIFTS;
+        $selectedCourseId = $request->query('course_id');
+        $selectedShift = $request->query('shift');
+
+        return view('site.home.index', compact(
+            'courses',
+            'coursesPayload',
+            'stats',
+            'genders',
+            'shifts',
+            'selectedCourseId',
+            'selectedShift',
+        ));
     }
 
     /**
@@ -70,8 +76,6 @@ class SiteController extends Controller
     {
         $stats = [
             'courses' => Course::where('status', true)->count(),
-            'teachers' => Teacher::count(),
-            'rooms' => Room::where('status', 'Aberta')->count(),
             'enrollments' => Enrollment::count(),
         ];
 
@@ -87,9 +91,7 @@ class SiteController extends Controller
 
         $query = Course::query()
             ->where('status', true)
-            ->withCount([
-                'rooms as open_rooms_count' => fn ($query) => $query->where('status', 'Aberta'),
-            ]);
+            ->select(['id', 'name', 'description', 'duration', 'status']);
 
         if ($search !== '') {
             $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
@@ -106,35 +108,7 @@ class SiteController extends Controller
     }
 
     /**
-     * Exibe a ficha detalhada de um curso activo, turmas abertas e formadores associados.
-     */
-    public function courseShow(Course $course): View
-    {
-        if (! $course->status) {
-            abort(404);
-        }
-
-        $openRooms = Room::query()
-            ->where('course_id', $course->id)
-            ->where('status', 'Aberta')
-            ->with(['teacher', 'classroom'])
-            ->withCount([
-                'registrations' => fn ($query) => $query->where('status', Registration::STATUS_ACTIVE),
-            ])
-            ->orderBy('start_date')
-            ->get();
-
-        $teachers = $openRooms
-            ->pluck('teacher')
-            ->filter()
-            ->unique('id')
-            ->values();
-
-        return view('site.course.details.index', compact('course', 'openRooms', 'teachers'));
-    }
-
-    /**
-     * Exibe a equipa de formadores do centro.
+     * Exibe a página de formadores (mantida para compatibilidade de rota).
      */
     public function teachers(): View
     {
@@ -159,6 +133,7 @@ class SiteController extends Controller
     public function sendContact(SendContactMessageRequest $request): RedirectResponse
     {
         $validated = $request->validated();
+        $fromHome = $request->input('source') === 'home';
 
         $sent = $this->emailService->sendContactMessage([
             'name' => (string) $validated['name'],
@@ -169,13 +144,31 @@ class SiteController extends Controller
         ]);
 
         if (! $sent) {
+            $errorMessage = 'Não foi possível enviar a sua mensagem neste momento. Por favor, tente novamente mais tarde ou contacte-nos por telefone.';
+
+            if ($fromHome) {
+                return redirect()
+                    ->to(route('site.home').'#contactos')
+                    ->withInput()
+                    ->with('contact_error', $errorMessage);
+            }
+
             return back()
                 ->withInput()
-                ->with('error', 'Não foi possível enviar a sua mensagem neste momento. Por favor, tente novamente mais tarde ou contacte-nos por telefone.');
+                ->with('error', $errorMessage);
+        }
+
+        $successMessage = 'Mensagem enviada com sucesso! A nossa secretaria responderá brevemente para o seu email.';
+
+        if ($fromHome) {
+            return redirect()
+                ->to(route('site.home').'#contactos')
+                ->with('contact_success', $successMessage)
+                ->with('success', $successMessage);
         }
 
         return redirect()
             ->route('site.contact.index')
-            ->with('success', 'Mensagem enviada com sucesso! A nossa secretaria responderá brevemente para o seu email.');
+            ->with('success', $successMessage);
     }
 }

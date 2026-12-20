@@ -1,0 +1,137 @@
+@import 'tailwindcss';
+
+@source '../../resources/views/site/**/*.blade.php';
+@source '../../resources/js/site.js';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+    --color-brand-50: #eff6ff;
+    --color-brand-100: #dbeafe;
+    --color-brand-200: #bfdbfe;
+    --color-brand-400: #60a5fa;
+    --color-brand-500: #3b82f6;
+    --color-brand-600: #1d4ed8;
+    --color-brand-700: #1e40af;
+    --color-brand-800: #1e3a8a;
+    --color-brand-900: #172554;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 5.5rem;
+    }
+
+    body {
+        font-family: var(--font-sans);
+        color: #0f172a;
+        background-color: #ffffff;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+}
+
+.site-grid-pattern {
+    background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    background-size: 36px 36px;
+}
+
+@keyframes site-float {
+    0%, 100% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-10px);
+    }
+}
+
+@keyframes site-modal-in {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes site-pulse-ring {
+    0% {
+        box-shadow: 0 0 0 0 rgba(29, 78, 216, 0.32);
+    }
+    100% {
+        box-shadow: 0 0 0 14px rgba(29, 78, 216, 0);
+    }
+}
+
+.site-float-slow {
+    animation: site-float 7s ease-in-out infinite;
+}
+
+.site-highlight-pulse {
+    animation: site-pulse-ring 0.65s ease-out;
+}
+
+/* Revelação dinâmica ao deslizar a página */
+[data-reveal] {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1), transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-reveal].is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Cartões de curso com imagem interactiva */
+.site-course-card {
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.site-course-card:hover {
+    transform: translateY(-5px);
+}
+
+.site-course-card .site-course-img {
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.site-course-card:hover .site-course-img {
+    transform: scale(1.06);
+}
+
+/* Modal nativo animado */
+dialog.site-modal[open] {
+    animation: site-modal-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+dialog.site-modal::backdrop {
+    background-color: rgba(15, 23, 42, 0.68);
+    backdrop-filter: blur(5px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-reveal] {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+
+    .site-float-slow,
+    .site-highlight-pulse,
+    dialog.site-modal[open] {
+        animation: none;
+    }
+}
+
+@media print {
+    .site-no-print {
+        display: none !important;
+    }
+}

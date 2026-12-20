@@ -1,122 +1,111 @@
-{{-- Catálogo de Cursos do Site (site/course/list/index.blade.php) --}}
+{{-- Catálogo Completo de Cursos (site/course/list/index.blade.php) --}}
 @extends('site.layout.main')
 
 @section('title', 'Cursos Disponíveis | Centro de Formação')
 
 @section('content')
-    <div class="page-title-wrapp">
-        <div class="container">
-            <div class="row">
-                <div class="col-lg-12">
-                    <h1 class="page-title-01">Cursos</h1>
+    <section class="border-b border-slate-200/80 bg-slate-50/70 py-10 sm:py-12">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <nav class="text-xs font-medium text-slate-500" aria-label="Breadcrumb">
+                <a href="{{ route('site.home') }}" class="hover:text-brand-600">Início</a>
+                <span class="mx-2">/</span>
+                <span class="text-slate-900">Cursos</span>
+            </nav>
+            <div class="mt-3 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Catálogo de Cursos</h1>
+                    <p class="mt-2 text-sm text-slate-600">Explore os cursos activos e faça a sua inscrição online.</p>
                 </div>
-            </div>
-            <div class="row">
-                <div class="col-lg-12">
-                    <ul class="breadcrumbs">
-                        <li class="active">
-                            <a href="{{ route('site.home') }}">Início</a>
-                        </li>
-                        <li>Cursos</li>
-                    </ul>
-                </div>
+
+                <form action="{{ route('site.courses.index') }}" method="GET" class="flex w-full gap-2 md:max-w-md">
+                    <input
+                        type="search"
+                        name="q"
+                        value="{{ $search }}"
+                        placeholder="Pesquisar curso por nome ou descrição..."
+                        class="h-11 flex-1 rounded-xl border border-slate-300 bg-white px-4 text-sm text-slate-900 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/15 focus:outline-none"
+                    >
+                    <button type="submit" class="rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white transition hover:bg-brand-700">
+                        Pesquisar
+                    </button>
+                </form>
             </div>
         </div>
-    </div>
+    </section>
 
-    <div class="content-box padding-top-20 padding-bottom-63">
-        <div class="container">
-            {{-- Barra de Pesquisa de Cursos --}}
-            <div class="row" style="margin-bottom: 30px;">
-                <div class="col-md-8 col-md-offset-2">
-                    <form action="{{ route('site.courses.index') }}" method="GET" class="row">
-                        <div class="col-sm-9" style="margin-bottom: 10px;">
-                            <input
-                                type="text"
-                                name="q"
-                                class="site-form-control"
-                                value="{{ $search }}"
-                                placeholder="Pesquisar curso por nome ou descrição..."
-                            >
-                        </div>
-                        <div class="col-sm-3">
-                            <button type="submit" class="btn-01" style="width: 100%; height: 46px; padding: 0 18px;">
-                                Pesquisar
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-
+    <section class="py-12 sm:py-16">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             @if ($courses->isNotEmpty())
-                <div class="row">
-                    @foreach ($courses as $index => $course)
-                        @php
-                            $imageNumber = str_pad((string) (($index % 8) + 1), 2, '0', STR_PAD_LEFT);
-                            $openRoomsCount = (int) ($course->open_rooms_count ?? 0);
-                        @endphp
-                        <div class="col-xs-12 col-sm-6 col-md-3 col-lg-3" style="margin-bottom: 30px;">
-                            <div class="product-list__item" style="width: 100%; float: none; margin: 0;">
-                                <figure class="product-list__img">
-                                    <a href="{{ route('site.courses.show', $course) }}">
-                                        <img src="{{ asset("site/img/product_list/product_img-{$imageNumber}.jpg") }}" alt="{{ $course->name }}">
-                                    </a>
-                                </figure>
-                                <div class="product-list__content">
-                                    <a class="product-list__category" href="{{ route('site.courses.show', $course) }}">
-                                        Curso Activo
-                                    </a>
-                                    <h3 class="product-list__title">
-                                        <a href="{{ route('site.courses.show', $course) }}">{{ $course->name }}</a>
-                                    </h3>
-                                    <ul class="product-list__star-list">
-                                        @for ($star = 0; $star < 5; $star++)
-                                            <li>
-                                                <a href="{{ route('site.courses.show', $course) }}">
-                                                    <i class="fa fa-star" aria-hidden="true"></i>
-                                                </a>
-                                            </li>
-                                        @endfor
-                                    </ul>
-                                    <p class="product-list__price">
-                                        {{ number_format((float) $course->value, 0, ',', '.') }} Kz
+                <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                    @foreach ($courses as $course)
+                        <article class="site-course-card group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs hover:border-brand-300 hover:shadow-xl hover:shadow-slate-900/10">
+                            <div class="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
+                                <img
+                                    src="{{ $course->coverImageUrl() }}"
+                                    alt="{{ $course->name }}"
+                                    loading="lazy"
+                                    class="site-course-img size-full object-cover"
+                                >
+                                <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent"></div>
+                                <span class="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-lg bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-900">
+                                    {{ $course->duration }} Horas
+                                </span>
+                            </div>
+
+                            <div class="flex flex-1 flex-col justify-between p-5">
+                                <div>
+                                    <h2 class="text-base font-bold text-slate-950 transition group-hover:text-brand-600">
+                                        {{ $course->name }}
+                                    </h2>
+                                    <p class="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600">
+                                        {{ $course->description ?: 'Curso de formação profissional com foco prático.' }}
                                     </p>
                                 </div>
-                                <div class="product-list__item-info">
-                                    <p class="item-info__text-01">{{ $course->duration }} Horas</p>
-                                    <p class="item-info__text-02">
-                                        {{ $openRoomsCount }} {{ $openRoomsCount === 1 ? 'Turma' : 'Turmas' }}
-                                    </p>
+
+                                <div class="mt-5 border-t border-slate-100 pt-4">
+                                    <a href="{{ route('site.home', ['course_id' => $course->id]) }}#inscricao" class="inline-flex w-full items-center justify-center rounded-xl bg-brand-600 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-brand-700">
+                                        Inscrever-me
+                                    </a>
                                 </div>
                             </div>
-                        </div>
+                        </article>
                     @endforeach
                 </div>
 
                 @if ($courses->hasPages())
-                    <div class="row">
-                        <div class="col-lg-12 text-center" style="margin-top: 20px;">
-                            {{ $courses->links() }}
-                        </div>
+                    <div class="mt-10 flex items-center justify-center gap-2">
+                        @if ($courses->onFirstPage())
+                            <span class="rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-400">Anterior</span>
+                        @else
+                            <a href="{{ $courses->previousPageUrl() }}" class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Anterior</a>
+                        @endif
+
+                        <span class="px-3 text-sm font-medium text-slate-600">
+                            Página {{ $courses->currentPage() }} de {{ $courses->lastPage() }}
+                        </span>
+
+                        @if ($courses->hasMorePages())
+                            <a href="{{ $courses->nextPageUrl() }}" class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Seguinte</a>
+                        @else
+                            <span class="rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-400">Seguinte</span>
+                        @endif
                     </div>
                 @endif
             @else
-                <div class="row">
-                    <div class="col-lg-12">
-                        <div class="site-empty-state">
-                            <h4>Nenhum curso encontrado</h4>
-                            <p>
-                                @if ($search !== '')
-                                    Não foram encontrados cursos activos correspondentes a "{{ $search }}".
-                                @else
-                                    De momento não existem cursos activos publicados.
-                                @endif
-                            </p>
-                            <a href="{{ route('site.courses.index') }}" class="btn-01">Ver Todos os Cursos</a>
-                        </div>
-                    </div>
+                <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center">
+                    <h2 class="text-lg font-semibold text-slate-950">Nenhum curso encontrado</h2>
+                    <p class="mt-2 text-sm text-slate-600">
+                        @if ($search !== '')
+                            Não foram encontrados cursos correspondentes a "{{ $search }}".
+                        @else
+                            De momento não existem cursos publicados.
+                        @endif
+                    </p>
+                    <a href="{{ route('site.courses.index') }}" class="mt-5 inline-flex items-center rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+                        Ver Todos os Cursos
+                    </a>
                 </div>
             @endif
         </div>
-    </div>
+    </section>
 @endsection

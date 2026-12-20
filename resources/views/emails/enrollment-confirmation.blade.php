@@ -1,14 +1,14 @@
-{{-- Template de Email: Confirmação de Pré-Inscrição (emails/enrollment-confirmation.blade.php) --}}
+{{-- Template de Email: Confirmação de Inscrição (emails/enrollment-confirmation.blade.php) --}}
 @extends('emails.layout')
 
-@section('title', 'Confirmação de Pré-Inscrição')
-@section('header_subtitle', 'Comprovativo de Pré-Inscrição Online')
+@section('title', 'Confirmação de Inscrição')
+@section('header_subtitle', 'Comprovativo de Inscrição Online')
 
 @section('content')
     <p style="margin-top:0;">Olá, <strong>{{ $enrollment->name }}</strong>,</p>
 
     <p>
-        Recebemos a sua pré-inscrição no <strong>Centro de Formação</strong>. Guarde o código abaixo para
+        Recebemos a sua Inscrição no <strong>Centro de Formação</strong>. Guarde o código abaixo para
         apresentar na secretaria aquando da confirmação do pagamento e activação da matrícula:
     </p>
 

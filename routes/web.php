@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Route;
 |
 | Controlo de acesso por níveis:
 | - Site Público (`/`): acessível a todos os visitantes para consulta de cursos,
-|   contactos e pré-inscrição online.
+|   contactos e Inscrição online.
 | - `admin`  (Administrador): acesso total + gestão de utilizadores.
 | - `editor` (Editor): visualização + criação, edição, confirmação e eliminação operacional.
 | - `viewer` (Visualizador): apenas leitura, relatórios, impressão A4 e exportação CSV.
@@ -37,17 +37,17 @@ Route::name('site.')->group(function (): void {
     Route::get('/', [SiteController::class, 'home'])->name('home');
     Route::get('/sobre', [SiteController::class, 'about'])->name('about');
     Route::get('/cursos', [SiteController::class, 'courses'])->name('courses.index');
-    Route::get('/cursos/{course}', [SiteController::class, 'courseShow'])
-        ->whereNumber('course')
-        ->name('courses.show');
     Route::get('/formadores', [SiteController::class, 'teachers'])->name('teachers.index');
 
-    // Pré-Inscrição Online (redução de filas presenciais)
+    // Inscrição Online (redução de filas presenciais)
     Route::get('/pre-inscricao', [SiteEnrollmentController::class, 'create'])->name('enrollment.create');
     Route::post('/pre-inscricao', [SiteEnrollmentController::class, 'store'])
         ->middleware('throttle:site-forms')
         ->name('enrollment.store');
     Route::get('/pre-inscricao/confirmacao', [SiteEnrollmentController::class, 'confirmation'])->name('enrollment.confirmation');
+    Route::post('/consultar-inscricao', [SiteEnrollmentController::class, 'lookup'])
+        ->middleware('throttle:site-forms')
+        ->name('enrollment.lookup');
 
     // Contactos e envio de mensagens por email para a secretaria
     Route::get('/contactos', [SiteController::class, 'contact'])->name('contact.index');

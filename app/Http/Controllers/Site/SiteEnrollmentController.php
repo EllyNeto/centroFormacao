@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Site\LookupPublicEnrollmentRequest;
 use App\Http\Requests\Site\StorePublicEnrollmentRequest;
 use App\Models\ActivityLog;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Services\ActivityLogger;
 use App\Services\EmailNotificationService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -16,9 +18,8 @@ use Illuminate\View\View;
 /**
  * Controlador de Pré-Inscrição Pública Online (`SiteEnrollmentController`).
  *
- * Permite aos candidatos registarem a sua pré-inscrição directamente a partir do site,
- * reduzindo as filas presenciais na secretaria, e dispara automaticamente o email
- * de confirmação com o código da inscrição.
+ * Permite aos candidatos registarem a sua inscrição directamente a partir do site,
+ * consultarem o estado da candidatura e receberem automaticamente o email de confirmação.
  */
 class SiteEnrollmentController extends Controller
 {
@@ -34,14 +35,14 @@ class SiteEnrollmentController extends Controller
     ) {}
 
     /**
-     * Exibe o formulário público de pré-inscrição online.
+     * Exibe o formulário público de inscrição online.
      */
     public function create(Request $request): View
     {
         $courses = Course::query()
             ->where('status', true)
             ->orderBy('name')
-            ->get();
+            ->get(['id', 'name', 'description', 'duration', 'status']);
 
         $genders = Enrollment::GENDERS;
         $shifts = Enrollment::SHIFTS;
@@ -59,7 +60,7 @@ class SiteEnrollmentController extends Controller
     }
 
     /**
-     * Regista a pré-inscrição online, grava auditoria e dispara o email de confirmação ao candidato.
+     * Regista a inscrição online, grava auditoria e dispara o email de confirmação ao candidato.
      */
     public function store(StorePublicEnrollmentRequest $request): RedirectResponse
     {
@@ -82,7 +83,7 @@ class SiteEnrollmentController extends Controller
 
         $enrollment->setRelation('course', $course);
 
-        // Regista a pré-inscrição online no log de auditoria do sistema
+        // Regista a inscrição online no log de auditoria do sistema
         $this->activityLogger->log(
             action: 'enrollment.public_created',
             module: ActivityLog::MODULE_ENROLLMENTS,
@@ -102,7 +103,7 @@ class SiteEnrollmentController extends Controller
     }
 
     /**
-     * Exibe o comprovativo da pré-inscrição recém-submetida na sessão actual.
+     * Exibe o comprovativo da inscrição recém-submetida na sessão actual.
      */
     public function confirmation(Request $request): View|RedirectResponse
     {
@@ -111,11 +112,64 @@ class SiteEnrollmentController extends Controller
             return redirect()->route('site.enrollment.create');
         }
 
-        $enrollment = Enrollment::with('course')->find((int) $enrollmentId);
+        $enrollment = Enrollment::with('course:id,name,duration')->find((int) $enrollmentId);
         if (! $enrollment) {
             return redirect()->route('site.enrollment.create');
         }
 
         return view('site.enrollment.details.index', compact('enrollment'));
+    }
+
+    /**
+     * Consulta o estado actual de uma ou mais inscrições mediante código oficial ou número do BI.
+     */
+    public function lookup(LookupPublicEnrollmentRequest $request): JsonResponse
+    {
+        $query = Enrollment::query()->with(['course:id,name,duration']);
+
+        if ($request->isCodeLookup()) {
+            $enrollmentId = $request->enrollmentId();
+            $enrollments = $enrollmentId !== null
+                ? $query->whereKey($enrollmentId)->get()
+                : collect();
+        } else {
+            $enrollments = $query
+                ->where('number_of_identify', (string) $request->identityNumber())
+                ->latest('id')
+                ->limit(5)
+                ->get();
+        }
+
+        if ($enrollments->isEmpty()) {
+            return response()->json([
+                'message' => 'Não encontrámos nenhuma inscrição com o código ou número de BI indicado.',
+            ], 404);
+        }
+
+        $items = $enrollments->map(function (Enrollment $enrollment): array {
+            $nextStep = match ($enrollment->status) {
+                'Matriculado' => 'A sua matrícula está confirmada. Consulte o seu email para as informações de início das aulas.',
+                'Pago' => 'A sua inscrição foi validada pela secretaria. Em breve receberá a confirmação final por email.',
+                'Lista de Espera' => 'A sua candidatura encontra-se em lista de espera prioritária. Entraremos em contacto brevemente.',
+                'Cancelado' => 'Esta inscrição foi cancelada. Caso deseje retomar, submeta uma nova inscrição ou contacte a secretaria.',
+                default => 'Apresente o código '.$enrollment->formattedCode().' na secretaria para concluir o processo de matrícula.',
+            };
+
+            return [
+                'code' => $enrollment->formattedCode(),
+                'name' => $enrollment->name,
+                'course_name' => $enrollment->course?->name ?? 'Curso não disponível',
+                'course_duration' => (int) ($enrollment->course?->duration ?? 0),
+                'shift' => $enrollment->shift,
+                'status' => $enrollment->status,
+                'submitted_at' => ($enrollment->date ?? $enrollment->created_at)?->format('d/m/Y') ?? '—',
+                'next_step' => $nextStep,
+            ];
+        })->values()->all();
+
+        return response()->json([
+            'enrollment' => $items[0],
+            'enrollments' => $items,
+        ]);
     }
 }

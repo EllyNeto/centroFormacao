@@ -29,6 +29,10 @@ class StorePublicEnrollmentRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        if ($this->input('source') === 'home') {
+            $this->redirect = route('site.home').'#inscricao';
+        }
+
         $this->merge([
             'name' => trim((string) $this->input('name')),
             'email' => mb_strtolower(trim((string) $this->input('email'))),

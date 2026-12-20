@@ -22,6 +22,11 @@ class SendContactMessageRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        if ($this->input('source') === 'home') {
+            $this->errorBag = 'contact';
+            $this->redirect = route('site.home').'#contactos';
+        }
+
         $phone = trim((string) $this->input('phone', ''));
 
         $this->merge([

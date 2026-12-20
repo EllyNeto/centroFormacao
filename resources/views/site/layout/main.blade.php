@@ -1,66 +1,33 @@
-{{-- Layout Principal do Site Institucional do Centro de Formação (site/layout/main.blade.php) --}}
-@php
-    $siteAsset = static function (string $relativePath): string {
-        $fullPath = public_path('site/'.$relativePath);
-        $version = file_exists($fullPath) ? (string) filemtime($fullPath) : '1';
-
-        return asset('site/'.$relativePath).'?v='.$version;
-    };
-@endphp
+{{-- Layout Principal do Site Público do Centro de Formação (site/layout/main.blade.php) --}}
 <!DOCTYPE html>
-<html lang="pt-AO">
+<html lang="pt-AO" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
-    <meta name="description" content="@yield('meta_description', 'Centro de Formação Profissional — Cursos presenciais e pré-inscrição online.')">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="@yield('meta_description', 'Centro de Formação Profissional — Consulte cursos activos, turmas abertas e faça a sua inscrição online em minutos.')">
     <meta name="theme-color" content="#1D4ED8">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>@yield('title', 'Centro de Formação | Início')</title>
+    <title>@yield('title', 'Centro de Formação | Formação Profissional & Inscrição Online')</title>
 
-    {{-- Favicon --}}
-    <link rel="shortcut icon" href="{{ asset('site/favicon.ico') }}" type="image/x-icon">
-    <link rel="apple-touch-icon" href="{{ asset('site/favicon.ico') }}">
+    <link rel="icon" href="{{ asset('favicon.svg') }}?v=2" type="image/svg+xml">
+    <link rel="icon" href="{{ asset('images/favicon.png') }}?v=2" type="image/png">
+    <link rel="apple-touch-icon" href="{{ asset('images/favicon.png') }}?v=2">
 
-    {{-- Bootstrap v3.3.7 --}}
-    <link rel="stylesheet" href="{{ $siteAsset('css/bootstrap.min.css') }}">
-
-    {{-- Font Awesome 4.7.0 --}}
-    <link rel="stylesheet" href="{{ $siteAsset('css/font-awesome.min.css') }}">
-
-    {{-- Owl Carousel --}}
-    <link rel="stylesheet" href="{{ $siteAsset('css/owl.carousel.min.css') }}">
-
-    {{-- Folha de estilo principal do tema SmartEdu --}}
-    <link rel="stylesheet" href="{{ $siteAsset('css/style.css') }}">
-
-    {{-- Ajustes complementares do site do Centro de Formação --}}
-    <link rel="stylesheet" href="{{ $siteAsset('css/site-custom.css') }}">
+    {{ \Illuminate\Support\Facades\Vite::fonts() }}
+    @vite(['resources/css/site.css', 'resources/js/site.js'])
 
     @stack('styles')
 </head>
-<body class="@yield('body_class')">
-    <div class="wrapp-content">
-        {{-- Cabeçalho e Navegação Principal --}}
-        @include('site.layout.header')
+<body class="min-h-screen flex flex-col bg-white text-slate-900 antialiased selection:bg-brand-600 selection:text-white @yield('body_class')">
+    @include('site.layout.header')
 
-        {{-- Conteúdo Principal da Página --}}
-        <main class="content-row @yield('main_class')">
-            @yield('content')
-        </main>
+    <main class="flex-1 @yield('main_class')">
+        @yield('content')
+    </main>
 
-        {{-- Rodapé Institucional --}}
-        @include('site.layout.footer')
-    </div>
-
-    {{-- Scripts Base do Template --}}
-    <script src="{{ $siteAsset('js/jquery/jquery-2.2.4.min.js') }}"></script>
-    <script src="{{ $siteAsset('js/plugins/jquery.superfish.min.js') }}"></script>
-    <script src="{{ $siteAsset('js/plugins/jquery.owl.carousel.min.js') }}"></script>
+    @include('site.layout.footer')
 
     @stack('scripts')
-
-    <script src="{{ $siteAsset('js/main.js') }}"></script>
 </body>
 </html>
