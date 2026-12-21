@@ -69,7 +69,7 @@
                                 {{-- Valor base da propina em Kwanzas --}}
                                 <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
                                     <label for="value" class="form-label text-primary fw-semibold">
-                                        Preço do Curs
+                                        Preço do Curso
                                     </label>
                                     <div class="input-group">
                                         <input type="number" name="value" id="value" 

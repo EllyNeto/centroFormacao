@@ -30,9 +30,11 @@ final class ImageUploadService
      */
     public function handleImageUpload(Request $request, array $validated, ?string $currentImage = null, string $directory = 'uploads'): array
     {
+        // Se nenhum ficheiro válido foi enviado no formulário, não substitui a fotografia existente.
         if (! $request->hasFile('image') || ! $request->file('image')->isValid()) {
             unset($validated['image']);
 
+            // Em acções de edição, preserva o caminho da imagem actualmente guardada na base de dados.
             if ($currentImage !== null) {
                 $validated['image'] = $currentImage;
             }
@@ -40,10 +42,13 @@ final class ImageUploadService
             return $validated;
         }
 
+        // Em substituição de fotografia, remove o ficheiro antigo do disco `public` (`storage/app/public/`).
         if ($currentImage !== null && Storage::disk('public')->exists($currentImage)) {
             Storage::disk('public')->delete($currentImage);
         }
 
+        // Grava o novo ficheiro em `storage/app/public/{directory}/` com nome único gerado pelo Laravel
+        // e guarda apenas o caminho relativo (ex.: `teachers/abc123.jpg`) para ser servido via `asset('storage/...')`.
         $validated['image'] = $request->file('image')->store($directory, 'public');
 
         return $validated;

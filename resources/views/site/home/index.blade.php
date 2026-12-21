@@ -37,7 +37,7 @@
                         Formação prática certificada para impulsionar a sua carreira. Pesquise o curso ideal, registe a sua candidatura sem filas e receba o código de confirmação directamente no seu email.
                     </p>
 
-                    {{-- Pesquisa Instantânea --}}
+                    {{-- Pesquisa Instantânea 
                     <form data-hero-search-form class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                         <div class="relative flex-1">
                             <svg class="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -57,9 +57,9 @@
                         >
                             <span>Procurar</span>
                         </button>
-                    </form>
+                    </form>--}}
 
-                    {{-- Acções Directas --}}
+                    {{-- Acções Directas 
                     <div class="mt-6 flex flex-wrap items-center gap-3">
                         <a
                             href="#inscricao"
@@ -77,29 +77,31 @@
                         >
                             <span>Consultar Inscrição</span>
                         </a>
-                    </div>
+                    </div>--}}
 
                     {{-- Indicadores Compactos Animados --}}
                     <dl class="mt-10 grid max-w-md grid-cols-3 gap-6 border-t border-white/10 pt-7">
                         <div>
-                            <dt class="text-xs font-medium text-slate-400">Cursos Activos</dt>
+                            <dt class="text-xs font-medium text-slate-400">Cursos </dt>
                             <dd class="mt-1 text-2xl font-bold text-white" data-count-up="{{ $stats['courses'] }}">{{ $stats['courses'] }}</dd>
                         </div>
                         <div>
                             <dt class="text-xs font-medium text-slate-400">Candidaturas</dt>
                             <dd class="mt-1 text-2xl font-bold text-brand-400" data-count-up="{{ max($stats['enrollments'], 1) }}" data-count-suffix="+">{{ number_format(max($stats['enrollments'], 1), 0, ',', '.') }}+</dd>
                         </div>
+                         {{-- Indicadores Compactos Animados 
                         <div>
                             <dt class="text-xs font-medium text-slate-400">Turnos</dt>
                             <dd class="mt-1 text-2xl font-bold text-white">3</dd>
                         </div>
-                    </dl>
+                    </dl>--}}
                 </div>
 
                 {{-- Carrossel Interactivo de Cursos em Destaque --}}
                 <div class="lg:col-span-5" data-reveal data-reveal-delay="120">
                     @if ($firstCourse)
                         <div data-hero-carousel class="overflow-hidden rounded-3xl border border-white/15 bg-white/10 shadow-2xl backdrop-blur-md">
+                            {{-- Imagem do slide actual do carrossel: inicia com a capa do primeiro curso e é trocada dinamicamente por `resources/js/site.js` via `data-carousel-image` --}}
                             <div class="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
                                 <img
                                     data-carousel-image
@@ -131,7 +133,7 @@
                                 </p>
 
                                 <div class="mt-5 flex items-center justify-between gap-3">
-                                    <button
+                                      {{--<button
                                         type="button"
                                         data-carousel-enroll
                                         class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-brand-500"
@@ -141,7 +143,7 @@
                                             <path d="M5 12h14"></path>
                                             <path d="m12 5 7 7-7 7"></path>
                                         </svg>
-                                    </button>
+                                    </button>--}}
 
                                     <div class="flex items-center gap-2">
                                         <button
@@ -273,7 +275,7 @@
                             data-reveal-delay="{{ ($index % 4) * 60 }}"
                             class="site-course-card group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs hover:border-brand-300 hover:shadow-xl hover:shadow-slate-900/10"
                         >
-                            {{-- Imagem do Curso Associada ao Nome --}}
+                            {{-- Imagem de capa do curso resolvida automaticamente por `Course::coverImageUrl()` a partir de `public/site/img/courses/` --}}
                             <div class="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
                                 <img
                                     src="{{ $course->coverImageUrl() }}"
@@ -347,7 +349,7 @@
         </div>
     </section>
 
-    {{-- 3. COMO FUNCIONA (4 PASSOS OBJECTIVOS) --}}
+    {{-- 3. COMO FUNCIONA (4 PASSOS OBJECTIVOS) 
     <section id="como-funciona" class="border-y border-slate-200/80 bg-slate-50/70 py-16 sm:py-20">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="max-w-2xl" data-reveal>
@@ -446,7 +448,6 @@
                                         required
                                         class="mt-1.5 h-11.5 w-full rounded-xl border {{ $errors->has('number_of_identify') ? 'border-red-400 focus:border-red-500 focus:ring-red-500/15' : 'border-slate-300 focus:border-brand-600 focus:ring-brand-600/15' }} bg-white px-4 text-sm text-slate-900 uppercase placeholder:normal-case placeholder:text-slate-400 focus:ring-4 focus:outline-none"
                                     >
-                                    <p class="mt-1 text-xs text-slate-500">9 dígitos + 2 letras + 3 dígitos.</p>
                                     @error('number_of_identify')
                                         <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
                                     @enderror
@@ -494,7 +495,7 @@
 
                                 <div>
                                     <label for="enroll_phone" class="block text-sm font-semibold text-slate-900">
-                                        Telefone / WhatsApp <span class="text-red-600">*</span>
+                                       Contacto<span class="text-red-600">*</span>
                                     </label>
                                     <input
                                         type="tel"
@@ -528,7 +529,7 @@
                                             value="{{ $course->id }}"
                                             @selected($activeCourseId === (string) $course->id)
                                         >
-                                            {{ $course->name }} ({{ $course->duration }} Horas)
+                                            {{ $course->name }} 
                                         </option>
                                     @endforeach
                                 </select>
@@ -584,6 +585,7 @@
                 {{-- Painel Visual Dinâmico da Candidatura --}}
                 <div class="space-y-6 lg:col-span-5" data-reveal data-reveal-delay="100">
                     <div data-enrollment-summary class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition">
+                        {{-- Começa oculto (`hidden`) e sem `src`; quando o utilizador selecciona um curso, `site.js` preenche `data-summary-image` com a capa do curso e remove `hidden` --}}
                         <div data-summary-image-wrap class="hidden aspect-[16/9] w-full overflow-hidden bg-slate-100">
                             <img data-summary-image src="" alt="" class="size-full object-cover">
                         </div>
@@ -836,6 +838,7 @@
 
     {{-- MODAL DINÂMICO DE DETALHES DO CURSO (APENAS IMAGEM, NOME, DESCRIÇÃO E CARGA HORÁRIA) --}}
     <dialog id="course-detail-modal" data-course-modal class="site-modal m-auto w-[min(92vw,38rem)] overflow-hidden rounded-3xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl">
+        {{-- O atributo `src` da imagem (`data-modal-image`) é preenchido via JavaScript ao abrir o modal com o URL `course.image` vindo de `#site-courses-data` --}}
         <div class="relative aspect-[16/9] w-full overflow-hidden bg-slate-100">
             <img data-modal-image src="" alt="" class="size-full object-cover">
             <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent"></div>
@@ -876,6 +879,7 @@
             >
                 Fechar
             </button>
+              
             <button
                 type="button"
                 data-modal-enroll-btn
@@ -886,5 +890,6 @@
         </div>
     </dialog>
 
+    {{-- Dados dos cursos em JSON (incluindo o URL da capa em `image`) lidos por `resources/js/site.js` para alimentar o carrossel, o resumo da inscrição e o modal --}}
     <script id="site-courses-data" type="application/json">@json($coursesPayload)</script>
 @endsection

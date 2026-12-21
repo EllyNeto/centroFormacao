@@ -60,7 +60,7 @@
                                             <option value="">Seleccione o Formador...</option>
                                             @foreach($teachers as $teacher)
                                                 <option value="{{ $teacher->id }}" {{ old('teacher_id') == $teacher->id ? 'selected' : '' }}>
-                                                    {{ $teacher->name }} — {{ $teacher->specialization }}
+                                                    {{ $teacher->name }} — {{ implode(', ', $teacher->specializations()) }}
                                                 </option>
                                             @endforeach
                                         </select>

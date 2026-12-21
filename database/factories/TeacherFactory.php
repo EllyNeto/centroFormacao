@@ -37,6 +37,8 @@ class TeacherFactory extends Factory
                 'Cibersegurança e Administração Linux',
                 'Produtividade e Sistemas de Escritório',
             ]),
+            'specialization_2' => null,
+            'specialization_3' => null,
             'phone' => '9'.fake()->numerify('########'),
             'image' => null,
         ];

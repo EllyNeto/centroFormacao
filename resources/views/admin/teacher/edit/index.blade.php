@@ -69,7 +69,16 @@
 											@enderror
 										</div>
 
-										{{-- Especialização --}}
+										{{-- Número de Telefone --}}
+										<div class="col-md-6 mb-4">
+											<label for="phone" class="field-label">Número de Telefone <span class="text-danger">*</span></label>
+											<input type="text" name="phone" id="phone" class="form-control form-control-akademi @error('phone') is-invalid @enderror" placeholder="Ex: 923000000" value="{{ old('phone', $teacher->phone) }}" required>
+											@error('phone')
+												<div class="invalid-feedback">{{ $message }}</div>
+											@enderror
+										</div>
+
+										{{-- Especialização Principal --}}
 										<div class="col-md-6 mb-4">
 											<label for="specialization" class="field-label">Especialização <span class="text-danger">*</span></label>
 											<input type="text" name="specialization" id="specialization" class="form-control form-control-akademi @error('specialization') is-invalid @enderror" placeholder="Ex: Engenharia de Software, Contabilidade" value="{{ old('specialization', $teacher->specialization) }}" required>
@@ -78,11 +87,20 @@
 											@enderror
 										</div>
 
-										{{-- Número de Telefone --}}
+										{{-- 2.ª Especialização (Opcional) --}}
 										<div class="col-md-6 mb-4">
-											<label for="phone" class="field-label">Número de Telefone <span class="text-danger">*</span></label>
-											<input type="text" name="phone" id="phone" class="form-control form-control-akademi @error('phone') is-invalid @enderror" placeholder="Ex: 923000000" value="{{ old('phone', $teacher->phone) }}" required>
-											@error('phone')
+											<label for="specialization_2" class="field-label">2.ª Especialização <span class="text-muted fw-normal">(Opcional)</span></label>
+											<input type="text" name="specialization_2" id="specialization_2" class="form-control form-control-akademi @error('specialization_2') is-invalid @enderror" placeholder="Ex: Redes de Computadores, Gestão de Projectos" value="{{ old('specialization_2', $teacher->specialization_2) }}">
+											@error('specialization_2')
+												<div class="invalid-feedback">{{ $message }}</div>
+											@enderror
+										</div>
+
+										{{-- 3.ª Especialização (Opcional) --}}
+										<div class="col-md-6 mb-4">
+											<label for="specialization_3" class="field-label">3.ª Especialização <span class="text-muted fw-normal">(Opcional)</span></label>
+											<input type="text" name="specialization_3" id="specialization_3" class="form-control form-control-akademi @error('specialization_3') is-invalid @enderror" placeholder="Ex: Cibersegurança, Análise de Dados" value="{{ old('specialization_3', $teacher->specialization_3) }}">
+											@error('specialization_3')
 												<div class="invalid-feedback">{{ $message }}</div>
 											@enderror
 										</div>

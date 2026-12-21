@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\RegistrationConfirmedMail;
 use App\Models\Classroom;
 use App\Models\Course;
 use App\Models\Enrollment;
@@ -11,6 +12,7 @@ use App\Models\Room;
 use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class RegistrationFeatureTest extends TestCase
@@ -264,5 +266,24 @@ class RegistrationFeatureTest extends TestCase
         $this->assertSoftDeleted('registrations', [
             'id' => $registration->id,
         ]);
+    }
+
+    public function test_confirmed_registration_store_sends_confirmation_email(): void
+    {
+        Mail::fake();
+        [, $room, $enrollment] = $this->createDependencies();
+        $this->createConfirmedPayment($enrollment);
+
+        $this->post(route('registration.store'), [
+            'enrollment_id' => $enrollment->id,
+            'room_id' => $room->id,
+            'academic_year' => '2026',
+            'registration_date' => '2026-11-22',
+            'status' => Registration::STATUS_ACTIVE,
+        ])->assertRedirect(route('registration.index'));
+
+        Mail::assertSent(RegistrationConfirmedMail::class, function (RegistrationConfirmedMail $mail) use ($enrollment): bool {
+            return $mail->hasTo($enrollment->email);
+        });
     }
 }

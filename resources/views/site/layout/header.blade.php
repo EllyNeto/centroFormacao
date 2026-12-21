@@ -23,24 +23,16 @@
 
             {{-- Navegação Principal (Desktop) --}}
             <nav class="hidden items-center gap-1 lg:flex" aria-label="Navegação principal">
-                <a href="{{ route('site.home') }}" @if ($isHome) data-nav-section="inicio" @endif class="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-950">
-                    Início
-                </a>
-                <a href="{{ $sectionHref('cursos') }}" @if ($isHome) data-nav-section="cursos" @endif class="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-950">
-                    Cursos
-                </a>
-                <a href="{{ $sectionHref('como-funciona') }}" @if ($isHome) data-nav-section="como-funciona" @endif class="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-950">
-                    Como Funciona
+              
+                <a href="{{ $sectionHref('inscricao') }}" @if ($isHome) data-nav-section="como-funciona" @endif class="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-950">
+                    Inscreva-se
                 </a>
                 <a href="{{ $sectionHref('consultar-inscricao') }}" @if ($isHome) data-nav-section="consultar-inscricao" @endif class="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-950">
                     Consultar Inscrição
                 </a>
-                <a href="{{ $sectionHref('contactos') }}" @if ($isHome) data-nav-section="contactos" @endif class="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-950">
-                    Contactos
-                </a>
             </nav>
 
-            {{-- Acções Rápidas --}}
+            {{-- Acções Rápidas
             <div class="flex items-center gap-2.5">
                 <a
                     href="{{ $sectionHref('inscricao') }}"
@@ -70,7 +62,7 @@
                         <path d="M18 6 6 18"></path>
                         <path d="m6 6 12 12"></path>
                     </svg>
-                </button>
+                </button>--}}
             </div>
         </div>
     </div>
@@ -78,26 +70,13 @@
     {{-- Menu Mobile --}}
     <div id="site-mobile-menu" data-mobile-menu class="hidden border-t border-slate-200 bg-white lg:hidden">
         <div class="mx-auto max-w-7xl space-y-1 px-4 py-4 sm:px-6">
-            <a href="{{ route('site.home') }}" data-mobile-link class="block rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-950">
-                Início
-            </a>
-            <a href="{{ $sectionHref('cursos') }}" data-mobile-link class="block rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-950">
-                Cursos
-            </a>
-            <a href="{{ $sectionHref('como-funciona') }}" data-mobile-link class="block rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-950">
-                Como Funciona
+       
+            <a href="{{ $sectionHref('inscricao') }}" data-mobile-link class="block rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-950">
+                Inscreva-se
             </a>
             <a href="{{ $sectionHref('consultar-inscricao') }}" data-mobile-link class="block rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-950">
                 Consultar Inscrição
             </a>
-            <a href="{{ $sectionHref('contactos') }}" data-mobile-link class="block rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-950">
-                Contactos
-            </a>
-            <div class="pt-2">
-                <a href="{{ $sectionHref('inscricao') }}" data-mobile-link class="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-brand-700">
-                    Fazer Inscrição Online
-                </a>
-            </div>
         </div>
     </div>
 </header>

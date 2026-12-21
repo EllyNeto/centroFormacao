@@ -69,6 +69,8 @@ class UpdateTeacherRequest extends FormRequest
             ],
             'gender' => ['required', Rule::in(['Masculino', 'Feminino'])],
             'specialization' => ['required', 'string', 'min:2', 'max:255'],
+            'specialization_2' => ['nullable', 'string', 'min:2', 'max:255'],
+            'specialization_3' => ['nullable', 'string', 'min:2', 'max:255'],
             'phone' => $phoneRules,
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ];
@@ -94,6 +96,10 @@ class UpdateTeacherRequest extends FormRequest
             'gender.in' => 'O género deve ser Masculino ou Feminino.',
             'specialization.required' => 'Informe a área de especialização do formador.',
             'specialization.min' => 'A especialização deve ter pelo menos 2 caracteres.',
+            'specialization_2.min' => 'A 2.ª especialização deve ter pelo menos 2 caracteres.',
+            'specialization_2.max' => 'A 2.ª especialização não pode ultrapassar 255 caracteres.',
+            'specialization_3.min' => 'A 3.ª especialização deve ter pelo menos 2 caracteres.',
+            'specialization_3.max' => 'A 3.ª especialização não pode ultrapassar 255 caracteres.',
             'phone.required' => 'Informe o número de telefone do formador.',
             'phone.regex' => 'O número de telefone deve ser um contacto angolano válido (ex.: 923123456 ou +244923123456).',
         ];
@@ -112,6 +118,8 @@ class UpdateTeacherRequest extends FormRequest
             'email' => 'email',
             'gender' => 'género',
             'specialization' => 'especialização',
+            'specialization_2' => '2.ª especialização',
+            'specialization_3' => '3.ª especialização',
             'phone' => 'telefone',
             'image' => 'fotografia',
         ];

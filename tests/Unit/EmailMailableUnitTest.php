@@ -6,6 +6,7 @@ use App\Mail\ContactMessageMail;
 use App\Mail\EnrollmentConfirmationMail;
 use App\Mail\PaymentConfirmedMail;
 use App\Mail\RegistrationConfirmedMail;
+use App\Mail\TeacherRegisteredMail;
 use App\Mail\TestMail;
 use App\Models\Classroom;
 use App\Models\Course;
@@ -165,5 +166,34 @@ class EmailMailableUnitTest extends TestCase
         $testMail = new TestMail('log', '16/12/2026 20:00:00');
         $testMail->assertSeeInHtml('Teste de Disparo de Emails');
         $testMail->assertSeeInHtml('log');
+    }
+
+    public function test_teacher_registered_mail_renders_expected_content_and_dispatches(): void
+    {
+        Mail::fake();
+
+        $teacher = new Teacher([
+            'name' => 'Eng. Paulo Mateus',
+            'number_of_identify' => '001234567LA045',
+            'email' => 'paulo.mateus@example.com',
+            'phone' => '923000111',
+            'specialization' => 'Engenharia de Software',
+            'specialization_2' => 'Redes de Computadores',
+            'specialization_3' => null,
+        ]);
+
+        $mailable = new TeacherRegisteredMail($teacher);
+        $mailable->assertHasSubject('Bem-vindo ao Corpo Docente — Centro de Formação');
+        $mailable->assertSeeInHtml('Eng. Paulo Mateus');
+        $mailable->assertSeeInHtml('001234567LA045');
+        $mailable->assertSeeInHtml('Engenharia de Software, Redes de Computadores');
+
+        $service = new EmailNotificationService;
+        $sent = $service->sendTeacherRegistered($teacher);
+
+        $this->assertTrue($sent);
+        Mail::assertSent(TeacherRegisteredMail::class, function (TeacherRegisteredMail $mail): bool {
+            return $mail->hasTo('paulo.mateus@example.com');
+        });
     }
 }

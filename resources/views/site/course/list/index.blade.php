@@ -39,6 +39,7 @@
                 <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
                     @foreach ($courses as $course)
                         <article class="site-course-card group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs hover:border-brand-300 hover:shadow-xl hover:shadow-slate-900/10">
+                            {{-- Capa automática do curso obtida via `Course::coverImageUrl()` em `public/site/img/courses/` --}}
                             <div class="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
                                 <img
                                     src="{{ $course->coverImageUrl() }}"

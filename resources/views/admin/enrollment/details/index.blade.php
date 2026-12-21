@@ -38,6 +38,7 @@
                         <div class="p-3 mb-4 rounded border bg-light">
                             <div class="row align-items-center">
                                 <div class="col-md-6 mb-3 mb-md-0 d-flex align-items-center">
+                                    {{-- Fotografia do candidato guardada em `storage/app/public/enrollments/` e servida via `public/storage`; sem foto, apresenta um ícone genérico --}}
                                     @if ($enrollment->image)
                                         <img src="{{ asset('storage/' . $enrollment->image) }}"
                                              class="candidate-avatar-sm me-3"

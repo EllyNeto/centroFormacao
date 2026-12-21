@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Mail\PaymentConfirmedMail;
+use App\Mail\RegistrationConfirmedMail;
 use App\Models\Classroom;
 use App\Models\Course;
 use App\Models\Enrollment;
@@ -11,6 +13,7 @@ use App\Models\Room;
 use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class PaymentFeatureTest extends TestCase
@@ -735,5 +738,28 @@ class PaymentFeatureTest extends TestCase
         $this->assertStringStartsWith("\xEF\xBB\xBF", $content);
         $this->assertStringContainsString('FT-2026-0501', $content);
         $this->assertStringNotContainsString('FT-2026-0502', $content);
+    }
+
+    public function test_confirming_payment_sends_both_payment_and_auto_confirmed_registration_emails(): void
+    {
+        Mail::fake();
+        [, , $enrollment, $registration] = $this->createAcademicFlow();
+
+        $payment = Payment::create([
+            'invoice_number' => 'FT-2026-0801',
+            'reference' => 'REC-20261124-0801',
+            'enrollment_id' => $enrollment->id,
+            'registration_id' => $registration->id,
+            'amount' => 45000.00,
+            'payment_method' => 'Multicaixa Express',
+            'payment_date' => '2026-11-24',
+            'status' => Payment::STATUS_PENDING,
+        ]);
+
+        $this->post(route('payment.confirm', $payment->id))
+            ->assertRedirect(route('payment.show', $payment->id));
+
+        Mail::assertSent(PaymentConfirmedMail::class, fn (PaymentConfirmedMail $mail): bool => $mail->hasTo($enrollment->email));
+        Mail::assertSent(RegistrationConfirmedMail::class, fn (RegistrationConfirmedMail $mail): bool => $mail->hasTo($enrollment->email));
     }
 }

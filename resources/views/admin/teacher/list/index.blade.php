@@ -58,9 +58,13 @@
 												</a>
 											</td>
 
-											{{-- Especialização --}}
+											{{-- Especializações --}}
 											<td data-label="Especialização">
-												<span class="badge light badge-primary">{{ $teacher->specialization }}</span>
+												<div class="d-flex flex-wrap gap-1">
+													@foreach ($teacher->specializations() as $spec)
+														<span class="badge light {{ $loop->first ? 'badge-primary' : 'badge-secondary' }}">{{ $spec }}</span>
+													@endforeach
+												</div>
 											</td>
 
 											{{-- Total de Turmas Lecionadas --}}

@@ -417,7 +417,11 @@ class EnrollmentController extends Controller
 
         // Reavalia saldos e estado das matrículas associadas quando o valor líquido muda.
         if ($financialChanged) {
-            $this->syncService->syncAfterPaymentChange($enrollment);
+            $syncResult = $this->syncService->syncAfterPaymentChange($enrollment);
+
+            foreach ($syncResult['confirmed_registration_models'] as $confirmedRegistration) {
+                $this->emailService->sendRegistrationConfirmed($confirmedRegistration);
+            }
         }
 
         // Regista a acção de actualização no log de auditoria.

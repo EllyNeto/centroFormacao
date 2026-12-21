@@ -33,7 +33,7 @@ class EnrollmentConfirmationMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Confirmação de Pré-Inscrição ({$this->enrollment->formattedCode()}) — Centro de Formação",
+            subject: "Confirmação de Inscrição ({$this->enrollment->formattedCode()}) — Centro de Formação",
         );
     }
 

@@ -7,6 +7,8 @@
     @php
         $activeCourseId = (string) old('course_id', $selectedCourseId ?? '');
         $activeShift = (string) old('shift', $selectedShift ?? 'Manhã');
+        // Constrói o payload JSON dos cursos (incluindo o URL público da capa em `image`)
+        // para actualizar a pré-visualização lateral em `resources/js/site.js` quando o curso muda.
         $coursesPayload = $courses->values()->map(function ($course): array {
             return [
                 'id' => $course->id,
@@ -134,6 +136,7 @@
 
                 <div class="space-y-6 lg:col-span-5">
                     <div data-enrollment-summary class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+                        {{-- Contentor inicialmente oculto; `site.js` injecta `course.image` em `data-summary-image` e mostra a capa assim que um curso é seleccionado --}}
                         <div data-summary-image-wrap class="hidden aspect-[16/9] w-full overflow-hidden bg-slate-100">
                             <img data-summary-image src="" alt="" class="size-full object-cover">
                         </div>
@@ -158,5 +161,6 @@
         </div>
     </section>
 
+    {{-- Lista de cursos em JSON (com o campo `image`) consumida por `resources/js/site.js` para a pré-visualização dinâmica --}}
     <script id="site-courses-data" type="application/json">@json($coursesPayload)</script>
 @endsection

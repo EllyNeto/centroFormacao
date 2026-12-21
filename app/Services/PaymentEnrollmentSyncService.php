@@ -23,7 +23,7 @@ class PaymentEnrollmentSyncService
      *
      * @param  Enrollment  $enrollment  Inscrição cujo pagamento foi criado, editado ou confirmado.
      * @param  Registration|null  $preferredRegistration  Matrícula directamente vinculada ao pagamento (opcional).
-     * @return array{is_paid: bool, confirmed_registrations: int, reverted_registrations: int}
+     * @return array{is_paid: bool, confirmed_registrations: int, reverted_registrations: int, confirmed_registration_models: list<Registration>}
      */
     public function syncAfterPaymentChange(Enrollment $enrollment, ?Registration $preferredRegistration = null): array
     {
@@ -32,6 +32,7 @@ class PaymentEnrollmentSyncService
         $isPaid = $enrollment->hasConfirmedPayment();
         $confirmedRegistrations = 0;
         $revertedRegistrations = 0;
+        $confirmedRegistrationModels = [];
 
         if ($isPaid) {
             // Caso 1: Curso totalmente pago -> confirma matrículas pendentes e gera número oficial de estudante.
@@ -56,6 +57,7 @@ class PaymentEnrollmentSyncService
                     'confirmed_at' => now(),
                 ]);
                 $confirmedRegistrations++;
+                $confirmedRegistrationModels[] = $registration;
             }
 
             $enrollment->load('registrations');
@@ -93,6 +95,7 @@ class PaymentEnrollmentSyncService
             'is_paid' => $isPaid,
             'confirmed_registrations' => $confirmedRegistrations,
             'reverted_registrations' => $revertedRegistrations,
+            'confirmed_registration_models' => $confirmedRegistrationModels,
         ];
     }
 }

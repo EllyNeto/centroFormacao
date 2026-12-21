@@ -25,9 +25,33 @@ class TeacherUnitTest extends TestCase
             'email',
             'gender',
             'specialization',
+            'specialization_2',
+            'specialization_3',
             'phone',
             'image',
         ], $teacher->getFillable());
+    }
+
+    public function test_specializations_returns_only_non_empty_values(): void
+    {
+        $teacher = new Teacher([
+            'specialization' => 'Engenharia de Software',
+            'specialization_2' => '   ',
+            'specialization_3' => 'Cibersegurança',
+        ]);
+
+        $this->assertSame(['Engenharia de Software', 'Cibersegurança'], $teacher->specializations());
+
+        $teacherWithAll = new Teacher([
+            'specialization' => 'Engenharia de Software',
+            'specialization_2' => 'Redes de Computadores',
+            'specialization_3' => 'Cibersegurança',
+        ]);
+
+        $this->assertSame(
+            ['Engenharia de Software', 'Redes de Computadores', 'Cibersegurança'],
+            $teacherWithAll->specializations(),
+        );
     }
 
     public function test_teacher_uses_soft_deletes_and_casts_deleted_at(): void

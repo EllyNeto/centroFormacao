@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Mail\EnrollmentConfirmationMail;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -375,5 +377,26 @@ class EnrollmentFeatureTest extends TestCase
         $this->assertSame(15000.0, $enrollment->netCourseFee());
         $this->assertSame($admin->id, $enrollment->fee_updated_by);
         $this->assertNotNull($enrollment->fee_updated_at);
+    }
+
+    public function test_admin_store_sends_enrollment_confirmation_email(): void
+    {
+        Mail::fake();
+        $course = $this->createCourse();
+
+        $this->post(route('enrollment.store'), [
+            'name' => 'Sofia Almeida',
+            'number_of_identify' => '001234999LA045',
+            'email' => 'sofia.almeida@example.com',
+            'phone' => '923888999',
+            'gender' => 'Feminino',
+            'course_id' => $course->id,
+            'shift' => 'Manhã',
+        ])->assertRedirect(route('enrollment.index'));
+
+        Mail::assertSent(EnrollmentConfirmationMail::class, function (EnrollmentConfirmationMail $mail): bool {
+            return $mail->hasTo('sofia.almeida@example.com')
+                && $mail->enrollment->name === 'Sofia Almeida';
+        });
     }
 }

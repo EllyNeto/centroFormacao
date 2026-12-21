@@ -169,6 +169,7 @@
                                     </h5>
                                     @if($room->teacher)
                                         <div class="d-flex align-items-center mb-3">
+                                            {{-- Fotografia do formador da turma servida a partir de `public/storage/{image}`; sem foto, exibe um marcador com ícone --}}
                                             @if($room->teacher->image)
                                                 <img src="{{ asset('storage/' . $room->teacher->image) }}" class="rounded-circle me-3 room-avatar-detail" alt="{{ $room->teacher->name }}">
                                             @else
@@ -178,7 +179,7 @@
                                             @endif
                                             <div>
                                                 <span class="fs-6 font-w600 text-dark d-block">{{ $room->teacher->name }}</span>
-                                                <small class="text-muted">{{ $room->teacher->specialization }}</small>
+                                                <small class="text-muted">{{ implode(', ', $room->teacher->specializations()) }}</small>
                                             </div>
                                         </div>
                                         <div class="row g-2">

@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Mail\TeacherRegisteredMail;
 use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -57,6 +59,8 @@ class TeacherFeatureTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertViewIs('admin.teacher.create.index');
+        $response->assertSee('name="specialization_2"', false);
+        $response->assertSee('name="specialization_3"', false);
     }
 
     public function test_can_store_a_new_teacher_with_image(): void
@@ -204,5 +208,129 @@ class TeacherFeatureTest extends TestCase
             'specialization' => 'Redes',
             'phone' => '923111222',
         ])->assertSessionHasErrors(['number_of_identify', 'email']);
+    }
+
+    public function test_can_store_teacher_with_optional_specializations(): void
+    {
+        $response = $this->post(route('teacher.store'), [
+            'name' => 'Ana Ferreira',
+            'number_of_identify' => '001234568LA043',
+            'email' => 'ana.ferreira@example.com',
+            'gender' => 'Feminino',
+            'specialization' => 'Engenharia de Software',
+            'specialization_2' => 'Redes de Computadores',
+            'specialization_3' => 'Cibersegurança',
+            'phone' => '923444555',
+        ]);
+
+        $response->assertRedirect(route('teacher.index'));
+        $this->assertDatabaseHas('teachers', [
+            'email' => 'ana.ferreira@example.com',
+            'specialization' => 'Engenharia de Software',
+            'specialization_2' => 'Redes de Computadores',
+            'specialization_3' => 'Cibersegurança',
+        ]);
+
+        $teacher = Teacher::where('email', 'ana.ferreira@example.com')->firstOrFail();
+
+        $this->get(route('teacher.index'))
+            ->assertOk()
+            ->assertSee('Engenharia de Software')
+            ->assertSee('Redes de Computadores')
+            ->assertSee('Cibersegurança');
+
+        $this->get(route('teacher.show', $teacher->id))
+            ->assertOk()
+            ->assertSee('Engenharia de Software')
+            ->assertSee('Redes de Computadores')
+            ->assertSee('Cibersegurança');
+    }
+
+    public function test_can_store_teacher_with_empty_optional_specializations(): void
+    {
+        $response = $this->post(route('teacher.store'), [
+            'name' => 'Carlos Mendes',
+            'number_of_identify' => '001234569LA044',
+            'email' => 'carlos.mendes@example.com',
+            'gender' => 'Masculino',
+            'specialization' => 'Contabilidade',
+            'specialization_2' => '',
+            'specialization_3' => '   ',
+            'phone' => '923555666',
+        ]);
+
+        $response->assertRedirect(route('teacher.index'));
+        $this->assertDatabaseHas('teachers', [
+            'email' => 'carlos.mendes@example.com',
+            'specialization' => 'Contabilidade',
+            'specialization_2' => null,
+            'specialization_3' => null,
+        ]);
+    }
+
+    public function test_store_rejects_too_short_optional_specializations(): void
+    {
+        $response = $this->post(route('teacher.store'), [
+            'name' => 'Inês Costa',
+            'number_of_identify' => '001234570LA045',
+            'email' => 'ines.costa@example.com',
+            'gender' => 'Feminino',
+            'specialization' => 'Gestão',
+            'specialization_2' => 'A',
+            'specialization_3' => 'B',
+            'phone' => '923666777',
+        ]);
+
+        $response->assertSessionHasErrors([
+            'specialization_2' => 'A 2.ª especialização deve ter pelo menos 2 caracteres.',
+            'specialization_3' => 'A 3.ª especialização deve ter pelo menos 2 caracteres.',
+        ]);
+    }
+
+    public function test_can_update_and_clear_optional_specializations(): void
+    {
+        $teacher = $this->createTeacher([
+            'specialization_2' => 'Redes de Computadores',
+            'specialization_3' => 'Cibersegurança',
+        ]);
+
+        $response = $this->put(route('teacher.update', $teacher->id), [
+            'name' => $teacher->name,
+            'number_of_identify' => $teacher->number_of_identify,
+            'email' => $teacher->email,
+            'gender' => $teacher->gender,
+            'specialization' => 'Engenharia de Software',
+            'specialization_2' => 'Análise de Dados',
+            'specialization_3' => '',
+            'phone' => $teacher->phone,
+        ]);
+
+        $response->assertRedirect(route('teacher.index'));
+        $this->assertDatabaseHas('teachers', [
+            'id' => $teacher->id,
+            'specialization' => 'Engenharia de Software',
+            'specialization_2' => 'Análise de Dados',
+            'specialization_3' => null,
+        ]);
+    }
+
+    public function test_store_sends_teacher_registered_email(): void
+    {
+        Mail::fake();
+
+        $this->post(route('teacher.store'), [
+            'name' => 'Eng. Rui Baptista',
+            'number_of_identify' => '001234571LA046',
+            'email' => 'rui.baptista@example.com',
+            'gender' => 'Masculino',
+            'specialization' => 'Engenharia de Software',
+            'specialization_2' => 'Cibersegurança',
+            'phone' => '923777888',
+        ])->assertRedirect(route('teacher.index'));
+
+        Mail::assertSent(TeacherRegisteredMail::class, function (TeacherRegisteredMail $mail): bool {
+            return $mail->hasTo('rui.baptista@example.com')
+                && $mail->teacher->name === 'Eng. Rui Baptista';
+        });
     }
 }

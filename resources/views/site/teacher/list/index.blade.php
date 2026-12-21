@@ -25,6 +25,7 @@
                     @foreach ($teachers as $teacher)
                         <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
                             <div class="flex items-center gap-4">
+                                {{-- Fotografia carregada em `storage/app/public/teachers/` e servida pela ligação simbólica `public/storage`; sem foto, mostra as iniciais --}}
                                 @if ($teacher->image)
                                     <img src="{{ asset('storage/'.$teacher->image) }}" alt="{{ $teacher->name }}" class="size-14 rounded-2xl object-cover">
                                 @else
@@ -34,7 +35,7 @@
                                 @endif
                                 <div>
                                     <h2 class="text-base font-bold text-slate-950">{{ $teacher->name }}</h2>
-                                    <p class="text-xs font-semibold text-brand-600">{{ $teacher->specialization ?: 'Formador Profissional' }}</p>
+                                    <p class="text-xs font-semibold text-brand-600">{{ implode(' • ', $teacher->specializations()) ?: 'Formador Profissional' }}</p>
                                 </div>
                             </div>
                         </div>

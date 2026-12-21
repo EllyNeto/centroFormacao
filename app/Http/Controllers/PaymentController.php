@@ -377,6 +377,10 @@ class PaymentController extends Controller
             $this->emailService->sendPaymentConfirmed($payment);
         }
 
+        foreach ($syncResult['confirmed_registration_models'] as $confirmedRegistration) {
+            $this->emailService->sendRegistrationConfirmed($confirmedRegistration);
+        }
+
         return redirect()->route('payment.show', $payment->id)
             ->with('success', $message);
     }
@@ -520,6 +524,10 @@ class PaymentController extends Controller
             $this->emailService->sendPaymentConfirmed($payment);
         }
 
+        foreach ($syncResult['confirmed_registration_models'] as $confirmedRegistration) {
+            $this->emailService->sendRegistrationConfirmed($confirmedRegistration);
+        }
+
         return redirect()->route('payment.show', $payment->id)
             ->with('success', $message);
     }
@@ -577,6 +585,10 @@ class PaymentController extends Controller
         }
 
         $this->emailService->sendPaymentConfirmed($payment);
+
+        foreach ($syncResult['confirmed_registration_models'] as $confirmedRegistration) {
+            $this->emailService->sendRegistrationConfirmed($confirmedRegistration);
+        }
 
         return redirect()->route('payment.show', $payment->id)
             ->with('success', $message);

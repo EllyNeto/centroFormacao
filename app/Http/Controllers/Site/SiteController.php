@@ -43,6 +43,9 @@ class SiteController extends Controller
             'enrollments' => Enrollment::count(),
         ];
 
+        // Prepara os dados dos cursos em formato serializável (JSON) para o frontend.
+        // O campo `image` recebe o URL público da capa resolvida por `Course::coverImageUrl()`,
+        // usado no carrossel do hero, no resumo dinâmico da inscrição e no modal de detalhes.
         $coursesPayload = $courses->values()->map(function (Course $course): array {
             return [
                 'id' => $course->id,

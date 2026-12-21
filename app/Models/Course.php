@@ -67,14 +67,19 @@ class Course extends Model
     /**
      * Resolve o caminho relativo da imagem de capa associada ao nome do curso.
      *
-     * Procura primeiro um ficheiro com o slug exacto do curso em `public/site/img/courses/`
-     * e, em alternativa, associa automaticamente à imagem temática correspondente à área.
+     * Como a tabela `courses` não possui coluna própria para imagem, a capa é
+     * resolvida dinamicamente em três níveis de prioridade:
+     * 1. Ficheiro personalizado em `public/site/img/courses/{slug}.{ext}` com o slug exacto do curso;
+     * 2. Correspondência automática por palavras-chave no mapa temático (`$themeMap`);
+     * 3. Imagem genérica predefinida (`site/img/courses/general-training.jpg`).
      */
     public function coverImagePath(): string
     {
         $name = (string) ($this->name ?? '');
         $slug = Str::slug($name);
 
+        // 1. Procura primeiro uma imagem específica com o slug exacto do nome do curso
+        //    (ex.: "Desenvolvimento Web" -> `public/site/img/courses/desenvolvimento-web.jpg`).
         if ($slug !== '' && function_exists('app') && app()->bound('path.public')) {
             foreach (['jpg', 'jpeg', 'png', 'webp'] as $extension) {
                 $customRelativePath = "site/img/courses/{$slug}.{$extension}";
@@ -84,9 +89,15 @@ class Course extends Model
             }
         }
 
+        // 2. Remove acentos e converte o nome para minúsculas para facilitar a pesquisa por palavras-chave.
         $normalized = Str::lower(Str::ascii($name));
 
-        /** @var array<string, list<string>> $themeMap */
+        /**
+         * Mapa temático: associa cada ficheiro de capa existente em `public/site/img/courses/`
+         * a um conjunto de palavras-chave da respectiva área formativa.
+         *
+         * @var array<string, list<string>> $themeMap
+         */
         $themeMap = [
             'cybersecurity.jpg' => [
                 'ciber', 'seguranca', 'security', 'proteccao de dados', 'protecao de dados',
@@ -124,6 +135,7 @@ class Course extends Model
             ],
         ];
 
+        // Percorre os temas por ordem e devolve a primeira imagem cuja palavra-chave coincida com o nome do curso.
         foreach ($themeMap as $filename => $keywords) {
             foreach ($keywords as $keyword) {
                 if (str_contains($normalized, $keyword)) {
@@ -132,11 +144,13 @@ class Course extends Model
             }
         }
 
+        // 3. Alternativa final (fallback) usada quando nenhuma regra anterior coincide.
         return 'site/img/courses/general-training.jpg';
     }
 
     /**
-     * Devolve o URL público da imagem de capa associada ao nome do curso.
+     * Devolve o URL público completo da imagem de capa do curso usando `asset()`,
+     * pronto para ser colocado no atributo `src` das tags `<img>` ou enviado em JSON.
      */
     public function coverImageUrl(): string
     {

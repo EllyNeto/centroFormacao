@@ -162,6 +162,11 @@ function initUppercaseInputs() {
     });
 }
 
+/**
+ * Lê o bloco JSON `#site-courses-data` injectado pela vista Blade.
+ * Cada objecto da lista contém `id`, `name`, `description`, `duration` e `image`
+ * (URL público da capa gerado no servidor por `Course::coverImageUrl()`).
+ */
 function loadCoursesData() {
     const scriptTag = document.getElementById('site-courses-data');
     if (!scriptTag) {
@@ -225,6 +230,8 @@ function initHeroCarousel(coursesList, onSelectCourse) {
             return;
         }
 
+        // Troca o `src` e o texto alternativo da imagem principal do carrossel
+        // pela capa do curso actualmente em destaque.
         if (imgEl) {
             imgEl.src = course.image;
             imgEl.alt = course.name;
@@ -427,6 +434,7 @@ function initCatalogAndEnrollment(coursesList) {
             summaryShift.textContent = getSelectedShift();
         }
 
+        // Sem curso seleccionado: mantém o contentor da imagem de resumo oculto.
         if (!course) {
             summaryImageWrap?.classList.add('hidden');
             summaryTitle.textContent = 'Seleccione um curso no formulário';
@@ -439,6 +447,7 @@ function initCatalogAndEnrollment(coursesList) {
             return;
         }
 
+        // Com curso seleccionado: preenche a imagem de pré-visualização com a capa do curso e torna o contentor visível.
         if (summaryImage && summaryImageWrap) {
             summaryImage.src = course.image;
             summaryImage.alt = course.name;
@@ -517,6 +526,7 @@ function initCatalogAndEnrollment(coursesList) {
 
         currentModalCourseId = String(course.id);
 
+        // Preenche a imagem de cabeçalho do modal com o URL da capa do curso escolhido.
         if (modalImage) {
             modalImage.src = course.image;
             modalImage.alt = course.name;

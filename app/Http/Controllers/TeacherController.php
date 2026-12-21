@@ -8,6 +8,7 @@ use App\Models\ActivityLog;
 use App\Models\Room;
 use App\Models\Teacher;
 use App\Services\ActivityLogger;
+use App\Services\EmailNotificationService;
 use App\Services\ImageUploadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Schema;
@@ -40,6 +41,7 @@ class TeacherController extends Controller
     public function __construct(
         private readonly ActivityLogger $activityLogger,
         ImageUploadService $imageUploadService,
+        private readonly EmailNotificationService $emailService,
     ) {
         $this->imageUploadService = $imageUploadService;
     }
@@ -107,6 +109,9 @@ class TeacherController extends Controller
             subject: $teacher,
             subjectLabel: $teacher->name,
         );
+
+        // Envia o email de confirmação de cadastro ao formador.
+        $this->emailService->sendTeacherRegistered($teacher);
 
         return redirect()->route('teacher.index')
             ->with('success', 'Formador cadastrado com sucesso.');

@@ -28,6 +28,8 @@ class Teacher extends Model
         'email',
         'gender',
         'specialization',
+        'specialization_2',
+        'specialization_3',
         'phone',
         'image',
     ];
@@ -36,6 +38,19 @@ class Teacher extends Model
     protected $casts = [
         'deleted_at' => 'datetime',
     ];
+
+    /**
+     * Devolve todas as áreas de especialização preenchidas do formador.
+     *
+     * @return list<string>
+     */
+    public function specializations(): array
+    {
+        return array_values(array_filter(
+            [$this->specialization, $this->specialization_2, $this->specialization_3],
+            static fn (?string $value): bool => $value !== null && trim($value) !== '',
+        ));
+    }
 
     /**
      * Turmas associadas a este formador.

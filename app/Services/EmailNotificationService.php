@@ -6,9 +6,11 @@ use App\Mail\ContactMessageMail;
 use App\Mail\EnrollmentConfirmationMail;
 use App\Mail\PaymentConfirmedMail;
 use App\Mail\RegistrationConfirmedMail;
+use App\Mail\TeacherRegisteredMail;
 use App\Models\Enrollment;
 use App\Models\Payment;
 use App\Models\Registration;
+use App\Models\Teacher;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -90,6 +92,26 @@ class EmailNotificationService
                 'registration_id' => $registration->id,
                 'code' => $registration->formattedCode(),
                 'student_number' => $registration->student_number,
+            ],
+        );
+    }
+
+    /**
+     * Envia o email de confirmação de cadastro ao formador recém-registado.
+     */
+    public function sendTeacherRegistered(Teacher $teacher): bool
+    {
+        if (empty($teacher->email)) {
+            return false;
+        }
+
+        return $this->deliverSafely(
+            recipient: $teacher->email,
+            mailable: new TeacherRegisteredMail($teacher),
+            context: [
+                'event' => 'teacher.registered',
+                'teacher_id' => $teacher->id,
+                'teacher_name' => $teacher->name,
             ],
         );
     }

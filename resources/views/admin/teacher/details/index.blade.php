@@ -31,7 +31,7 @@
 					<div class="card-body p-4">
 						{{-- Secção de Perfil Superior com Foto, Nome e Especialização --}}
 						<div class="row align-items-center mb-4 pb-3 border-bottom">
-							{{-- Foto de Perfil --}}
+							{{-- Foto de Perfil: carrega a imagem enviada em `storage/app/public/teachers/` via `public/storage`, ou usa o avatar estático `public/images/no-img-avatar.png` como alternativa --}}
 							<div class="col-auto">
 								<img src="{{ $teacher->image ? asset('storage/' . $teacher->image) : asset('images/no-img-avatar.png') }}"
 									 alt="{{ $teacher->name }}"
@@ -40,7 +40,9 @@
 							<div class="col">
 								<h3 class="font-w600 mb-1 text-dark">{{ $teacher->name }}</h3>
 								<div class="d-flex align-items-center flex-wrap gap-2">
-									<span class="badge light badge-primary px-3 py-2 fs-6">{{ $teacher->specialization }}</span>
+									@foreach ($teacher->specializations() as $spec)
+										<span class="badge light {{ $loop->first ? 'badge-primary' : 'badge-secondary' }} px-3 py-2 fs-6">{{ $spec }}</span>
+									@endforeach
 									<span class="text-muted"><i class="fa fa-id-card me-1 text-info"></i> BI: {{ $teacher->number_of_identify }}</span>
 									<span class="text-muted"><i class="fa fa-calendar me-1"></i> Registado em: {{ $teacher->created_at ? $teacher->created_at->format('d/m/Y') : 'N/A' }}</span>
 								</div>
