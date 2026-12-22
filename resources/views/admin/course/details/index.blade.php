@@ -39,9 +39,9 @@
                         <div class="row mb-4">
                             {{-- Bloco 1: Estado --}}
                             <div class="col-md-3 mb-3">
-                                <div class="p-3 border rounded bg-light">
-                                    <h6 class="text-primary mb-1">
-                                        <i class="fa fa-toggle-on me-1"></i> Estado
+                                <div class="p-3 border rounded {{ $course->status ? 'bg-light' : 'cf-card-disabled' }}">
+                                    <h6 class="{{ $course->status ? 'text-primary' : 'text-danger' }} mb-1">
+                                        <i class="fa {{ $course->status ? 'fa-toggle-on' : 'fa-toggle-off' }} me-1"></i> Estado
                                     </h6>
                                     <p class="fw-bold mb-0 fs-16">
                                         <span class="badge light {{ $course->status ? 'badge-success' : 'badge-danger' }}">
@@ -67,7 +67,7 @@
                                     <h6 class="text-primary mb-1">
                                         <i class="fa fa-clock me-1"></i> Carga Horária
                                     </h6>
-                                    <p class="fw-bold mb-0 fs-16">{{ $course->duration }} {{ $course->duration == 1 ? 'hora' : 'horas' }}</p>
+                                    <p class="fw-bold mb-0 fs-16">{{ $course->formattedDuration() }}</p>
                                 </div>
                             </div>
 
@@ -81,12 +81,30 @@
                                 </div>
                             </div>
 
-                            {{-- Bloco 5: Observação --}}
-                            <div class="col-md-12 mb-3">
-                                <div class="p-3 border rounded bg-light">
-                                    <h6 class="text-primary mb-1">
-                                        <i class="fa fa-info-circle me-1"></i> Observação
+                            {{-- Bloco 5: Imagem Ilustrativa --}}
+                            <div class="col-md-4 mb-3">
+                                <div class="p-3 border rounded bg-light h-100">
+                                    <h6 class="text-primary mb-2">
+                                        <i class="fa fa-image me-1"></i> Imagem de Ilustração
                                     </h6>
+                                    <img src="{{ $course->coverImageUrl() }}"
+                                         alt="{{ $course->name }}"
+                                         class="img-fluid rounded border w-100 object-fit-cover"
+                                         style="max-height: 180px;">
+                                </div>
+                            </div>
+
+                            {{-- Bloco 6: Observação e Área Formativa --}}
+                            <div class="col-md-8 mb-3">
+                                <div class="p-3 border rounded bg-light h-100">
+                                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                                        <h6 class="text-primary mb-0">
+                                            <i class="fa fa-info-circle me-1"></i> Observação
+                                        </h6>
+                                        <span class="badge light badge-primary">
+                                            <i class="fa fa-layer-group me-1"></i> {{ $course->areaLabel() }}
+                                        </span>
+                                    </div>
                                     <p class="mb-0 cf-pre-line">{{ $course->description ?: 'Nenhuma descrição registada para este curso.' }}</p>
                                 </div>
                             </div>

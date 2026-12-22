@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="@yield('meta_description', 'Centro de Formação Profissional — Consulte cursos activos, turmas abertas e faça a sua inscrição online em minutos.')">
-    <meta name="theme-color" content="#1D4ED8">
+    <meta name="theme-color" content="#18181B">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>@yield('title', 'Centro de Formação | Formação Profissional & Inscrição Online')</title>

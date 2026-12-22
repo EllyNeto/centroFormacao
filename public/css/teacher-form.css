@@ -51,7 +51,7 @@
 }
 
 .field-label {
-	color: #1D4ED8;
+	color: #18181B;
 	font-weight: 600;
 	font-size: 13.5px;
 	margin-bottom: 6px;
@@ -73,8 +73,8 @@
 }
 
 .form-control-akademi:focus {
-	border-color: #1D4ED8;
-	box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.16);
+	border-color: #18181B;
+	box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.12);
 	outline: none;
 }
 
@@ -178,7 +178,7 @@
 }
 
 .btn-save-akademi {
-	background-color: #1D4ED8;
+	background-color: #18181B;
 	color: #ffffff !important;
 	font-weight: 600;
 	font-size: 14px;
@@ -188,12 +188,12 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
-	box-shadow: 0 4px 12px rgba(29, 78, 216, 0.24);
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
 	transition: background-color 0.2s ease;
 }
 
 .btn-save-akademi:hover {
-	background-color: #1E40AF;
+	background-color: #27272A;
 }
 
 /* ==========================================================================
@@ -202,11 +202,11 @@
 [data-theme-version="dark"] .akademi-subtitle,
 [data-theme-version="dark"] .photo-helper-text,
 [data-theme-version="dark"] .file-input-name {
-	color: #94a3b8 !important;
+	color: #A1A1AA !important;
 }
 
 [data-theme-version="dark"] .field-label {
-	color: #60a5fa !important;
+	color: #FAFAFA !important;
 }
 
 [data-theme-version="dark"] .btn-orange-back,

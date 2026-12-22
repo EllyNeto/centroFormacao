@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Course;
 
+use App\Models\Course;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,6 +17,18 @@ class UpdateCourseRequest extends FormRequest
     public function authorize(): bool
     {
         return $this->user()?->canEdit() ?? false;
+    }
+
+    /**
+     * Garante a unidade predefinida (`days`) quando não é enviada explicitamente.
+     */
+    protected function prepareForValidation(): void
+    {
+        if (! $this->has('duration_unit')) {
+            $this->merge([
+                'duration_unit' => Course::DURATION_UNIT_DAYS,
+            ]);
+        }
     }
 
     /**
@@ -35,10 +48,13 @@ class UpdateCourseRequest extends FormRequest
                 'max:255',
                 Rule::unique('courses', 'name')->whereNull('deleted_at')->ignore($courseId),
             ],
+            'area' => ['nullable', 'string', Rule::in(array_keys(Course::AREAS))],
             'description' => ['nullable', 'string', 'max:2000'],
             'duration' => ['required', 'integer', 'min:1', 'max:2000'],
+            'duration_unit' => ['required', 'string', Rule::in(array_keys(Course::DURATION_UNITS))],
             'status' => ['required', 'boolean'],
             'value' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ];
     }
 
@@ -53,13 +69,19 @@ class UpdateCourseRequest extends FormRequest
             'name.required' => 'Informe o nome do curso.',
             'name.min' => 'O nome do curso deve ter pelo menos 2 caracteres.',
             'name.unique' => 'Já existe outro curso cadastrado com este nome.',
+            'area.in' => 'Seleccione uma área formativa válida.',
             'duration.required' => 'Informe a carga horária do curso.',
-            'duration.integer' => 'A carga horária deve ser um número inteiro em horas.',
-            'duration.min' => 'A carga horária deve ser de pelo menos 1 hora.',
+            'duration.integer' => 'A carga horária deve ser um número inteiro válido.',
+            'duration.min' => 'A carga horária deve ser de pelo menos 1.',
+            'duration_unit.required' => 'Seleccione a unidade de tempo da carga horária.',
+            'duration_unit.in' => 'Seleccione uma unidade válida: dias ou meses.',
             'status.required' => 'Seleccione o estado do curso.',
             'value.required' => 'Informe o valor da propina do curso.',
             'value.numeric' => 'O valor da propina deve ser um montante numérico válido.',
             'value.min' => 'O valor da propina não pode ser negativo.',
+            'image.image' => 'O ficheiro seleccionado deve ser uma imagem válida.',
+            'image.mimes' => 'A imagem do curso deve estar num dos formatos: JPG, JPEG, PNG ou WEBP.',
+            'image.max' => 'A imagem do curso não pode exceder 4 MB.',
         ];
     }
 
@@ -72,10 +94,13 @@ class UpdateCourseRequest extends FormRequest
     {
         return [
             'name' => 'nome do curso',
+            'area' => 'área formativa',
             'description' => 'descrição',
             'duration' => 'carga horária',
+            'duration_unit' => 'unidade da carga horária',
             'status' => 'estado',
             'value' => 'valor da propina',
+            'image' => 'imagem ilustrativa do curso',
         ];
     }
 }

@@ -76,7 +76,7 @@
 .invoice-doc-type {
     font-size: 18px;
     font-weight: 800;
-    color: #1e3a8a;
+    color: #18181B;
     text-transform: uppercase;
 }
 
@@ -145,7 +145,7 @@
 
 .confirmation-note {
     background: #f8fafc;
-    border-left: 4px solid #1e40af;
+    border-left: 4px solid #18181B;
     padding: 12px 16px;
     font-size: 12px;
     margin-bottom: 24px;
@@ -181,6 +181,20 @@
     font-size: 16px;
     color: #0f172a;
     margin-top: 4px;
+}
+
+.kpi-box-danger {
+    background: #fef2f2;
+    border-color: #fca5a5;
+    border-left: 4px solid #dc2626;
+}
+
+.kpi-box-danger small {
+    color: #991b1b;
+}
+
+.kpi-box-danger strong {
+    color: #dc2626;
 }
 
 /* ==========================================================================

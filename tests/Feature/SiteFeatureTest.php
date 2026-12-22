@@ -30,12 +30,15 @@ class SiteFeatureTest extends TestCase
         $this->get(route('site.home'))
             ->assertStatus(200)
             ->assertSee('Centro de Formação')
+            ->assertDontSee('data-enrollment-form')
+            ->assertDontSee('data-lookup-form')
             ->assertDontSee(route('login'))
             ->assertDontSee('Área Administrativa');
         $this->get(route('site.about'))->assertStatus(200)->assertSee('Sobre Nós');
         $this->get(route('site.courses.index'))->assertStatus(200)->assertSee($course->name);
         $this->get(route('site.teachers.index'))->assertStatus(200)->assertSee('Formadores');
         $this->get(route('site.enrollment.create'))->assertStatus(200)->assertSee('Inscrição Online');
+        $this->get(route('site.consult.index'))->assertStatus(200)->assertSee('Consultar Inscrição');
         $this->get(route('site.contact.index'))->assertStatus(200)->assertSee('Fale');
     }
 
@@ -61,7 +64,8 @@ class SiteFeatureTest extends TestCase
             'shift' => 'Tarde',
         ]);
 
-        $response->assertRedirect(route('site.enrollment.confirmation'));
+        $response->assertRedirect(route('site.enrollment.confirmation'))
+            ->assertSessionHas('success');
 
         $this->assertDatabaseHas('enrollments', [
             'name' => 'Paulo Fernandes',
@@ -150,6 +154,21 @@ class SiteFeatureTest extends TestCase
             'query' => '009999999LA045',
         ])->assertStatus(404);
 
+        // Consulta via formulário tradicional redirecciona com alerta de sucesso e resultados
+        $this->post(route('site.enrollment.lookup'), [
+            'query' => $enrollment->formattedCode(),
+        ])
+            ->assertRedirect(route('site.consult.index'))
+            ->assertSessionHas('success')
+            ->assertSessionHas('consult_results');
+
+        // Consulta inexistente via formulário redirecciona com alerta de erro
+        $this->post(route('site.enrollment.lookup'), [
+            'query' => '009999999LA045',
+        ])
+            ->assertRedirect(route('site.consult.index'))
+            ->assertSessionHas('error');
+
         // Formato inválido devolve 422
         $this->postJson(route('site.enrollment.lookup'), [
             'query' => 'TEXTO-INVALIDO',
@@ -172,5 +191,65 @@ class SiteFeatureTest extends TestCase
 
         $response->assertRedirect(route('site.home').'#contactos')
             ->assertSessionHas('contact_success');
+    }
+
+    public function test_public_course_catalog_renders_and_filters_courses_by_area(): void
+    {
+        $techCourse = Course::create([
+            'name' => 'Programação Web com Laravel',
+            'area' => Course::AREA_TECHNOLOGY,
+            'description' => 'Desenvolvimento de aplicações web.',
+            'duration' => 80,
+            'status' => true,
+            'value' => 50000.00,
+        ]);
+
+        $adminCourse = Course::create([
+            'name' => 'Contabilidade e Finanças',
+            'area' => Course::AREA_ADMINISTRATION,
+            'description' => 'Gestão financeira empresarial.',
+            'duration' => 60,
+            'status' => true,
+            'value' => 45000.00,
+        ]);
+
+        $otherCourse = Course::create([
+            'name' => 'Inglês para Negócios',
+            'area' => Course::AREA_OTHER,
+            'description' => 'Comunicação em língua inglesa.',
+            'duration' => 40,
+            'status' => true,
+            'value' => 30000.00,
+        ]);
+
+        // Página inicial apresenta os botões de filtro por área e os atributos data-area nos cartões
+        $this->get(route('site.home'))
+            ->assertStatus(200)
+            ->assertSee('data-area-filter="all"', false)
+            ->assertSee('data-area-filter="tecnologia"', false)
+            ->assertSee('data-area-filter="administracao"', false)
+            ->assertSee('data-area-filter="diversos"', false)
+            ->assertSee('data-area="tecnologia"', false)
+            ->assertSee('data-area="administracao"', false)
+            ->assertSee('data-area="diversos"', false);
+
+        // Catálogo público filtra correctamente por cada área via query string
+        $this->get(route('site.courses.index', ['area' => Course::AREA_TECHNOLOGY]))
+            ->assertStatus(200)
+            ->assertSee($techCourse->name)
+            ->assertDontSee($adminCourse->name)
+            ->assertDontSee($otherCourse->name);
+
+        $this->get(route('site.courses.index', ['area' => Course::AREA_ADMINISTRATION]))
+            ->assertStatus(200)
+            ->assertSee($adminCourse->name)
+            ->assertDontSee($techCourse->name)
+            ->assertDontSee($otherCourse->name);
+
+        $this->get(route('site.courses.index', ['area' => Course::AREA_OTHER]))
+            ->assertStatus(200)
+            ->assertSee($otherCourse->name)
+            ->assertDontSee($techCourse->name)
+            ->assertDontSee($adminCourse->name);
     }
 }

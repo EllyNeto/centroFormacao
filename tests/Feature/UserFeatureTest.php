@@ -11,7 +11,9 @@ use App\Models\Room;
 use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -20,6 +22,8 @@ use Tests\TestCase;
 class UserFeatureTest extends TestCase
 {
     use RefreshDatabase;
+
+    private const TINY_PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
     private User $admin;
 
@@ -114,6 +118,7 @@ class UserFeatureTest extends TestCase
 
     public function test_editor_can_manage_operational_modules_but_cannot_access_user_management(): void
     {
+        Storage::fake('public');
         $editor = User::factory()->editor()->create();
 
         $this->actingAs($editor)->get(route('dashboard.index'))->assertStatus(200);
@@ -124,6 +129,7 @@ class UserFeatureTest extends TestCase
             'duration' => 40,
             'status' => 1,
             'value' => 20000,
+            'image' => UploadedFile::fake()->createWithContent('editor.png', (string) base64_decode(self::TINY_PNG_BASE64)),
         ])->assertRedirect(route('course.index'));
 
         // Bloqueado na gestão de utilizadores

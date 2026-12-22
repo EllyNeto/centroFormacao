@@ -47,11 +47,19 @@
                             <div class="row align-items-center">
                                 <div class="col-md-4 mb-3 mb-md-0">
                                     <small class="text-muted text-uppercase font-w600 d-block fs-7 mb-1">Estado da Turma</small>
+                                    @php
+                                        $roomStatusBadge = match ($room->status) {
+                                            'Aberta' => 'badge-success',
+                                            'Em curso' => 'badge-warning',
+                                            'Concluída' => 'badge-primary',
+                                            default => 'badge-danger',
+                                        };
+                                    @endphp
                                     <div class="d-flex flex-wrap gap-2 align-items-center">
-                                        <span class="badge light badge-primary fs-6 px-3 py-2">{{ $room->status }}</span>
+                                        <span class="badge light {{ $roomStatusBadge }} fs-6 px-3 py-2">{{ $room->status }}</span>
                                         <span class="badge light badge-success">{{ $confirmedRegistrations->count() }} confirmado(s)</span>
                                         @if ($pendingRegistrations->count() > 0)
-                                            <span class="badge light badge-warning">{{ $pendingRegistrations->count() }} pendente(s)</span>
+                                            <span class="badge light badge-danger">{{ $pendingRegistrations->count() }} desactivado(s)</span>
                                         @endif
                                     </div>
                                 </div>
@@ -148,7 +156,7 @@
                                             </div>
                                             <div class="col-sm-6">
                                                 <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Carga Horária</small>
-                                                <span class="fs-6 font-w600 text-dark">{{ $room->course->duration }} horas</span>
+                                                <span class="fs-6 font-w600 text-dark">{{ $room->course->formattedDuration() }}</span>
                                             </div>
                                             <div class="col-sm-6">
                                                 <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Valor da Propina</small>

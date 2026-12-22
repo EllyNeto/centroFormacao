@@ -11,6 +11,8 @@ use App\Models\Room;
 use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -26,6 +28,8 @@ class UserJourneyFeatureTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const TINY_PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -34,6 +38,8 @@ class UserJourneyFeatureTest extends TestCase
 
     public function test_complete_secretary_user_journey_from_course_setup_to_reports(): void
     {
+        Storage::fake('public');
+
         // 1. Criar Curso, Sala, Formador e Turma através dos formulários HTTP reais.
         $this->post(route('course.store'), [
             'name' => 'Programação Laravel',
@@ -41,6 +47,7 @@ class UserJourneyFeatureTest extends TestCase
             'duration' => 80,
             'status' => 1,
             'value' => 40000.00,
+            'image' => UploadedFile::fake()->createWithContent('laravel.png', (string) base64_decode(self::TINY_PNG_BASE64)),
         ])->assertRedirect(route('course.index'));
 
         $course = Course::firstOrFail();

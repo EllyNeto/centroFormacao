@@ -81,10 +81,10 @@
                                 @endif
                             </div>
                         @elseif (! $registration->hasConfirmedPayment())
-                            <div class="alert alert-warning mb-4 py-2 px-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div class="alert alert-danger mb-4 py-2 px-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
                                 <span>
-                                    <i class="fa fa-clock me-2"></i>
-                                    Saldo pendente: <strong>{{ number_format($registration->enrollment?->remainingBalance() ?? 0, 2, ',', '.') }} Kz</strong>
+                                    <i class="fa fa-ban me-2"></i>
+                                    <strong>Desactivado</strong> &mdash; Saldo pendente: <strong>{{ number_format($registration->enrollment?->remainingBalance() ?? 0, 2, ',', '.') }} Kz</strong>
                                 </span>
                                 @if (Auth::user()?->canEdit())
                                     <a href="{{ route('payment.create', ['enrollment_id' => $registration->enrollment_id, 'registration_id' => $registration->id]) }}" class="btn btn-success btn-xs">

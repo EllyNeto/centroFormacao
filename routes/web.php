@@ -39,12 +39,15 @@ Route::name('site.')->group(function (): void {
     Route::get('/cursos', [SiteController::class, 'courses'])->name('courses.index');
     Route::get('/formadores', [SiteController::class, 'teachers'])->name('teachers.index');
 
-    // Inscrição Online (redução de filas presenciais)
+    // Inscrição Online (página dedicada + submissão + comprovativo/recibo)
     Route::get('/pre-inscricao', [SiteEnrollmentController::class, 'create'])->name('enrollment.create');
     Route::post('/pre-inscricao', [SiteEnrollmentController::class, 'store'])
         ->middleware('throttle:site-forms')
         ->name('enrollment.store');
     Route::get('/pre-inscricao/confirmacao', [SiteEnrollmentController::class, 'confirmation'])->name('enrollment.confirmation');
+
+    // Consulta de Estado da Inscrição (página dedicada + processamento da consulta)
+    Route::get('/consultar-inscricao', [SiteEnrollmentController::class, 'consult'])->name('consult.index');
     Route::post('/consultar-inscricao', [SiteEnrollmentController::class, 'lookup'])
         ->middleware('throttle:site-forms')
         ->name('enrollment.lookup');

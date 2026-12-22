@@ -51,11 +51,11 @@ body {
 }
 
 .btn-primary {
-    background-color: #1e40af;
+    background-color: #18181B;
     color: #ffffff;
 }
 .btn-primary:hover {
-    background-color: #1d4ed8;
+    background-color: #27272A;
 }
 
 .btn-secondary {
@@ -97,7 +97,7 @@ body {
     text-transform: uppercase;
     font-weight: 800;
     margin: 6px 0;
-    color: #1e3a8a;
+    color: #18181B;
 }
 
 .doc-header p {

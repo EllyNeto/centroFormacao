@@ -22,9 +22,9 @@
 				</div>
 			</div>
 			<div class="col-6">
-				<div class="payment-metric-card d-flex justify-content-between align-items-center">
+				<div class="payment-metric-card payment-metric-card-danger d-flex justify-content-between align-items-center">
 					<div>
-						<small class="text-muted text-uppercase font-w600 d-block mb-1">Desactivados</small>
+						<small class="text-uppercase font-w600 d-block mb-1">Desactivados</small>
 						<h4 class="mb-0 font-w700 text-danger">{{ $pendingCount }}</h4>
 					</div>
 					<div class="payment-metric-icon payment-icon-danger">

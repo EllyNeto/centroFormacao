@@ -36,7 +36,7 @@
                 <p class="mx-auto mt-2 max-w-xl text-sm text-slate-300">
                     Escolha o seu curso e faça a sua inscrição online em poucos minutos sem enfrentar filas presenciais.
                 </p>
-                <a href="{{ route('site.home') }}#inscricao" class="mt-6 inline-flex items-center rounded-xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-500">
+                <a href="{{ route('site.enrollment.create') }}" class="mt-6 inline-flex items-center rounded-xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-500">
                     Fazer Inscrição Agora
                 </a>
             </div>

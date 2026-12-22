@@ -1,7 +1,8 @@
-{{-- Cabeçalho Fixo e Navegação Objectiva do Site Público (site/layout/header.blade.php) --}}
+{{-- Cabeçalho Fixo e Navegação Multi-Página do Site Público (site/layout/header.blade.php) --}}
 @php
     $isHome = request()->routeIs('site.home');
-    $sectionHref = static fn (string $anchor): string => $isHome ? '#'.$anchor : route('site.home').'#'.$anchor;
+    $isEnrollment = request()->routeIs('site.enrollment.*');
+    $isConsult = request()->routeIs('site.consult.*');
 @endphp
 
 <header class="site-no-print sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
@@ -21,37 +22,37 @@
                 </span>
             </a>
 
-            {{-- Navegação Principal (Desktop) --}}
+            {{-- Navegação Principal (Desktop)
             <nav class="hidden items-center gap-1 lg:flex" aria-label="Navegação principal">
-              
-                <a href="{{ $sectionHref('inscricao') }}" @if ($isHome) data-nav-section="como-funciona" @endif class="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-950">
+                <a
+                    href="{{ route('site.home') }}"
+                    class="rounded-lg px-3.5 py-2 text-sm font-medium transition {{ $isHome ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950' }}"
+                >
+                    Início
+                </a>
+                <a
+                    href="{{ route('site.enrollment.create') }}"
+                    class="rounded-lg px-3.5 py-2 text-sm font-medium transition {{ $isEnrollment ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950' }}"
+                >
                     Inscreva-se
                 </a>
-                <a href="{{ $sectionHref('consultar-inscricao') }}" @if ($isHome) data-nav-section="consultar-inscricao" @endif class="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-950">
+                <a
+                    href="{{ route('site.consult.index') }}"
+                    class="rounded-lg px-3.5 py-2 text-sm font-medium transition {{ $isConsult ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950' }}"
+                >
                     Consultar Inscrição
                 </a>
             </nav>
 
-            {{-- Acções Rápidas
-            <div class="flex items-center gap-2.5">
-                <a
-                    href="{{ $sectionHref('inscricao') }}"
-                    class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-600/20 transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-                >
-                    <span>Fazer Inscrição</span>
-                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M5 12h14"></path>
-                        <path d="m12 5 7 7-7 7"></path>
-                    </svg>
-                </a>
-
+            {{-- Botão do Menu Mobile 
+            <div class="flex items-center lg:hidden">
                 <button
                     type="button"
                     data-mobile-menu-toggle
                     aria-expanded="false"
                     aria-controls="site-mobile-menu"
                     aria-label="Abrir menu de navegação"
-                    class="inline-flex size-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 transition hover:bg-slate-100 lg:hidden"
+                    class="inline-flex size-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 transition hover:bg-slate-100"
                 >
                     <svg data-icon-open class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <line x1="4" x2="20" y1="6" y2="6"></line>
@@ -62,7 +63,7 @@
                         <path d="M18 6 6 18"></path>
                         <path d="m6 6 12 12"></path>
                     </svg>
-                </button>--}}
+                </button>
             </div>
         </div>
     </div>
@@ -70,11 +71,25 @@
     {{-- Menu Mobile --}}
     <div id="site-mobile-menu" data-mobile-menu class="hidden border-t border-slate-200 bg-white lg:hidden">
         <div class="mx-auto max-w-7xl space-y-1 px-4 py-4 sm:px-6">
-       
-            <a href="{{ $sectionHref('inscricao') }}" data-mobile-link class="block rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-950">
+            <a
+                href="{{ route('site.home') }}"
+                data-mobile-link
+                class="block rounded-xl px-3.5 py-2.5 text-sm font-medium transition {{ $isHome ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950' }}"
+            >
+                Início
+            </a>
+            <a
+                href="{{ route('site.enrollment.create') }}"
+                data-mobile-link
+                class="block rounded-xl px-3.5 py-2.5 text-sm font-medium transition {{ $isEnrollment ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950' }}"
+            >
                 Inscreva-se
             </a>
-            <a href="{{ $sectionHref('consultar-inscricao') }}" data-mobile-link class="block rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-950">
+            <a
+                href="{{ route('site.consult.index') }}"
+                data-mobile-link
+                class="block rounded-xl px-3.5 py-2.5 text-sm font-medium transition {{ $isConsult ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950' }}"
+            >
                 Consultar Inscrição
             </a>
         </div>

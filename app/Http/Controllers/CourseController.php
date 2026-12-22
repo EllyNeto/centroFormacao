@@ -8,6 +8,7 @@ use App\Models\ActivityLog;
 use App\Models\Course;
 use App\Models\Room;
 use App\Services\ActivityLogger;
+use App\Services\ImageUploadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
@@ -26,12 +27,14 @@ use Illuminate\View\View;
 class CourseController extends Controller
 {
     /**
-     * Construtor. Injecta o serviço de auditoria para registo de acções no sistema.
+     * Construtor. Injecta os serviços de auditoria e de upload de imagens.
      *
      * @param  ActivityLogger  $activityLogger  Serviço de registo de actividades.
+     * @param  ImageUploadService  $imageUploadService  Serviço de armazenamento de imagens.
      */
     public function __construct(
         private readonly ActivityLogger $activityLogger,
+        private readonly ImageUploadService $imageUploadService,
     ) {}
 
     /**
@@ -65,8 +68,16 @@ class CourseController extends Controller
      */
     public function store(StoreCourseRequest $request): RedirectResponse
     {
+        // Processa o upload da imagem ilustrativa do curso na pasta `courses` do disco público.
+        $validated = $this->imageUploadService->handleImageUpload(
+            $request,
+            $request->validated(),
+            currentImage: null,
+            directory: 'courses',
+        );
+
         // Cria o curso com os dados validados do formulário.
-        $course = Course::create($request->validated());
+        $course = Course::create($validated);
 
         // Regista a acção de criação no log de auditoria.
         $this->activityLogger->log(
@@ -107,8 +118,16 @@ class CourseController extends Controller
         // Busca o curso pelo ID ou retorna erro 404 se não existir.
         $course = Course::findOrFail($id);
 
+        // Processa eventual substituição da imagem ilustrativa, preservando a actual se não for enviada nova.
+        $validated = $this->imageUploadService->handleImageUpload(
+            $request,
+            $request->validated(),
+            currentImage: $course->image,
+            directory: 'courses',
+        );
+
         // Actualiza os dados do curso com os valores validados.
-        $course->update($request->validated());
+        $course->update($validated);
 
         // Regista a acção de actualização no log de auditoria.
         $this->activityLogger->log(

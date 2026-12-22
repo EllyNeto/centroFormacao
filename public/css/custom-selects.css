@@ -37,8 +37,8 @@ select.form-select.form-select-sm {
 select.select2-select:focus,
 select.form-select:focus,
 .dataTables_length select:focus {
-    border-color: #1D4ED8 !important;
-    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.16) !important;
+    border-color: #18181B !important;
+    box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.12) !important;
     outline: none !important;
 }
 
@@ -68,8 +68,8 @@ select.form-select option,
 
 .select2-container--default.select2-container--focus .select2-selection--single,
 .select2-container--default.select2-container--open .select2-selection--single {
-    border-color: #1D4ED8 !important;
-    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.16) !important;
+    border-color: #18181B !important;
+    box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.12) !important;
     outline: none !important;
 }
 
@@ -115,7 +115,7 @@ select.form-select option,
 }
 
 .select2-container--default .select2-search--dropdown .select2-search__field:focus {
-    border-color: #1D4ED8 !important;
+    border-color: #18181B !important;
     background-color: #ffffff !important;
 }
 
@@ -127,13 +127,13 @@ select.form-select option,
 
 .select2-container--default .select2-results__option--highlighted[aria-selected],
 .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
-    background-color: #1D4ED8 !important;
+    background-color: #18181B !important;
     color: #ffffff !important;
 }
 
 .select2-container--default .select2-results__option[aria-selected="true"] {
-    background-color: rgba(29, 78, 216, 0.12) !important;
-    color: #1D4ED8 !important;
+    background-color: #F4F4F5 !important;
+    color: #18181B !important;
     font-weight: 600;
 }
 
@@ -150,8 +150,8 @@ select.form-select option,
 [data-theme-version="dark"] select.select2-select:focus,
 [data-theme-version="dark"] select.form-select:focus,
 [data-theme-version="dark"] .dataTables_length select:focus {
-    border-color: #60a5fa !important;
-    box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.22) !important;
+    border-color: #A1A1AA !important;
+    box-shadow: 0 0 0 3px rgba(161, 161, 170, 0.2) !important;
 }
 
 [data-theme-version="dark"] select.select2-select option,
@@ -200,12 +200,12 @@ select.form-select option,
 }
 
 [data-theme-version="dark"] .select2-container--default .select2-results__option[aria-selected="true"] {
-    background-color: rgba(59, 130, 246, 0.2) !important;
-    color: #93c5fd !important;
+    background-color: #27272A !important;
+    color: #FAFAFA !important;
 }
 
 [data-theme-version="dark"] .select2-container--default .select2-results__option--highlighted[aria-selected],
 [data-theme-version="dark"] .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
-    background-color: #2563eb !important;
-    color: #ffffff !important;
+    background-color: #FAFAFA !important;
+    color: #09090B !important;
 }

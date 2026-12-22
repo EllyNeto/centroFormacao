@@ -17,6 +17,11 @@ class CourseFactory extends Factory
      */
     public function definition(): array
     {
+        $durationUnit = fake()->randomElement([
+            Course::DURATION_UNIT_DAYS,
+            Course::DURATION_UNIT_MONTHS,
+        ]);
+
         return [
             'name' => fake()->unique()->randomElement([
                 'Desenvolvimento Web com Laravel',
@@ -31,7 +36,10 @@ class CourseFactory extends Factory
                 'Marketing Digital e Redes Sociais',
             ]).' — '.fake()->unique()->numberBetween(1, 999),
             'description' => fake()->sentence(14),
-            'duration' => fake()->randomElement([40, 60, 80, 90, 100, 120]),
+            'duration' => $durationUnit === Course::DURATION_UNIT_MONTHS
+                ? fake()->randomElement([1, 2, 3, 4, 6])
+                : fake()->randomElement([5, 10, 15, 20, 30]),
+            'duration_unit' => $durationUnit,
             'status' => true,
             'value' => fake()->randomElement([25000.00, 40000.00, 45000.00, 55000.00, 65000.00, 75000.00, 85000.00]),
         ];

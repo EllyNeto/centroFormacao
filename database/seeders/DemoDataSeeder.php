@@ -93,49 +93,56 @@ class DemoDataSeeder extends Seeder
             'laravel' => [
                 'name' => 'Desenvolvimento Web Full-Stack (Laravel)',
                 'description' => 'Construção de aplicações web modernas com PHP 8, Laravel, MySQL, APIs REST e boas práticas de engenharia.',
-                'duration' => 120,
+                'duration' => 3,
+                'duration_unit' => Course::DURATION_UNIT_MONTHS,
                 'status' => true,
                 'value' => 65000.00,
             ],
             'cisco' => [
                 'name' => 'Administração de Redes Cisco (CCNA)',
                 'description' => 'Configuração de routers e switches, endereçamento IPv4/IPv6, VLANs, segurança de perímetro e diagnóstico de redes.',
-                'duration' => 90,
+                'duration' => 2,
+                'duration_unit' => Course::DURATION_UNIT_MONTHS,
                 'status' => true,
                 'value' => 75000.00,
             ],
             'excel_bi' => [
                 'name' => 'Excel Avançado e Power BI',
                 'description' => 'Modelação de dados, Power Query, fórmulas avançadas, dashboards executivos e relatórios interactivos.',
-                'duration' => 60,
+                'duration' => 15,
+                'duration_unit' => Course::DURATION_UNIT_DAYS,
                 'status' => true,
                 'value' => 45000.00,
             ],
             'design' => [
                 'name' => 'Design Gráfico e UX/UI',
                 'description' => 'Identidade visual, tipografia, prototipagem de interfaces no Figma e design centrado no utilizador.',
-                'duration' => 80,
+                'duration' => 20,
+                'duration_unit' => Course::DURATION_UNIT_DAYS,
                 'status' => true,
                 'value' => 55000.00,
             ],
             'cyber' => [
                 'name' => 'Cibersegurança e Protecção de Dados',
                 'description' => 'Fundamentos de segurança ofensiva e defensiva, auditoria de sistemas Linux, hardening e resposta a incidentes.',
-                'duration' => 100,
+                'duration' => 3,
+                'duration_unit' => Course::DURATION_UNIT_MONTHS,
                 'status' => true,
                 'value' => 85000.00,
             ],
             'office' => [
                 'name' => 'Informática na Óptica do Utilizador',
-                'description' => 'Domínio essencial de Windows, processador de texto, folhas de cálculo, apresentações e correio electrónico issional.',
-                'duration' => 40,
+                'description' => 'Domínio essencial de Windows, processador de texto, folhas de cálculo, apresentações e correio electrónico profissional.',
+                'duration' => 10,
+                'duration_unit' => Course::DURATION_UNIT_DAYS,
                 'status' => true,
                 'value' => 25000.00,
             ],
             'hardware' => [
                 'name' => 'Manutenção de Computadores e Hardware',
                 'description' => 'Montagem, diagnóstico de avarias, manutenção preventiva e instalação de sistemas operativos (edição suspensa).',
-                'duration' => 60,
+                'duration' => 15,
+                'duration_unit' => Course::DURATION_UNIT_DAYS,
                 'status' => false,
                 'value' => 40000.00,
             ],
@@ -148,6 +155,10 @@ class DemoDataSeeder extends Seeder
                 if ($existing->trashed()) {
                     $existing->restore();
                 }
+                $existing->update([
+                    'duration' => $attributes['duration'],
+                    'duration_unit' => $attributes['duration_unit'],
+                ]);
                 $courses[$key] = $existing;
             } else {
                 $factory = $attributes['status'] ? Course::factory()->active() : Course::factory()->inactive();

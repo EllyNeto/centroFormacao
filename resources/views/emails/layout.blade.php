@@ -13,11 +13,11 @@
                 <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px; width:100%; background-color:#ffffff; border-radius:8px; overflow:hidden; border:1px solid #e3e9ef;">
                     {{-- Cabeçalho --}}
                     <tr>
-                        <td style="background-color:#1d4ed8; padding:24px 32px; text-align:left;">
+                        <td style="background-color:#18181b; padding:24px 32px; text-align:left;">
                             <h1 style="margin:0; font-size:20px; color:#ffffff; font-weight:700;">
                                 {{ config('app.name', 'Centro de Formação') }}
                             </h1>
-                            <p style="margin:6px 0 0; font-size:13px; color:#dbeafe;">
+                            <p style="margin:6px 0 0; font-size:13px; color:#d4d4d8;">
                                 @yield('header_subtitle', 'Notificação Oficial da Secretaria Académica')
                             </p>
                         </td>

@@ -6,6 +6,17 @@
 @section('content')
     <section class="bg-slate-50/70 py-14 sm:py-20">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+            {{-- Alerta de confirmação exibido imediatamente após submeter a inscrição --}}
+            @if (session('success'))
+                <div class="site-no-print mb-6">
+                    <x-site-alert
+                        type="success"
+                        title="Inscrição concluída com sucesso!"
+                        :message="session('success')"
+                    />
+                </div>
+            @endif
+
             <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
                 <div class="text-center">
                     <span class="mx-auto flex size-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
@@ -54,7 +65,7 @@
                     @if ($enrollment->course?->duration)
                         <div class="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
                             <dt class="font-medium text-slate-500">Carga Horária</dt>
-                            <dd class="font-medium text-slate-900 sm:col-span-2">{{ $enrollment->course->duration }} Horas</dd>
+                            <dd class="font-medium text-slate-900 sm:col-span-2">{{ $enrollment->course->formattedDuration(true) }}</dd>
                         </div>
                     @endif
                     <div class="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
@@ -72,7 +83,7 @@
                 </dl>
 
                 <p class="mt-6 rounded-xl bg-slate-100/80 p-4 text-xs leading-relaxed text-slate-600">
-                    Guarde o código <strong class="text-slate-900">{{ $enrollment->formattedCode() }}</strong> para consultar o estado da sua candidatura na página inicial ou apresentar na secretaria.
+                    Guarde o código <strong class="text-slate-900">{{ $enrollment->formattedCode() }}</strong> para consultar o estado da sua candidatura na página de consulta ou apresentar na secretaria.
                 </p>
 
                 <div class="site-no-print mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -84,7 +95,7 @@
                         Imprimir Comprovativo
                     </button>
                     <a
-                        href="{{ route('site.home') }}#consultar-inscricao"
+                        href="{{ route('site.consult.index', ['query' => $enrollment->formattedCode()]) }}"
                         class="inline-flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-5 py-2.5 text-sm font-semibold text-brand-700 transition hover:bg-brand-100"
                     >
                         Consultar Estado

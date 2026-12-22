@@ -15,11 +15,11 @@
 }
 
 :root {
-    /* === Cores principais (azul institucional apenas em botões e símbolos) === */
-    --auth-primary: #1D4ED8;
-    --auth-primary-hover: #1E40AF;
-    --auth-primary-active: #1E3A8A;
-    --auth-primary-ring: rgba(29, 78, 216, 0.14);
+    /* === Cores principais (monocromático preto/grafite) === */
+    --auth-primary: #18181B;
+    --auth-primary-hover: #27272A;
+    --auth-primary-active: #09090B;
+    --auth-primary-ring: rgba(24, 24, 27, 0.12);
 
     /* === Superfície e fundo === */
     --auth-bg: #FFFFFF;
@@ -42,7 +42,7 @@
     --auth-emblem-radius: 14px;
     --auth-emblem-bg: var(--auth-primary);
     --auth-emblem-color: #FFFFFF;
-    --auth-emblem-shadow: 0 8px 20px rgba(29, 78, 216, 0.22);
+    --auth-emblem-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
 
     /* === Tipografia e cores de texto === */
     --auth-font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;

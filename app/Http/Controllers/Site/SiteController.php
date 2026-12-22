@@ -28,47 +28,63 @@ class SiteController extends Controller
     ) {}
 
     /**
-     * Exibe a landing page principal do site com catálogo dinâmico de cursos,
-     * formulário integrado de inscrição online e consulta de estado.
+     * Exibe a página inicial do site público com destaque de cursos e catálogo interactivo.
+     *
+     * Os processos de inscrição online e consulta de estado são tratados nas suas
+     * respectivas páginas dedicadas (`site.enrollment.create` e `site.consult.index`).
      */
-    public function home(Request $request): View
+    public function home(): View
     {
         $courses = Course::query()
             ->where('status', true)
             ->orderBy('name')
-            ->get(['id', 'name', 'description', 'duration', 'status']);
+            ->get(['id', 'name', 'area', 'description', 'image', 'duration', 'duration_unit', 'status']);
 
         $stats = [
             'courses' => $courses->count(),
             'enrollments' => Enrollment::count(),
         ];
 
+        $areaFilters = [
+            'all' => 'Todos',
+            ...Course::AREAS,
+        ];
+
+        $areaCounts = [
+            'all' => $courses->count(),
+            Course::AREA_TECHNOLOGY => 0,
+            Course::AREA_ADMINISTRATION => 0,
+            Course::AREA_OTHER => 0,
+        ];
+
+        foreach ($courses as $course) {
+            $areaKey = $course->resolvedArea();
+            $areaCounts[$areaKey] = ($areaCounts[$areaKey] ?? 0) + 1;
+        }
+
         // Prepara os dados dos cursos em formato serializável (JSON) para o frontend.
         // O campo `image` recebe o URL público da capa resolvida por `Course::coverImageUrl()`,
-        // usado no carrossel do hero, no resumo dinâmico da inscrição e no modal de detalhes.
+        // usado no carrossel do hero e no modal de detalhes da página inicial.
         $coursesPayload = $courses->values()->map(function (Course $course): array {
             return [
                 'id' => $course->id,
                 'name' => $course->name,
+                'area' => $course->resolvedArea(),
+                'area_label' => $course->areaLabel(),
                 'description' => $course->description ?: 'Curso de formação profissional orientado para a prática em sala equipada, com certificação final.',
                 'duration' => (int) $course->duration,
+                'duration_unit' => $course->resolvedDurationUnit(),
+                'duration_label' => $course->formattedDuration(true),
                 'image' => $course->coverImageUrl(),
             ];
         })->all();
 
-        $genders = Enrollment::GENDERS;
-        $shifts = Enrollment::SHIFTS;
-        $selectedCourseId = $request->query('course_id');
-        $selectedShift = $request->query('shift');
-
         return view('site.home.index', compact(
             'courses',
             'coursesPayload',
+            'areaFilters',
+            'areaCounts',
             'stats',
-            'genders',
-            'shifts',
-            'selectedCourseId',
-            'selectedShift',
         ));
     }
 
@@ -86,15 +102,43 @@ class SiteController extends Controller
     }
 
     /**
-     * Lista os cursos activos com suporte a pesquisa textual.
+     * Lista os cursos activos com suporte a pesquisa textual e filtro por área formativa.
      */
     public function courses(Request $request): View
     {
         $search = trim($request->string('q')->toString());
+        $requestedArea = strtolower(trim($request->string('area')->toString()));
+        $selectedArea = array_key_exists($requestedArea, Course::AREAS) ? $requestedArea : 'all';
+
+        $areaFilters = [
+            'all' => 'Todos',
+            ...Course::AREAS,
+        ];
+
+        $activeCoursesMeta = Course::query()
+            ->where('status', true)
+            ->get(['id', 'name', 'area', 'description']);
+
+        $areaCounts = [
+            'all' => $activeCoursesMeta->count(),
+            Course::AREA_TECHNOLOGY => 0,
+            Course::AREA_ADMINISTRATION => 0,
+            Course::AREA_OTHER => 0,
+        ];
+
+        $matchingIds = [];
+        foreach ($activeCoursesMeta as $courseMeta) {
+            $areaKey = $courseMeta->resolvedArea();
+            $areaCounts[$areaKey] = ($areaCounts[$areaKey] ?? 0) + 1;
+
+            if ($selectedArea !== 'all' && $areaKey === $selectedArea) {
+                $matchingIds[] = $courseMeta->id;
+            }
+        }
 
         $query = Course::query()
             ->where('status', true)
-            ->select(['id', 'name', 'description', 'duration', 'status']);
+            ->select(['id', 'name', 'area', 'description', 'image', 'duration', 'duration_unit', 'status']);
 
         if ($search !== '') {
             $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
@@ -105,9 +149,13 @@ class SiteController extends Controller
             });
         }
 
+        if ($selectedArea !== 'all') {
+            $query->whereIn('id', $matchingIds);
+        }
+
         $courses = $query->orderBy('name')->paginate(12)->withQueryString();
 
-        return view('site.course.list.index', compact('courses', 'search'));
+        return view('site.course.list.index', compact('courses', 'search', 'selectedArea', 'areaFilters', 'areaCounts'));
     }
 
     /**

@@ -22,8 +22,8 @@
                         </a>
                     </div>
 
-                    {{-- Formulário com novalidate: desactiva balões HTML5 para validar exclusivamente com alertas do Laravel --}}
-                    <form action="{{ route('course.store') }}" method="POST" novalidate>
+                    {{-- Formulário com novalidate e enctype multipart/form-data para envio da imagem do curso --}}
+                    <form action="{{ route('course.store') }}" method="POST" enctype="multipart/form-data" novalidate>
                         @csrf
                         
                         <div class="card-body p-4">
@@ -35,7 +35,7 @@
                                 {{-- Nome do curso --}}
                                 <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
                                     <label for="name" class="form-label text-primary fw-semibold">
-                                        Nome do Curso 
+                                        Nome 
                                     </label>
                                     <input type="text" name="name" id="name" 
                                            class="form-control @error('name') is-invalid @enderror"
@@ -47,29 +47,42 @@
                                     @enderror
                                 </div>
 
-                                {{-- Carga horária total em horas --}}
+                                {{-- Carga horária: escolha da unidade (Dias ou Meses) e valor do tempo --}}
                                 <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
                                     <label for="duration" class="form-label text-primary fw-semibold">
-                                        Carga Horária
+                                        Carga Horária <span class="text-danger">*</span>
                                     </label>
                                     <div class="input-group">
+                                        <select name="duration_unit" id="duration_unit"
+                                                class="form-select @error('duration_unit') is-invalid @enderror"
+                                                style="max-width: 140px;"
+                                                aria-label="Unidade de tempo da carga horária"
+                                                required>
+                                            @foreach (\App\Models\Course::DURATION_UNITS as $unitKey => $unitLabel)
+                                                <option value="{{ $unitKey }}" {{ old('duration_unit', \App\Models\Course::DURATION_UNIT_DAYS) === $unitKey ? 'selected' : '' }}>
+                                                    {{ $unitLabel }}
+                                                </option>
+                                            @endforeach
+                                        </select>
                                         <input type="number" name="duration" id="duration" 
                                                class="form-control @error('duration') is-invalid @enderror"
                                                value="{{ old('duration') }}" 
-                                               min="1" 
-                                               placeholder="Ex: 40" 
+                                               min="1" max="2000"
+                                               placeholder="Ex: 15" 
                                                required>
-                                        <span class="input-group-text bg-light text-muted">Horas</span>
-                                        @error('duration')
-                                            <div class="invalid-feedback">{{ $message }}</div>
-                                        @enderror
                                     </div>
+                                    @error('duration_unit')
+                                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                                    @enderror
+                                    @error('duration')
+                                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                                    @enderror
                                 </div>
 
                                 {{-- Valor base da propina em Kwanzas --}}
                                 <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
                                     <label for="value" class="form-label text-primary fw-semibold">
-                                        Preço do Curso
+                                        Preço
                                     </label>
                                     <div class="input-group">
                                         <input type="number" name="value" id="value" 
@@ -95,6 +108,39 @@
                                         <option value="0" {{ old('status') === '0' ? 'selected' : '' }}>Inactivo</option>
                                     </select>
                                     @error('status')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                                {{-- Área formativa do curso --}}
+                                <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
+                                    <label for="area" class="form-label text-primary fw-semibold">
+                                        Área Formativa
+                                    </label>
+                                    <select name="area" id="area" class="form-select select2-select @error('area') is-invalid @enderror">
+                                        @foreach (\App\Models\Course::AREAS as $areaKey => $areaLabel)
+                                            <option value="{{ $areaKey }}" {{ old('area', \App\Models\Course::AREA_TECHNOLOGY) === $areaKey ? 'selected' : '' }}>
+                                                {{ $areaLabel }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @error('area')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+
+                                {{-- Imagem ilustrativa do curso --}}
+                                <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
+                                    <label for="image" class="form-label text-primary fw-semibold">
+                                        Imagem de ilustração do curso <span class="text-danger">*</span>
+                                    </label>
+                                    <input class="form-control @error('image') is-invalid @enderror"
+                                           type="file"
+                                           id="image"
+                                           name="image"
+                                           accept="image/jpeg,image/png,image/webp"
+                                           required>
+                                    <small class="form-text text-muted">Formatos aceites: JPG, JPEG, PNG ou WEBP (máx. 4 MB).</small>
+                                    @error('image')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
                                 </div>
@@ -128,5 +174,29 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const unitSelect = document.getElementById('duration_unit');
+        const durationInput = document.getElementById('duration');
+        if (!unitSelect || !durationInput) {
+            return;
+        }
+
+        const placeholders = {
+            days: 'Ex: 15',
+            months: 'Ex: 3',
+        };
+
+        const syncPlaceholder = () => {
+            durationInput.placeholder = placeholders[unitSelect.value] || 'Ex: 15';
+        };
+
+        unitSelect.addEventListener('change', syncPlaceholder);
+        syncPlaceholder();
+    });
+</script>
+@endpush
 
 

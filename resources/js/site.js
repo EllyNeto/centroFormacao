@@ -4,7 +4,7 @@
  * Responsável por:
  * - Revelação suave no scroll, contadores animados e scroll-spy na navegação;
  * - Carrossel interactivo de cursos em destaque no Hero;
- * - Pesquisa instantânea, filtro por carga horária e ordenação do catálogo;
+ * - Pesquisa instantânea, filtro por área formativa e ordenação do catálogo;
  * - Modal animado de detalhes do curso;
  * - Selecção rápida de curso/turno com pré-visualização dinâmica no formulário;
  * - Consulta assíncrona do estado da inscrição (código + BI).
@@ -19,6 +19,98 @@ function createElement(tag, className, text) {
         el.textContent = text;
     }
     return el;
+}
+
+/**
+ * Constrói um alerta visual consistente com `<x-site-alert>` (sucesso, erro, aviso ou informação).
+ */
+function buildSiteAlert(type, title, message, items = []) {
+    const variants = {
+        success: {
+            container: 'border-emerald-200 bg-emerald-50 text-emerald-900',
+            iconWrap: 'bg-emerald-100 text-emerald-700',
+            close: 'text-emerald-700 hover:bg-emerald-100',
+            role: 'status',
+            iconPath: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline>',
+        },
+        error: {
+            container: 'border-red-200 bg-red-50 text-red-900',
+            iconWrap: 'bg-red-100 text-red-700',
+            close: 'text-red-700 hover:bg-red-100',
+            role: 'alert',
+            iconPath: '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>',
+        },
+        warning: {
+            container: 'border-amber-200 bg-amber-50 text-amber-900',
+            iconWrap: 'bg-amber-100 text-amber-700',
+            close: 'text-amber-700 hover:bg-amber-100',
+            role: 'alert',
+            iconPath: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line>',
+        },
+        info: {
+            container: 'border-zinc-200 bg-zinc-50 text-zinc-900',
+            iconWrap: 'bg-zinc-200/80 text-zinc-800',
+            close: 'text-zinc-700 hover:bg-zinc-200/70',
+            role: 'status',
+            iconPath: '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line>',
+        },
+    };
+
+    const variant = variants[type] || variants.info;
+    const wrapper = createElement(
+        'div',
+        `flex items-start gap-3 rounded-2xl border p-4 text-sm shadow-xs ${variant.container}`
+    );
+    wrapper.setAttribute('data-site-alert', '');
+    wrapper.setAttribute('role', variant.role);
+
+    const iconWrap = createElement(
+        'span',
+        `mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl ${variant.iconWrap}`
+    );
+    iconWrap.setAttribute('aria-hidden', 'true');
+    iconWrap.innerHTML = `<svg class="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">${variant.iconPath}</svg>`;
+
+    const body = createElement('div', 'min-w-0 flex-1');
+    if (title) {
+        body.appendChild(createElement('p', 'font-semibold leading-snug', title));
+    }
+    if (message) {
+        body.appendChild(createElement('p', `${title ? 'mt-1 ' : ''}leading-relaxed`, message));
+    }
+    if (Array.isArray(items) && items.length > 0) {
+        const list = createElement('ul', 'mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed sm:text-sm');
+        items.forEach((item) => {
+            list.appendChild(createElement('li', '', item));
+        });
+        body.appendChild(list);
+    }
+
+    const closeBtn = createElement(
+        'button',
+        `inline-flex size-7 shrink-0 items-center justify-center rounded-lg transition ${variant.close}`
+    );
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('data-alert-close', '');
+    closeBtn.setAttribute('aria-label', 'Fechar alerta');
+    closeBtn.innerHTML = '<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>';
+    closeBtn.addEventListener('click', () => wrapper.remove());
+
+    wrapper.appendChild(iconWrap);
+    wrapper.appendChild(body);
+    wrapper.appendChild(closeBtn);
+
+    return wrapper;
+}
+
+function initDismissibleAlerts() {
+    document.addEventListener('click', (event) => {
+        const closeBtn = event.target.closest('[data-alert-close]');
+        if (!closeBtn) {
+            return;
+        }
+        closeBtn.closest('[data-site-alert]')?.remove();
+    });
 }
 
 function initMobileMenu() {
@@ -237,7 +329,7 @@ function initHeroCarousel(coursesList, onSelectCourse) {
             imgEl.alt = course.name;
         }
         if (durationEl) {
-            durationEl.textContent = `${course.duration} Horas`;
+            durationEl.textContent = course.duration_label || `${course.duration} Dias`;
         }
         if (titleEl) {
             titleEl.textContent = course.name;
@@ -301,22 +393,19 @@ function initCatalogAndEnrollment(coursesList) {
     const cards = grid ? Array.from(grid.querySelectorAll('[data-course-card]')) : [];
     const searchInput = document.querySelector('[data-course-search]');
     const sortSelect = document.querySelector('[data-course-sort]');
-    const filterButtons = Array.from(document.querySelectorAll('[data-duration-filter]'));
+    const filterButtons = Array.from(document.querySelectorAll('[data-area-filter]'));
     const countLabel = document.querySelector('[data-courses-count]');
     const emptyState = document.querySelector('[data-courses-empty]');
     const resetBtn = document.querySelector('[data-reset-course-filters]');
     const heroSearchForm = document.querySelector('[data-hero-search-form]');
     const heroSearchInput = document.querySelector('[data-hero-search-input]');
 
-    let activeDurationFilter = 'all';
+    let activeAreaFilter = 'all';
 
     const updateFilterButtonStyles = () => {
         filterButtons.forEach((btn) => {
-            const isSelected = btn.getAttribute('data-duration-filter') === activeDurationFilter;
+            const isSelected = btn.getAttribute('data-area-filter') === activeAreaFilter;
             btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-            btn.className = isSelected
-                ? 'rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition'
-                : 'rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100';
         });
     };
 
@@ -332,20 +421,12 @@ function initCatalogAndEnrollment(coursesList) {
         cards.forEach((card) => {
             const name = card.getAttribute('data-name') || '';
             const description = card.getAttribute('data-description') || '';
-            const duration = Number(card.getAttribute('data-duration') || '0');
+            const area = card.getAttribute('data-area') || 'diversos';
 
             const matchesTerm = term === '' || name.includes(term) || description.includes(term);
+            const matchesArea = activeAreaFilter === 'all' || area === activeAreaFilter;
 
-            let matchesDuration = true;
-            if (activeDurationFilter === 'short') {
-                matchesDuration = duration <= 40;
-            } else if (activeDurationFilter === 'medium') {
-                matchesDuration = duration > 40 && duration <= 80;
-            } else if (activeDurationFilter === 'long') {
-                matchesDuration = duration > 80;
-            }
-
-            const isVisible = matchesTerm && matchesDuration;
+            const isVisible = matchesTerm && matchesArea;
             card.classList.toggle('hidden', !isVisible);
             if (isVisible) {
                 visibleCards.push(card);
@@ -380,14 +461,14 @@ function initCatalogAndEnrollment(coursesList) {
 
     filterButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
-            activeDurationFilter = btn.getAttribute('data-duration-filter') || 'all';
+            activeAreaFilter = btn.getAttribute('data-area-filter') || 'all';
             updateFilterButtonStyles();
             applyCatalogFilters();
         });
     });
 
     resetBtn?.addEventListener('click', () => {
-        activeDurationFilter = 'all';
+        activeAreaFilter = 'all';
         if (searchInput) {
             searchInput.value = '';
         }
@@ -417,6 +498,17 @@ function initCatalogAndEnrollment(coursesList) {
     const summaryDescription = document.querySelector('[data-summary-description]');
     const summaryDuration = document.querySelector('[data-summary-duration]');
     const summaryShift = document.querySelector('[data-summary-shift]');
+    const sideCourseOptions = Array.from(document.querySelectorAll('[data-select-course-option]'));
+
+    const syncSideCourseOptions = (selectedId) => {
+        sideCourseOptions.forEach((btn) => {
+            const isSelected = selectedId !== '' && btn.getAttribute('data-select-course-option') === String(selectedId);
+            btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+            btn.className = isSelected
+                ? 'group block w-full rounded-2xl border border-white/40 bg-white/10 p-4 text-left shadow-xs transition'
+                : 'group block w-full rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-left transition hover:border-white/25 hover:bg-white/[0.08]';
+        });
+    };
 
     const getSelectedShift = () => {
         const checked = shiftRadios.find((radio) => radio.checked);
@@ -429,6 +521,7 @@ function initCatalogAndEnrollment(coursesList) {
         }
 
         const course = coursesMap.get(String(courseSelect.value));
+        syncSideCourseOptions(String(courseSelect.value || ''));
 
         if (summaryShift) {
             summaryShift.textContent = getSelectedShift();
@@ -459,7 +552,7 @@ function initCatalogAndEnrollment(coursesList) {
             summaryDescription.textContent = course.description;
         }
         if (summaryDuration) {
-            summaryDuration.textContent = `${course.duration} Horas`;
+            summaryDuration.textContent = course.duration_label || `${course.duration} Dias`;
         }
 
         if (animate && summaryCard) {
@@ -469,22 +562,36 @@ function initCatalogAndEnrollment(coursesList) {
         }
     };
 
+    const enrollBaseUrl = document.querySelector('[data-enroll-base-url]')?.getAttribute('data-enroll-base-url') || '/pre-inscricao';
+
     const selectCourseForEnrollment = (courseId) => {
-        if (courseSelect) {
-            courseSelect.value = String(courseId);
-            renderEnrollmentSummary(true);
+        if (!courseSelect) {
+            const targetUrl = new URL(enrollBaseUrl, window.location.origin);
+            targetUrl.searchParams.set('course_id', String(courseId));
+            window.location.href = targetUrl.toString();
+            return;
         }
 
-        document.getElementById('inscricao')?.scrollIntoView({ behavior: 'smooth' });
+        courseSelect.value = String(courseId);
+        renderEnrollmentSummary(true);
+
         const nameInput = document.getElementById('enroll_name');
         if (nameInput && !nameInput.value) {
-            setTimeout(() => nameInput.focus({ preventScroll: true }), 450);
+            setTimeout(() => nameInput.focus({ preventScroll: true }), 250);
         }
     };
 
     courseSelect?.addEventListener('change', () => renderEnrollmentSummary(true));
     shiftRadios.forEach((radio) => {
         radio.addEventListener('change', () => renderEnrollmentSummary(false));
+    });
+    sideCourseOptions.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const courseId = btn.getAttribute('data-select-course-option');
+            if (courseId) {
+                selectCourseForEnrollment(courseId);
+            }
+        });
     });
     renderEnrollmentSummary(false);
 
@@ -497,9 +604,68 @@ function initCatalogAndEnrollment(coursesList) {
         });
     });
 
-    // Evitar submissão duplicada
+    // Validação com alerta visual na inscrição e prevenção de submissão duplicada
     const enrollmentForm = document.querySelector('[data-enrollment-form]');
-    enrollmentForm?.addEventListener('submit', () => {
+    const enrollmentClientAlert = document.querySelector('[data-enrollment-client-alert]');
+
+    enrollmentForm?.addEventListener('submit', (event) => {
+        const requiredFields = [
+            { selector: '[name="name"]', label: 'Informe o seu nome completo.' },
+            { selector: '[name="number_of_identify"]', label: 'Informe o número do Bilhete de Identidade.' },
+            { selector: '[name="gender"]', label: 'Seleccione o género.' },
+            { selector: '[name="email"]', label: 'Informe o seu endereço de email.' },
+            { selector: '[name="phone"]', label: 'Informe o seu número de contacto.' },
+            { selector: '[name="course_id"]', label: 'Seleccione o curso pretendido.' },
+        ];
+
+        const missingMessages = [];
+        let firstInvalidEl = null;
+
+        requiredFields.forEach(({ selector, label }) => {
+            const field = enrollmentForm.querySelector(selector);
+            if (!field) {
+                return;
+            }
+            const value = String(field.value || '').trim();
+            if (!value) {
+                missingMessages.push(label);
+                if (!firstInvalidEl) {
+                    firstInvalidEl = field;
+                }
+            }
+        });
+
+        const hasSelectedShift = Boolean(enrollmentForm.querySelector('[name="shift"]:checked'));
+        if (!hasSelectedShift) {
+            missingMessages.push('Seleccione o turno preferencial.');
+        }
+
+        if (missingMessages.length > 0) {
+            event.preventDefault();
+
+            if (enrollmentClientAlert) {
+                enrollmentClientAlert.innerHTML = '';
+                enrollmentClientAlert.classList.remove('hidden');
+                enrollmentClientAlert.appendChild(
+                    buildSiteAlert(
+                        'error',
+                        'Preencha os campos obrigatórios antes de submeter:',
+                        '',
+                        missingMessages
+                    )
+                );
+                enrollmentClientAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            firstInvalidEl?.focus({ preventScroll: true });
+            return;
+        }
+
+        if (enrollmentClientAlert) {
+            enrollmentClientAlert.innerHTML = '';
+            enrollmentClientAlert.classList.add('hidden');
+        }
+
         const submitBtn = enrollmentForm.querySelector('[data-submit-btn]');
         if (submitBtn) {
             submitBtn.disabled = true;
@@ -532,7 +698,7 @@ function initCatalogAndEnrollment(coursesList) {
             modalImage.alt = course.name;
         }
         if (modalDuration) {
-            modalDuration.textContent = `${course.duration} Horas`;
+            modalDuration.textContent = course.duration_label || `${course.duration} Dias`;
         }
         if (modalTitle) {
             modalTitle.textContent = course.name;
@@ -574,76 +740,126 @@ function initCatalogAndEnrollment(coursesList) {
 
 function initEnrollmentLookup() {
     const form = document.querySelector('[data-lookup-form]');
-    const feedback = document.querySelector('[data-lookup-feedback]');
+    const alertBox = document.querySelector('[data-lookup-alert]');
+    const serverAlerts = document.querySelector('[data-lookup-server-alerts]');
+    const resultsBox = document.querySelector('[data-lookup-results]');
     const submitBtn = document.querySelector('[data-lookup-submit]');
 
-    if (!form || !feedback) {
+    if (!form || !alertBox || !resultsBox) {
         return;
     }
 
-    const renderError = (message) => {
-        feedback.innerHTML = '';
-        feedback.classList.remove('hidden');
-        feedback.appendChild(
-            createElement('div', 'rounded-xl border border-red-400/30 bg-red-500/15 px-4 py-3 text-sm text-red-100', message)
-        );
+    const statusBadgeClass = (status) => {
+        switch (status) {
+            case 'Matriculado':
+            case 'Pago':
+                return 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-200';
+            case 'Lista de Espera':
+            case 'Pendente':
+                return 'bg-amber-100 text-amber-800 ring-1 ring-amber-200';
+            case 'Cancelado':
+                return 'bg-red-100 text-red-800 ring-1 ring-red-200';
+            default:
+                return 'bg-zinc-100 text-zinc-800 ring-1 ring-zinc-200';
+        }
     };
 
-    const renderResults = (items) => {
-        feedback.innerHTML = '';
-        feedback.classList.remove('hidden');
+    const showLookupAlert = (type, title, message) => {
+        if (serverAlerts) {
+            serverAlerts.innerHTML = '';
+        }
+        alertBox.innerHTML = '';
+        alertBox.classList.remove('hidden');
+        alertBox.appendChild(buildSiteAlert(type, title, message));
+    };
 
-        const list = createElement('div', 'space-y-3');
+    const clearResults = () => {
+        resultsBox.innerHTML = '';
+        resultsBox.classList.add('hidden');
+    };
+
+    const renderResults = (items, successMessage) => {
+        showLookupAlert(
+            'success',
+            items.length === 1 ? 'Inscrição encontrada' : `${items.length} inscrições encontradas`,
+            successMessage || 'Consulte abaixo os detalhes e o estado actual da sua candidatura.'
+        );
+
+        resultsBox.innerHTML = '';
+        resultsBox.classList.remove('hidden');
+        resultsBox.classList.add('mt-6', 'space-y-4');
 
         items.forEach((data) => {
-            const card = createElement('div', 'rounded-2xl border border-slate-700 bg-slate-900/95 p-5 text-slate-100');
+            const card = createElement('div', 'rounded-2xl border border-slate-200 bg-slate-50/70 p-5 text-slate-900');
 
-            const header = createElement('div', 'flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3.5');
+            const header = createElement('div', 'flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3.5');
             const titleWrap = createElement('div');
-            titleWrap.appendChild(createElement('p', 'font-mono text-xs font-semibold tracking-wider text-brand-400 uppercase', data.code));
-            titleWrap.appendChild(createElement('h3', 'mt-0.5 text-base font-bold text-white', data.name));
+            titleWrap.appendChild(createElement('p', 'font-mono text-xs font-semibold tracking-wider text-brand-600 uppercase', data.code));
+            titleWrap.appendChild(createElement('h3', 'mt-0.5 text-base font-bold text-slate-950', data.name));
 
-            const statusBadge = createElement('span', 'rounded-full bg-brand-600/25 px-3 py-1 text-xs font-semibold text-brand-100 ring-1 ring-brand-400/40', `Estado: ${data.status}`);
+            const statusBadge = createElement(
+                'span',
+                `rounded-full px-3 py-1 text-xs font-semibold ${statusBadgeClass(data.status)}`,
+                `Estado: ${data.status}`
+            );
             header.appendChild(titleWrap);
             header.appendChild(statusBadge);
             card.appendChild(header);
 
-            const details = createElement('dl', 'mt-4 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3');
+            const details = createElement('dl', 'mt-4 grid grid-cols-1 gap-3 text-xs sm:grid-cols-4');
             const addDetail = (label, value) => {
-                const item = createElement('div', 'rounded-xl bg-slate-800/70 p-3');
-                item.appendChild(createElement('dt', 'text-slate-400', label));
-                item.appendChild(createElement('dd', 'mt-1 font-semibold text-white', value));
+                const item = createElement('div', 'rounded-xl border border-slate-200/80 bg-white p-3');
+                item.appendChild(createElement('dt', 'text-slate-500', label));
+                item.appendChild(createElement('dd', 'mt-1 font-semibold text-slate-950', value));
                 details.appendChild(item);
             };
 
             addDetail('Curso', data.course_name);
-            addDetail('Carga Horária', `${data.course_duration} Horas`);
+            addDetail('Carga Horária', data.course_duration_label || `${data.course_duration} Dias`);
             addDetail('Turno Preferencial', data.shift);
+            addDetail('Data de Submissão', data.submitted_at || '—');
             card.appendChild(details);
 
-            card.appendChild(createElement('p', 'mt-4 text-xs leading-relaxed text-slate-300', data.next_step));
-            list.appendChild(card);
+            card.appendChild(
+                createElement('p', 'mt-4 rounded-xl bg-white p-3.5 text-xs leading-relaxed text-slate-700 ring-1 ring-slate-200/80', data.next_step)
+            );
+            resultsBox.appendChild(card);
         });
+    };
 
-        feedback.appendChild(list);
+    const setLoading = (isLoading) => {
+        if (!submitBtn) {
+            return;
+        }
+        submitBtn.disabled = isLoading;
+        const labelSpan = submitBtn.querySelector('span');
+        if (labelSpan) {
+            labelSpan.textContent = isLoading ? 'A consultar...' : 'Consultar';
+        } else {
+            submitBtn.textContent = isLoading ? 'A consultar...' : 'Consultar';
+        }
     };
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
 
-        const url = form.getAttribute('data-lookup-url');
+        const url = form.getAttribute('data-lookup-url') || form.getAttribute('action');
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-        const query = form.querySelector('[name="query"]')?.value.trim() || '';
+        const queryInput = form.querySelector('[name="query"]');
+        const query = queryInput?.value.trim() || '';
 
         if (!query) {
-            renderError('Digite o código da inscrição (ex.: INS-0001) ou o número do BI para consultar.');
+            clearResults();
+            showLookupAlert(
+                'warning',
+                'Campo obrigatório',
+                'Digite o código da inscrição (ex.: INS-0001) ou o número do Bilhete de Identidade para consultar.'
+            );
+            queryInput?.focus();
             return;
         }
 
-        if (submitBtn) {
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'A consultar...';
-        }
+        setLoading(true);
 
         try {
             const response = await fetch(url, {
@@ -659,10 +875,19 @@ function initEnrollmentLookup() {
             const payload = await response.json().catch(() => ({}));
 
             if (!response.ok) {
+                clearResults();
                 const firstFieldError = payload.errors
                     ? Object.values(payload.errors).flat()[0]
                     : null;
-                renderError(firstFieldError || payload.message || 'Não foi possível consultar a inscrição neste momento.');
+                const title = response.status === 404
+                    ? 'Nenhuma inscrição encontrada'
+                    : (response.status === 422 ? 'Formato inválido' : 'Não foi possível consultar');
+
+                showLookupAlert(
+                    'error',
+                    title,
+                    firstFieldError || payload.message || 'Não foi possível consultar a inscrição neste momento.'
+                );
                 return;
             }
 
@@ -671,21 +896,31 @@ function initEnrollmentLookup() {
                 : (payload.enrollment ? [payload.enrollment] : []);
 
             if (results.length > 0) {
-                renderResults(results);
+                renderResults(results, payload.message);
+            } else {
+                clearResults();
+                showLookupAlert(
+                    'error',
+                    'Nenhuma inscrição encontrada',
+                    'Não encontrámos nenhuma inscrição com os dados indicados.'
+                );
             }
         } catch {
-            renderError('Erro de ligação ao servidor. Verifique a sua ligação e tente novamente.');
+            clearResults();
+            showLookupAlert(
+                'error',
+                'Erro de ligação',
+                'Não foi possível contactar o servidor. Verifique a sua ligação à internet e tente novamente.'
+            );
         } finally {
-            if (submitBtn) {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Consultar';
-            }
+            setLoading(false);
         }
     });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
     initMobileMenu();
+    initDismissibleAlerts();
     initScrollEffects();
     initUppercaseInputs();
     const coursesList = loadCoursesData();

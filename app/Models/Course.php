@@ -24,13 +24,54 @@ class Course extends Model
     /** Tabela associada ao modelo na base de dados. */
     protected $table = 'courses';
 
+    /** Identificadores estáveis das áreas formativas dos cursos. */
+    public const AREA_TECHNOLOGY = 'tecnologia';
+
+    public const AREA_ADMINISTRATION = 'administracao';
+
+    public const AREA_OTHER = 'diversos';
+
+    /**
+     * Áreas formativas disponíveis para classificação e filtragem de cursos no site.
+     *
+     * @var array<string, string>
+     */
+    public const AREAS = [
+        self::AREA_TECHNOLOGY => 'Tecnologia',
+        self::AREA_ADMINISTRATION => 'Administração',
+        self::AREA_OTHER => 'Diversos',
+    ];
+
+    /** Identificadores estáveis das unidades de duração dos cursos. */
+    public const DURATION_UNIT_DAYS = 'days';
+
+    public const DURATION_UNIT_MONTHS = 'months';
+
+    /**
+     * Unidades de tempo suportadas para a carga horária / duração dos cursos.
+     *
+     * @var array<string, string>
+     */
+    public const DURATION_UNITS = [
+        self::DURATION_UNIT_DAYS => 'Dias',
+        self::DURATION_UNIT_MONTHS => 'Meses',
+    ];
+
+    /** Valores predefinidos para atributos não preenchidos explicitamente. */
+    protected $attributes = [
+        'duration_unit' => self::DURATION_UNIT_DAYS,
+    ];
+
     /** Campos permitidos para atribuição em massa. */
     protected $fillable = [
         'name',
+        'area',
         'description',
         'duration',
+        'duration_unit',
         'status',
         'value',
+        'image',
     ];
 
     /** Conversões automáticas de tipos para atributos do modelo. */
@@ -65,20 +106,31 @@ class Course extends Model
     }
 
     /**
-     * Resolve o caminho relativo da imagem de capa associada ao nome do curso.
+     * Resolve o caminho relativo da imagem de capa associada ao curso.
      *
-     * Como a tabela `courses` não possui coluna própria para imagem, a capa é
-     * resolvida dinamicamente em três níveis de prioridade:
-     * 1. Ficheiro personalizado em `public/site/img/courses/{slug}.{ext}` com o slug exacto do curso;
-     * 2. Correspondência automática por palavras-chave no mapa temático (`$themeMap`);
-     * 3. Imagem genérica predefinida (`site/img/courses/general-training.jpg`).
+     * A capa é resolvida dinamicamente em quatro níveis de prioridade:
+     * 1. Imagem carregada e guardada na coluna `image` (armazenada em `storage/app/public/courses/`);
+     * 2. Ficheiro personalizado em `public/site/img/courses/{slug}.{ext}` com o slug exacto do curso;
+     * 3. Correspondência automática por palavras-chave no mapa temático (`$themeMap`);
+     * 4. Imagem genérica predefinida (`site/img/courses/general-training.jpg`).
      */
     public function coverImagePath(): string
     {
+        // 1. Prioriza a imagem carregada directamente no registo do curso.
+        if (is_string($this->image) && trim($this->image) !== '') {
+            $storedImage = ltrim(trim($this->image), '/');
+
+            if (str_starts_with($storedImage, 'storage/') || str_starts_with($storedImage, 'site/')) {
+                return $storedImage;
+            }
+
+            return "storage/{$storedImage}";
+        }
+
         $name = (string) ($this->name ?? '');
         $slug = Str::slug($name);
 
-        // 1. Procura primeiro uma imagem específica com o slug exacto do nome do curso
+        // 2. Procura uma imagem específica com o slug exacto do nome do curso
         //    (ex.: "Desenvolvimento Web" -> `public/site/img/courses/desenvolvimento-web.jpg`).
         if ($slug !== '' && function_exists('app') && app()->bound('path.public')) {
             foreach (['jpg', 'jpeg', 'png', 'webp'] as $extension) {
@@ -154,6 +206,129 @@ class Course extends Model
      */
     public function coverImageUrl(): string
     {
+        if (is_string($this->image) && preg_match('#^https?://#i', trim($this->image)) === 1) {
+            return trim($this->image);
+        }
+
         return asset($this->coverImagePath());
+    }
+
+    /**
+     * Resolve a chave da área formativa do curso (`tecnologia`, `administracao` ou `diversos`).
+     *
+     * Prioriza a área guardada explicitamente na coluna `area`; quando está vazia
+     * (registos antigos ou criados sem área), classifica automaticamente a partir
+     * do nome e descrição do curso.
+     */
+    public function resolvedArea(): string
+    {
+        if (is_string($this->area)) {
+            $explicitArea = Str::lower(trim($this->area));
+
+            if (array_key_exists($explicitArea, self::AREAS)) {
+                return $explicitArea;
+            }
+        }
+
+        $haystack = Str::lower(Str::ascii(trim(((string) ($this->name ?? '')).' '.((string) ($this->description ?? '')))));
+
+        $technologyKeywords = [
+            'ciber', 'seguranca informatica', 'proteccao de dados', 'protecao de dados',
+            'hacking', 'pentest', 'forense', 'firewall',
+            'redes de computadores', 'redes cisco', 'administracao de redes', 'cisco', 'ccna', 'ccnp', 'mikrotik',
+            'servidor', 'server', 'sistemas linux', 'linux', 'telecom', 'infra-estrutura', 'infraestrutura',
+            'cloud', 'aws', 'azure', 'devops',
+            'excel', 'power bi', 'powerbi', 'analise de dados', 'base de dados', 'bases de dados',
+            'sql', 'analytics', 'dashboard',
+            'design', 'ux', 'ui', 'figma', 'photoshop', 'illustrator', 'corel', 'multimedia', 'autocad',
+            'desenvolvimento', 'web', 'laravel', 'php', 'programacao', 'software', 'full-stack', 'fullstack',
+            'frontend', 'backend', 'python', 'java', 'javascript', 'react', 'node', 'mobile', 'flutter', 'codigo',
+            'hardware', 'manutencao de computadores', 'computadores', 'electronica', 'eletronica',
+            'suporte tecnico', 'helpdesk',
+            'informatica', 'optica do utilizador', 'office', 'word', 'powerpoint', 'computacao', 'windows', 'tecnologia',
+        ];
+
+        foreach ($technologyKeywords as $keyword) {
+            if (str_contains($haystack, $keyword)) {
+                return self::AREA_TECHNOLOGY;
+            }
+        }
+
+        $administrationKeywords = [
+            'contabilidade', 'financas', 'gestao', 'administracao', 'recursos humanos',
+            'marketing', 'vendas', 'empreendedorismo', 'economia', 'fiscal',
+            'projecto', 'projeto', 'logistica', 'negocio', 'comercial', 'secretariado',
+            'auditoria', 'lideranca', 'direito', 'empresarial',
+        ];
+
+        foreach ($administrationKeywords as $keyword) {
+            if (str_contains($haystack, $keyword)) {
+                return self::AREA_ADMINISTRATION;
+            }
+        }
+
+        return self::AREA_OTHER;
+    }
+
+    /**
+     * Devolve o rótulo legível da área formativa do curso.
+     */
+    public function areaLabel(): string
+    {
+        return self::AREAS[$this->resolvedArea()] ?? self::AREAS[self::AREA_OTHER];
+    }
+
+    /**
+     * Resolve a unidade de duração válida do curso (`days` ou `months`).
+     */
+    public function resolvedDurationUnit(): string
+    {
+        if (is_string($this->duration_unit)) {
+            $unit = Str::lower(trim($this->duration_unit));
+
+            if (array_key_exists($unit, self::DURATION_UNITS)) {
+                return $unit;
+            }
+        }
+
+        return self::DURATION_UNIT_DAYS;
+    }
+
+    /**
+     * Formata a carga horária com o singular/plural correcto da unidade seleccionada
+     * (ex.: "1 dia", "15 dias", "1 mês", "3 meses" ou capitalizado: "1 Dia", "15 Dias", "1 Mês", "3 Meses").
+     */
+    public function formattedDuration(bool $capitalized = false): string
+    {
+        $amount = (int) $this->duration;
+        $isSingular = $amount === 1;
+
+        $unitLabel = match ($this->resolvedDurationUnit()) {
+            self::DURATION_UNIT_MONTHS => $isSingular ? ($capitalized ? 'Mês' : 'mês') : ($capitalized ? 'Meses' : 'meses'),
+            default => $isSingular ? ($capitalized ? 'Dia' : 'dia') : ($capitalized ? 'Dias' : 'dias'),
+        };
+
+        return "{$amount} {$unitLabel}";
+    }
+
+    /**
+     * Formata a duração de forma compacta para badges ou selectores (ex.: "15 dias", "3 meses").
+     */
+    public function shortDuration(): string
+    {
+        return $this->formattedDuration();
+    }
+
+    /**
+     * Converte a duração para um valor comparável (em dias) para ordenação consistente no catálogo.
+     */
+    public function durationInHoursForSorting(): int
+    {
+        $amount = (int) $this->duration;
+
+        return match ($this->resolvedDurationUnit()) {
+            self::DURATION_UNIT_MONTHS => $amount * 30,
+            default => $amount,
+        };
     }
 }

@@ -24,7 +24,7 @@ class CreateCoursesTable extends Migration
 
             // Dados principais e descrição do curso
             $table->string('name');
-            $table->text('description')->nullable();
+            $table->text('description');
 
             // Carga horária (em horas), estado activo/inactivo e valor da propina
             $table->integer('duration');

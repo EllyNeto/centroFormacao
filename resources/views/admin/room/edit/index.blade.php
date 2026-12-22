@@ -45,7 +45,7 @@
                                             <option value="">Seleccione o Curso...</option>
                                             @foreach($courses as $course)
                                                 <option value="{{ $course->id }}" {{ old('course_id', $room->course_id) == $course->id ? 'selected' : '' }}>
-                                                    {{ $course->name }} ({{ $course->duration }}h - {{ number_format($course->value, 2, ',', '.') }} Kz)
+                                                    {{ $course->name }} ({{ $course->shortDuration() }} - {{ number_format($course->value, 2, ',', '.') }} Kz)
                                                 </option>
                                             @endforeach
                                         </select>

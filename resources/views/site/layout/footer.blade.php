@@ -33,13 +33,13 @@
                         <a href="{{ route('site.home') }}#cursos" class="text-slate-400 transition hover:text-white">Cursos Disponíveis</a>
                     </li>
                     <li>
-                        <a href="{{ route('site.home') }}#inscricao" class="text-slate-400 transition hover:text-white">Inscrição Online</a>
+                        <a href="{{ route('site.enrollment.create') }}" class="text-slate-400 transition hover:text-white">Inscrição Online</a>
                     </li>
                     <li>
-                        <a href="{{ route('site.home') }}#consultar-inscricao" class="text-slate-400 transition hover:text-white">Consultar Inscrição</a>
+                        <a href="{{ route('site.consult.index') }}" class="text-slate-400 transition hover:text-white">Consultar Inscrição</a>
                     </li>
                     <li>
-                        <a href="{{ route('site.home') }}#contactos" class="text-slate-400 transition hover:text-white">Contactos</a>
+                        <a href="{{ route('site.contact.index') }}" class="text-slate-400 transition hover:text-white">Contactos</a>
                     </li>
                 </ul>
             </div>
@@ -61,8 +61,8 @@
         <div class="mt-10 flex flex-col items-center justify-between gap-3 border-t border-slate-800/80 pt-6 text-xs text-slate-500 sm:flex-row">
             <p>&copy; {{ date('Y') }} Centro de Formação. Todos os direitos reservados.</p>
             <div class="flex items-center gap-5">
-                <a href="{{ route('site.home') }}#inscricao" class="transition hover:text-slate-300">Inscrição Online</a>
-                <a href="{{ route('site.home') }}#consultar-inscricao" class="transition hover:text-slate-300">Consultar Inscrição</a>
+                <a href="{{ route('site.enrollment.create') }}" class="transition hover:text-slate-300">Inscrição Online</a>
+                <a href="{{ route('site.consult.index') }}" class="transition hover:text-slate-300">Consultar Inscrição</a>
             </div>
         </div>
     </div>

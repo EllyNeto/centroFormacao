@@ -53,7 +53,7 @@
                 <small>Activos</small>
                 <strong>{{ $totals['active'] }}</strong>
             </div>
-            <div class="kpi-box">
+            <div class="kpi-box kpi-box-danger">
                 <small>Desactivados</small>
                 <strong>{{ $totals['disabled'] }}</strong>
             </div>

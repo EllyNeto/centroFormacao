@@ -24,21 +24,25 @@
 
     function getThemeColors() {
         var isDark = document.body.getAttribute('data-theme-version') === 'dark';
-        var primary = readCssVar('--primary', '#1D4ED8');
-        var sky = readCssVar('--ac-sky', '#0EA5E9');
+        var primary = readCssVar('--primary', '#18181B');
         var emerald = readCssVar('--ac-emerald', '#16A34A');
-        var amber = readCssVar('--ac-amber', '#F59E0B');
+        var amber = readCssVar('--ac-amber', '#D97706');
 
         return {
-            primary: isDark ? '#3B82F6' : primary,
-            sky: sky,
+            primary: isDark ? '#FAFAFA' : primary,
+            grayDark: isDark ? '#A1A1AA' : '#52525B',
+            grayMid: isDark ? '#71717A' : '#A1A1AA',
+            grayLight: isDark ? '#3F3F46' : '#D4D4D8',
             emerald: emerald,
             amber: amber,
-            textColor: isDark ? '#94A3B8' : '#475569',
-            gridColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)',
-            tooltipBg: isDark ? '#0B1120' : '#0F172A',
-            borderBg: isDark ? '#111827' : '#FFFFFF',
-            pointBg: isDark ? '#111827' : '#FFFFFF'
+            areaTop: isDark ? 'rgba(250, 250, 250, 0.18)' : 'rgba(24, 24, 27, 0.16)',
+            areaMid: isDark ? 'rgba(250, 250, 250, 0.05)' : 'rgba(24, 24, 27, 0.04)',
+            areaBottom: isDark ? 'rgba(250, 250, 250, 0.0)' : 'rgba(24, 24, 27, 0.0)',
+            textColor: isDark ? '#A1A1AA' : '#52525B',
+            gridColor: isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(24, 24, 27, 0.07)',
+            tooltipBg: isDark ? '#09090B' : '#18181B',
+            borderBg: isDark ? '#18181B' : '#FFFFFF',
+            pointBg: isDark ? '#18181B' : '#FFFFFF'
         };
     }
 
@@ -119,9 +123,9 @@
 
         if (mode === 'finance') {
             var areaGradient = ctx2d.createLinearGradient(0, 0, 0, 260);
-            areaGradient.addColorStop(0, 'rgba(29, 78, 216, 0.24)');
-            areaGradient.addColorStop(0.75, 'rgba(29, 78, 216, 0.05)');
-            areaGradient.addColorStop(1, 'rgba(29, 78, 216, 0.0)');
+            areaGradient.addColorStop(0, colors.areaTop);
+            areaGradient.addColorStop(0.75, colors.areaMid);
+            areaGradient.addColorStop(1, colors.areaBottom);
 
             var revenueSeries = chartData.monthlyRevenue || [];
             var hasRevenueData = revenueSeries.some(function (val) { return Number(val) > 0; });
@@ -288,7 +292,7 @@
 
             var courseCounts = chartData.courseCounts || [];
             var courseLabels = chartData.courseLabels || [];
-            var courseColors = [colors.primary, colors.sky, colors.emerald, colors.amber];
+            var courseColors = [colors.primary, colors.grayDark, colors.grayMid, colors.grayLight];
             var totalCourses = courseCounts.reduce(function (a, b) { return a + (Number(b) || 0); }, 0);
 
             courseChartInstance = new Chart(ctxCourse.getContext('2d'), {
@@ -298,7 +302,7 @@
                     datasets: [
                         {
                             data: totalCourses > 0 ? courseCounts : [1],
-                            backgroundColor: totalCourses > 0 ? courseColors : ['#E2E8F0'],
+                            backgroundColor: totalCourses > 0 ? courseColors : ['#E4E4E7'],
                             borderWidth: 2,
                             borderColor: colors.borderBg,
                             hoverOffset: 5
@@ -332,6 +336,56 @@
             });
 
             markChartLoaded(ctxCourse);
+        }
+
+        // 3. Gráfico Morris Donut: Distribuição por Género
+        var genderEl = document.getElementById('genderDistributionMorris');
+        if (genderEl && typeof Morris !== 'undefined' && typeof Morris.Donut === 'function') {
+            genderEl.innerHTML = '';
+
+            var genderInfo = chartData.genderDistribution || {};
+            var maleCount = Number(genderInfo.maleCount || 0);
+            var femaleCount = Number(genderInfo.femaleCount || 0);
+            var unspecifiedCount = Number(genderInfo.unspecifiedCount || 0);
+            var totalGender = maleCount + femaleCount + unspecifiedCount;
+
+            var morrisData = [];
+            var morrisColors = [];
+
+            if (totalGender > 0) {
+                morrisData.push({ label: 'Homens', value: maleCount });
+                morrisColors.push(colors.primary);
+
+                morrisData.push({ label: 'Mulheres', value: femaleCount });
+                morrisColors.push(colors.grayDark);
+
+                if (unspecifiedCount > 0) {
+                    morrisData.push({ label: 'Outros', value: unspecifiedCount });
+                    morrisColors.push(colors.grayLight);
+                }
+            } else {
+                morrisData.push({ label: 'Sem registos', value: 1 });
+                morrisColors.push(colors.grayLight);
+            }
+
+            var genderDonut = Morris.Donut({
+                element: 'genderDistributionMorris',
+                data: morrisData,
+                colors: morrisColors,
+                backgroundColor: colors.borderBg,
+                labelColor: colors.primary,
+                resize: true,
+                formatter: function (value) {
+                    return totalGender > 0 ? String(value) : '0';
+                }
+            });
+
+            var firstNonZeroIdx = morrisData.findIndex(function (item) { return item.value > 0; });
+            if (firstNonZeroIdx > 0 && genderDonut && typeof genderDonut.select === 'function') {
+                genderDonut.select(firstNonZeroIdx);
+            }
+
+            markChartLoaded(genderEl);
         }
     }
 

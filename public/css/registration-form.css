@@ -90,7 +90,7 @@
 
 .cf-reg-search-item:hover,
 .cf-reg-search-item.is-focused {
-    background-color: rgba(29, 78, 216, 0.08);
+    background-color: #F4F4F5;
 }
 
 .cf-reg-search-item-main {
@@ -149,7 +149,7 @@
 
 [data-theme-version="dark"] .cf-reg-search-item:hover,
 [data-theme-version="dark"] .cf-reg-search-item.is-focused {
-    background-color: rgba(59, 130, 246, 0.18);
+    background-color: #27272A;
 }
 
 [data-theme-version="dark"] .cf-reg-search-item-title {

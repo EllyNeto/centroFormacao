@@ -122,7 +122,7 @@
                             <div class="doc-item-subtext">
                                 Categoria: {{ $payment->payment_type ?: \App\Models\Payment::TYPE_TUITION }}
                                 @if ($payment->enrollment?->course?->duration)
-                                    &bull; Carga horária: {{ $payment->enrollment->course->duration }} horas
+                                    &bull; Carga horária: {{ $payment->enrollment->course->formattedDuration() }}
                                 @endif
                             </div>
                         </td>

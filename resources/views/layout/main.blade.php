@@ -188,6 +188,8 @@
 		<script src="{{ $assetUrl('js/report-charts.js') }}"></script>
 	@endif
 	@if (request()->routeIs('dashboard.*'))
+		<script src="{{ asset('vendor/raphael/raphael.min.js') }}"></script>
+		<script src="{{ asset('vendor/morris/morris.min.js') }}"></script>
 		<script src="{{ $assetUrl('js/dashboard-init.js') }}"></script>
 	@endif
 

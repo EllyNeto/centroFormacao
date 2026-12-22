@@ -138,7 +138,7 @@ class DashboardController extends Controller
             ? max(0, 100 - $confirmedPaymentsPercent)
             : 0;
 
-        $chartData = $this->buildChartData($courseDistribution, $occupancyRate);
+        $chartData = $this->buildChartData($courseDistribution, $occupancyRate, $genderStats);
 
         return view('admin.dashboard.index', compact(
             'totalCourses',
@@ -197,7 +197,7 @@ class DashboardController extends Controller
                 'course' => $registration->enrollment->course->name ?? 'Curso não definido',
                 'timestamp' => $registration->created_at,
                 'status_label' => $registration->isConfirmed() ? 'Matriculado' : $registration->status,
-                'status_variant' => $registration->isConfirmed() ? 'success' : 'info',
+                'status_variant' => $registration->isConfirmed() ? 'success' : 'danger',
                 'url' => route('registration.show', $registration->id),
             ]);
         }
@@ -217,8 +217,12 @@ class DashboardController extends Controller
                     'initials' => $this->extractInitials($enrollment->name),
                     'course' => $enrollment->course->name ?? 'Curso não definido',
                     'timestamp' => $enrollment->created_at,
-                    'status_label' => $enrollment->status === 'Matriculado' ? 'Matriculado' : 'Inscrito',
-                    'status_variant' => $enrollment->status === 'Matriculado' ? 'success' : 'info',
+                    'status_label' => $enrollment->status === 'Matriculado' ? 'Matriculado' : $enrollment->status,
+                    'status_variant' => match (true) {
+                        $enrollment->status === 'Matriculado', $enrollment->status === 'Pago' => 'success',
+                        $enrollment->isCanceled() => 'danger',
+                        default => 'info',
+                    },
                     'url' => route('enrollment.show', $enrollment->id),
                 ]);
             }
@@ -259,7 +263,7 @@ class DashboardController extends Controller
      */
     private function buildCourseDistribution(): array
     {
-        $palette = ['#1D4ED8', '#0EA5E9', '#16A34A', '#F59E0B'];
+        $palette = ['#18181B', '#52525B', '#A1A1AA', '#D4D4D8'];
 
         // Obtém os 4 cursos com maior número de inscrições
         $courses = Course::withCount('enrollments')
@@ -297,6 +301,7 @@ class DashboardController extends Controller
      * A receita mensal (`monthlyRevenue`) soma os pagamentos efectivamente `Confirmados` por mês.
      *
      * @param  list<array{name: string, count: int, percentage: int, color: string}>  $courseDistribution
+     * @param  array{male_count: int, female_count: int, unspecified_count: int, male_percentage: float, female_percentage: float}  $genderStats
      * @return array{
      *     monthsLabels: list<string>,
      *     monthlyEnrollments: list<int>,
@@ -308,9 +313,10 @@ class DashboardController extends Controller
      *     courseCounts: list<int>,
      *     courseColors: list<string>,
      *     occupancyRate: int,
+     *     genderDistribution: array{maleCount: int, femaleCount: int, unspecifiedCount: int},
      * }
      */
-    private function buildChartData(array $courseDistribution, int $occupancyRate): array
+    private function buildChartData(array $courseDistribution, int $occupancyRate, array $genderStats): array
     {
         $monthNames = [
             1 => 'Jan',
@@ -383,6 +389,11 @@ class DashboardController extends Controller
             'courseCounts' => array_column($courseDistribution, 'count'),
             'courseColors' => array_column($courseDistribution, 'color'),
             'occupancyRate' => $occupancyRate,
+            'genderDistribution' => [
+                'maleCount' => (int) ($genderStats['male_count'] ?? 0),
+                'femaleCount' => (int) ($genderStats['female_count'] ?? 0),
+                'unspecifiedCount' => (int) ($genderStats['unspecified_count'] ?? 0),
+            ],
         ];
     }
 }

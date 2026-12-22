@@ -25,16 +25,17 @@
         }
     }
 
-    // Resolve a paleta de cores do gráfico de acordo com o tema claro ou escuro.
+    // Resolve a paleta de cores do gráfico de acordo com o tema claro ou escuro
+    // (neutro para inscrições, verde para confirmadas e amarelo para pendentes).
     function getThemeColors() {
         var isDark = document.body.getAttribute('data-theme-version') === 'dark';
         return {
-            primary: isDark ? '#3B82F6' : readCssVar('--primary', '#1D4ED8'),
+            primary: isDark ? '#FAFAFA' : readCssVar('--primary', '#18181B'),
             emerald: readCssVar('--ac-emerald', '#16A34A'),
-            amber: readCssVar('--ac-amber', '#F59E0B'),
-            textColor: isDark ? '#cbd5e1' : '#475569',
-            gridColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)',
-            tooltipBg: isDark ? '#0B1120' : '#0F172A'
+            amber: readCssVar('--ac-amber', '#D97706'),
+            textColor: isDark ? '#D4D4D8' : '#52525B',
+            gridColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(24, 24, 27, 0.07)',
+            tooltipBg: isDark ? '#09090B' : '#18181B'
         };
     }
 

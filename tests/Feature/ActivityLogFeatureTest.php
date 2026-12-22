@@ -12,7 +12,9 @@ use App\Models\Room;
 use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -21,6 +23,8 @@ use Tests\TestCase;
 class ActivityLogFeatureTest extends TestCase
 {
     use RefreshDatabase;
+
+    private const TINY_PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
     public function test_guest_is_redirected_and_non_admins_receive_403_on_activity_logs(): void
     {
@@ -280,6 +284,7 @@ class ActivityLogFeatureTest extends TestCase
 
     public function test_academic_crud_actions_across_modules_are_logged(): void
     {
+        Storage::fake('public');
         $admin = User::factory()->admin()->create(['name' => 'Admin Académico']);
         $this->actingAs($admin);
 
@@ -289,6 +294,7 @@ class ActivityLogFeatureTest extends TestCase
             'duration' => 40,
             'status' => 1,
             'value' => 35000,
+            'image' => UploadedFile::fake()->createWithContent('redes.png', (string) base64_decode(self::TINY_PNG_BASE64)),
         ])->assertRedirect(route('course.index'));
 
         $this->post(route('classroom.store'), [

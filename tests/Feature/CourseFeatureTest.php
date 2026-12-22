@@ -6,16 +6,25 @@ use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class CourseFeatureTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const TINY_PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
     protected function setUp(): void
     {
         parent::setUp();
         $this->actingAs(User::factory()->create());
+    }
+
+    private function fakePng(string $name): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent($name, (string) base64_decode(self::TINY_PNG_BASE64));
     }
 
     private function createCourse(array $overrides = []): Course
@@ -47,16 +56,23 @@ class CourseFeatureTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertViewIs('admin.course.create.index');
+        $response->assertSee('enctype="multipart/form-data"', false);
+        $response->assertSee('name="image"', false);
+        $response->assertSee('name="duration_unit"', false);
     }
 
     public function test_can_store_a_new_course(): void
     {
+        Storage::fake('public');
+
         $data = [
             'name' => 'Curso de Laravel',
+            'area' => Course::AREA_TECHNOLOGY,
             'description' => 'Descrição detalhada do curso',
             'duration' => 40,
             'status' => 1,
             'value' => 25000.00,
+            'image' => $this->fakePng('laravel.png'),
         ];
 
         $response = $this->post(route('course.store'), $data);
@@ -64,18 +80,35 @@ class CourseFeatureTest extends TestCase
         $response->assertRedirect(route('course.index'));
         $this->assertDatabaseHas('courses', [
             'name' => 'Curso de Laravel',
+            'area' => Course::AREA_TECHNOLOGY,
             'duration' => 40,
         ]);
+
+        $course = Course::where('name', 'Curso de Laravel')->firstOrFail();
+        $this->assertNotNull($course->image);
+        $this->assertStringStartsWith('courses/', $course->image);
+        Storage::disk('public')->assertExists($course->image);
+
+        $this->get(route('course.show', $course->id))
+            ->assertStatus(200)
+            ->assertSee($course->coverImageUrl(), false);
+
+        $this->get(route('site.courses.index'))
+            ->assertStatus(200)
+            ->assertSee($course->coverImageUrl(), false);
     }
 
     public function test_can_store_a_course_without_description(): void
     {
+        Storage::fake('public');
+
         $data = [
             'name' => 'Curso Sem Descrição',
             'description' => null,
             'duration' => 20,
             'status' => 1,
             'value' => 10000.00,
+            'image' => $this->fakePng('sem-descricao.png'),
         ];
 
         $response = $this->post(route('course.store'), $data);
@@ -84,6 +117,45 @@ class CourseFeatureTest extends TestCase
         $this->assertDatabaseHas('courses', [
             'name' => 'Curso Sem Descrição',
             'description' => null,
+        ]);
+
+        $course = Course::where('name', 'Curso Sem Descrição')->firstOrFail();
+        $this->assertNotNull($course->image);
+        Storage::disk('public')->assertExists($course->image);
+    }
+
+    public function test_cannot_store_course_without_image(): void
+    {
+        $response = $this->post(route('course.store'), [
+            'name' => 'Curso Sem Imagem',
+            'duration' => 30,
+            'status' => 1,
+            'value' => 15000.00,
+        ]);
+
+        $response->assertSessionHasErrors([
+            'image' => 'Adicione a imagem ilustrativa do curso.',
+        ]);
+        $this->assertDatabaseMissing('courses', [
+            'name' => 'Curso Sem Imagem',
+        ]);
+    }
+
+    public function test_cannot_store_course_with_invalid_image_file(): void
+    {
+        Storage::fake('public');
+
+        $response = $this->post(route('course.store'), [
+            'name' => 'Curso Com Ficheiro Inválido',
+            'duration' => 30,
+            'status' => 1,
+            'value' => 15000.00,
+            'image' => UploadedFile::fake()->create('documento.pdf', 100, 'application/pdf'),
+        ]);
+
+        $response->assertSessionHasErrors('image');
+        $this->assertDatabaseMissing('courses', [
+            'name' => 'Curso Com Ficheiro Inválido',
         ]);
     }
 
@@ -107,11 +179,16 @@ class CourseFeatureTest extends TestCase
         $response->assertStatus(200);
         $response->assertViewIs('admin.course.edit.index');
         $response->assertViewHas('course');
+        $response->assertSee('enctype="multipart/form-data"', false);
+        $response->assertSee('name="image"', false);
+        $response->assertSee('name="duration_unit"', false);
     }
 
     public function test_can_update_a_course(): void
     {
-        $course = $this->createCourse();
+        Storage::fake('public');
+        $existingImagePath = $this->fakePng('original.png')->store('courses', 'public');
+        $course = $this->createCourse(['image' => $existingImagePath]);
 
         $data = [
             'name' => 'Curso Actualizado',
@@ -127,7 +204,33 @@ class CourseFeatureTest extends TestCase
         $this->assertDatabaseHas('courses', [
             'id' => $course->id,
             'name' => 'Curso Actualizado',
+            'image' => $existingImagePath,
         ]);
+        Storage::disk('public')->assertExists($existingImagePath);
+    }
+
+    public function test_can_update_a_course_and_replace_its_image(): void
+    {
+        Storage::fake('public');
+        $oldImagePath = $this->fakePng('antiga.png')->store('courses', 'public');
+        $course = $this->createCourse(['image' => $oldImagePath]);
+
+        $response = $this->put(route('course.update', $course->id), [
+            'name' => 'Curso Com Nova Imagem',
+            'description' => 'Descrição actualizada',
+            'duration' => 60,
+            'status' => 1,
+            'value' => 35000.00,
+            'image' => $this->fakePng('nova.png'),
+        ]);
+
+        $response->assertRedirect(route('course.index'));
+
+        $course->refresh();
+        $this->assertNotSame($oldImagePath, $course->image);
+        $this->assertStringStartsWith('courses/', (string) $course->image);
+        Storage::disk('public')->assertMissing($oldImagePath);
+        Storage::disk('public')->assertExists((string) $course->image);
     }
 
     public function test_can_delete_a_course(): void
@@ -166,6 +269,7 @@ class CourseFeatureTest extends TestCase
 
     public function test_cannot_create_duplicate_course_name(): void
     {
+        Storage::fake('public');
         $this->createCourse(['name' => 'Curso Único']);
 
         $this->post(route('course.store'), [
@@ -173,6 +277,79 @@ class CourseFeatureTest extends TestCase
             'duration' => 30,
             'status' => 1,
             'value' => 15000.00,
+            'image' => $this->fakePng('duplicado.png'),
         ])->assertSessionHasErrors('name');
+    }
+
+    public function test_cannot_store_course_with_invalid_area(): void
+    {
+        Storage::fake('public');
+
+        $this->post(route('course.store'), [
+            'name' => 'Curso Área Inválida',
+            'area' => 'area-inexistente',
+            'description' => 'Descrição de teste',
+            'duration' => 30,
+            'status' => 1,
+            'value' => 15000.00,
+            'image' => $this->fakePng('area-invalida.png'),
+        ])->assertSessionHasErrors('area');
+    }
+
+    public function test_can_store_and_update_course_with_duration_in_months_and_days(): void
+    {
+        Storage::fake('public');
+
+        $this->post(route('course.store'), [
+            'name' => 'Curso Intensivo de Gestão',
+            'area' => Course::AREA_ADMINISTRATION,
+            'description' => 'Formação prática em gestão empresarial.',
+            'duration' => 3,
+            'duration_unit' => Course::DURATION_UNIT_MONTHS,
+            'status' => 1,
+            'value' => 60000.00,
+            'image' => $this->fakePng('gestao.png'),
+        ])->assertRedirect(route('course.index'));
+
+        $course = Course::where('name', 'Curso Intensivo de Gestão')->firstOrFail();
+        $this->assertSame(3, (int) $course->duration);
+        $this->assertSame(Course::DURATION_UNIT_MONTHS, $course->duration_unit);
+
+        $this->get(route('course.show', $course->id))
+            ->assertStatus(200)
+            ->assertSee('3 meses');
+
+        $this->get(route('site.courses.index'))
+            ->assertStatus(200)
+            ->assertSee('3 Meses');
+
+        $this->put(route('course.update', $course->id), [
+            'name' => 'Curso Intensivo de Gestão',
+            'area' => Course::AREA_ADMINISTRATION,
+            'description' => 'Formação prática em gestão empresarial.',
+            'duration' => 15,
+            'duration_unit' => Course::DURATION_UNIT_DAYS,
+            'status' => 1,
+            'value' => 60000.00,
+        ])->assertRedirect(route('course.index'));
+
+        $course->refresh();
+        $this->assertSame(15, (int) $course->duration);
+        $this->assertSame(Course::DURATION_UNIT_DAYS, $course->duration_unit);
+    }
+
+    public function test_cannot_store_course_with_invalid_duration_unit(): void
+    {
+        Storage::fake('public');
+
+        $this->post(route('course.store'), [
+            'name' => 'Curso Unidade Inválida',
+            'description' => 'Descrição válida',
+            'duration' => 4,
+            'duration_unit' => 'hours',
+            'status' => 1,
+            'value' => 15000.00,
+            'image' => $this->fakePng('unidade.png'),
+        ])->assertSessionHasErrors('duration_unit');
     }
 }

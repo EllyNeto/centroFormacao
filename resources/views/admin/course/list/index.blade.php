@@ -70,7 +70,7 @@
 											{{-- Carga Horária --}}
 											<td data-label="Carga Horária">
 												<i class="fa fa-clock me-1 text-muted"></i>
-												{{ $course->duration }} {{ $course->duration == 1 ? 'hora' : 'horas' }}
+												{{ $course->formattedDuration() }}
 											</td>
 
 											{{-- Valor em Kwanzas --}}

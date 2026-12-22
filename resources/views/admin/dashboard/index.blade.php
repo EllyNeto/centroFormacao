@@ -35,7 +35,7 @@
         {{-- Dados JSON para os gráficos inicializados em public/js/dashboard-init.js --}}
         <div id="dashboardAnalyticsData" class="d-none" data-chart='@json($chartData)'></div>
 
-        {{-- 1. Cabeçalho de Boas-Vindas (foco na Gestão Académica) --}}
+        {{-- 1. Cabeçalho de Boas-Vindas (foco na Gestão Académica)
         <div class="cf-greeting-bar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 cf-animate-in">
             <div>
             </div>
@@ -49,7 +49,7 @@
                     </a>
                 </div>
             @endif
-        </div>
+        </div> --}}
 
         {{-- 2. Linha 1: 4 Cartões KPI Académicos Principais --}}
         <div class="row g-3 mb-4">
@@ -168,7 +168,7 @@
             </div>
 
             {{-- Lista Compacta: Actividade Recente --}}
-            <div class="col-xl-4 col-lg-7">
+            <div class="col-xl-4 col-lg-6">
                 <div class="card cf-dashboard-card cf-academia-card cf-animate-in h-100 mb-0">
                     <div class="card-header d-flex justify-content-between align-items-center gap-2">
                         <div class="d-flex align-items-center gap-2">
@@ -202,7 +202,14 @@
                                     <small class="cf-activity-time d-block">
                                         {{ $activity['timestamp'] ? $activity['timestamp']->format('d/m, H:i') : 'Recente' }}
                                     </small>
-                                    <span class="cf-soft-pill {{ $activity['status_variant'] === 'success' ? 'cf-soft-pill-success' : 'cf-soft-pill-info' }}">
+                                    @php
+                                        $pillClass = match ($activity['status_variant']) {
+                                            'success' => 'cf-soft-pill-success',
+                                            'danger' => 'cf-soft-pill-danger',
+                                            default => 'cf-soft-pill-info',
+                                        };
+                                    @endphp
+                                    <span class="cf-soft-pill {{ $pillClass }}">
                                         {{ $activity['status_label'] }}
                                     </span>
                                 </div>
@@ -216,50 +223,53 @@
                 </div>
             </div>
 
-            {{-- Lista Timeline: Actividades / Turmas em Curso --}}
-            <div class="col-xl-3 col-lg-5">
+            {{-- Distribuição por Género (Gráfico Morris Donut) ao lado de Actividade Recente --}}
+            <div class="col-xl-3 col-lg-6">
                 <div class="card cf-dashboard-card cf-academia-card cf-animate-in h-100 mb-0">
                     <div class="card-header d-flex justify-content-between align-items-center gap-2">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="cf-section-icon-mini">
-                                <i class="fa fa-calendar"></i>
-                            </span>
-                            <h5 class="card-title mb-0">Turmas</h5>
-                        </div>
-                        <a href="{{ route('room.index') }}" class="cf-link-inline">
-                            Ver todas <i class="fa fa-arrow-right ms-1"></i>
+                        <h5 class="card-title mb-0">Distribuição por Género</h5>
+                        <a href="{{ route('report.courseAdoption') }}" class="cf-link-inline">
+                            Relatório <i class="fa fa-arrow-right ms-1"></i>
                         </a>
                     </div>
-                    <div class="card-body">
-                        @forelse ($activeRooms->take(4) as $room)
-                            <a href="{{ route('room.show', $room->id) }}" class="cf-schedule-item">
-                                <span class="cf-schedule-dot" aria-hidden="true"></span>
-                                <div class="cf-schedule-body">
-                                    <strong class="cf-schedule-time d-block">
-                                        {{ $room->start_time ? \Carbon\Carbon::parse($room->start_time)->format('H:i') : '--:--' }}
-                                        &ndash;
-                                        {{ $room->end_time ? \Carbon\Carbon::parse($room->end_time)->format('H:i') : '--:--' }}
-                                    </strong>
-                                    <span class="cf-schedule-title d-block text-truncate">
-                                        Aula &ndash; {{ $room->course->name ?? $room->name }}
+                    <div class="card-body d-flex flex-column align-items-center justify-content-between gap-3">
+                        <div class="cf-morris-donut-box cf-chart-skeleton" data-chart-wrap>
+                            <div id="genderDistributionMorris" class="cf-morris-donut-canvas" role="img" aria-label="Gráfico de distribuição por género"></div>
+                        </div>
+
+                        <ul class="cf-legend-list list-unstyled mb-0 w-100">
+                            <li class="cf-legend-item">
+                                <span class="cf-legend-name">
+                                    <span class="cf-legend-dot cf-dot-color-0"></span>
+                                    <span><i class="fa fa-mars me-1" aria-hidden="true"></i>Homens ({{ $genderStats['male_count'] }})</span>
+                                </span>
+                                <strong class="cf-legend-pct">{{ number_format($genderStats['male_percentage'], 1, ',', '.') }}%</strong>
+                            </li>
+                            <li class="cf-legend-item">
+                                <span class="cf-legend-name">
+                                    <span class="cf-legend-dot cf-dot-color-1"></span>
+                                    <span><i class="fa fa-venus me-1" aria-hidden="true"></i>Mulheres ({{ $genderStats['female_count'] }})</span>
+                                </span>
+                                <strong class="cf-legend-pct">{{ number_format($genderStats['female_percentage'], 1, ',', '.') }}%</strong>
+                            </li>
+                            @if ($genderStats['unspecified_count'] > 0)
+                                <li class="cf-legend-item">
+                                    <span class="cf-legend-name">
+                                        <span class="cf-legend-dot cf-dot-color-3"></span>
+                                        <span>Não especificado ({{ $genderStats['unspecified_count'] }})</span>
                                     </span>
-                                    <small class="text-muted">{{ $room->name }} &bull; {{ $room->shift }}</small>
-                                </div>
-                            </a>
-                        @empty
-                            <div class="cf-empty-mini text-center py-4 text-muted">
-                                <i class="fa fa-calendar-days me-1"></i> Nenhuma turma aberta ou em curso.
-                            </div>
-                        @endforelse
+                                </li>
+                            @endif
+                        </ul>
                     </div>
                 </div>
             </div>
         </div>
 
-        {{-- 4. Linha 3: Distribuição por Curso + Taxa de Ocupação das Salas + Distribuição por Género --}}
+        {{-- 4. Linha 3: Distribuição por Curso + Taxa de Ocupação das Salas --}}
         <div class="row g-3 mb-4">
             {{-- Distribuição por Curso --}}
-            <div class="col-xl-4 col-md-6">
+            <div class="col-xl-6 col-md-6">
                 <div class="card cf-dashboard-card cf-academia-card cf-animate-in h-100 mb-0">
                     <div class="card-header">
                         <h5 class="card-title mb-0">Distribuição por Curso</h5>
@@ -286,7 +296,7 @@
             </div>
 
             {{-- Taxa de Ocupação das Salas --}}
-            <div class="col-xl-4 col-md-6">
+            <div class="col-xl-6 col-md-6">
                 <div class="card cf-dashboard-card cf-academia-card cf-animate-in h-100 mb-0">
                     <div class="card-header">
                         <h5 class="card-title mb-0">Taxa de Ocupação das Salas</h5>
@@ -310,50 +320,6 @@
                             <a href="{{ route('classroom.index') }}" class="cf-link-inline mt-2 d-inline-block">
                                 Gerir salas <i class="fa fa-arrow-right ms-1"></i>
                             </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Distribuição por Género (Homens vs. Mulheres) --}}
-            <div class="col-xl-4 col-md-12">
-                <div class="card cf-dashboard-card cf-academia-card cf-animate-in h-100 mb-0">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 class="card-title mb-0">Distribuição por Género</h5>
-                        <a href="{{ route('report.courseAdoption') }}" class="cf-link-inline">
-                            Relatório <i class="fa fa-arrow-right ms-1"></i>
-                        </a>
-                    </div>
-                    <div class="card-body d-flex flex-column justify-content-between">
-                        <ul class="cf-legend-list list-unstyled mb-3">
-                            <li class="cf-legend-item">
-                                <span class="cf-legend-name">
-                                    <span class="cf-legend-dot cf-dot-purple"></span>
-                                    <span><i class="fa fa-mars me-1" aria-hidden="true"></i>Homens ({{ $genderStats['male_count'] }})</span>
-                                </span>
-                                <strong class="cf-legend-pct">{{ number_format($genderStats['male_percentage'], 1, ',', '.') }}%</strong>
-                            </li>
-                            <li class="cf-legend-item">
-                                <span class="cf-legend-name">
-                                    <span class="cf-legend-dot cf-dot-color-1"></span>
-                                    <span><i class="fa fa-venus me-1" aria-hidden="true"></i>Mulheres ({{ $genderStats['female_count'] }})</span>
-                                </span>
-                                <strong class="cf-legend-pct">{{ number_format($genderStats['female_percentage'], 1, ',', '.') }}%</strong>
-                            </li>
-                            @if ($genderStats['unspecified_count'] > 0)
-                                <li class="cf-legend-item">
-                                    <span class="cf-legend-name">
-                                        <span class="cf-legend-dot cf-dot-amber"></span>
-                                        <span>Não especificado</span>
-                                    </span>
-                                    <strong class="cf-legend-pct">{{ $genderStats['unspecified_count'] }}</strong>
-                                </li>
-                            @endif
-                        </ul>
-
-                        <div class="cf-segmented-bar" aria-label="Proporção de homens e mulheres">
-                            <div class="cf-seg-fill bg-primary progress-bar" role="progressbar" data-progress="{{ $genderStats['male_percentage'] }}"></div>
-                            <div class="cf-seg-fill bg-info progress-bar" role="progressbar" data-progress="{{ $genderStats['female_percentage'] }}"></div>
                         </div>
                     </div>
                 </div>
@@ -430,7 +396,7 @@
                 </div>
             </div>
 
-            {{-- Tabela rápida do resumo financeiro e últimos pagamentos registados --}}
+            {{-- Tabela rápida do resumo financeiro e últimos pagamentos registados 
             <div class="col-xl-6">
                 <div class="card cf-dashboard-card cf-academia-card cf-animate-in mb-0">
                     <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -492,7 +458,7 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </div> --}}
     </div>
 </div>
 @endsection
