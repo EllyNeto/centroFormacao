@@ -3,6 +3,7 @@
     $isHome = request()->routeIs('site.home');
     $isEnrollment = request()->routeIs('site.enrollment.*');
     $isConsult = request()->routeIs('site.consult.*');
+    $isGraduates = request()->routeIs('site.graduates.*') || request()->routeIs('site.certificates.*');
 @endphp
 
 <header class="site-no-print sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
@@ -18,7 +19,7 @@
                 </span>
                 <span class="flex flex-col leading-tight">
                     <span class="text-base font-bold tracking-tight text-slate-950">Academia</span>
-                    <span class="text-xs font-medium text-slate-500">Centro de Formação</span>
+                    <span class="text-xs font-medium text-slate-500">Centro de Formação Profissional MH,LDA</span>
                 </span>
             </a>
 
@@ -91,6 +92,13 @@
                 class="block rounded-xl px-3.5 py-2.5 text-sm font-medium transition {{ $isConsult ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950' }}"
             >
                 Consultar Inscrição
+            </a>
+            <a
+                href="{{ route('site.graduates.index') }}"
+                data-mobile-link
+                class="block rounded-xl px-3.5 py-2.5 text-sm font-medium transition {{ $isGraduates ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950' }}"
+            >
+                Finalistas e Certificados
             </a>
         </div>
     </div>

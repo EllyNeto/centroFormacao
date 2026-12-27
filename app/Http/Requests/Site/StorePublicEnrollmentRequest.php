@@ -4,6 +4,7 @@ namespace App\Http\Requests\Site;
 
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Support\IdentityDocument;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -25,14 +26,19 @@ class StorePublicEnrollmentRequest extends FormRequest
     }
 
     /**
-     * Normaliza BI (maiúsculas sem espaços), telefone (sem espaços ou traços) e email.
+     * Normaliza tipo/número do documento (maiúsculas sem espaços), telefone (sem espaços ou traços) e email.
      */
     protected function prepareForValidation(): void
     {
+        $documentType = $this->has('document_type')
+            ? IdentityDocument::normalizeType($this->input('document_type'))
+            : IdentityDocument::TYPE_BI;
+
         $this->merge([
             'name' => trim((string) $this->input('name')),
             'email' => mb_strtolower(trim((string) $this->input('email'))),
-            'number_of_identify' => strtoupper((string) preg_replace('/\s+/', '', trim((string) $this->input('number_of_identify')))),
+            'document_type' => $documentType,
+            'number_of_identify' => IdentityDocument::normalizeNumber($this->input('number_of_identify')),
             'phone' => (string) preg_replace('/[\s\-]+/', '', trim((string) $this->input('phone'))),
         ]);
     }
@@ -44,9 +50,25 @@ class StorePublicEnrollmentRequest extends FormRequest
      */
     public function rules(): array
     {
+        $documentType = (string) $this->input('document_type');
+
         return [
             'name' => ['required', 'string', 'min:3', 'max:255'],
-            'number_of_identify' => ['required', 'string', 'max:50', 'regex:/^\d{9}[A-Z]{2}\d{3}$/'],
+            'document_type' => ['required', 'string', Rule::in(IdentityDocument::keys())],
+            'number_of_identify' => [
+                'required',
+                'string',
+                'max:50',
+                function (string $attribute, mixed $value, \Closure $fail) use ($documentType): void {
+                    if (! in_array($documentType, IdentityDocument::keys(), true)) {
+                        return;
+                    }
+
+                    if (! IdentityDocument::isValidNumber($documentType, (string) $value)) {
+                        $fail(IdentityDocument::validationMessageFor($documentType));
+                    }
+                },
+            ],
             'email' => ['required', 'email', 'max:255'],
             'phone' => ['required', 'string', 'max:30', 'regex:/^(?:\+?244|00244)?9\d{8}$/'],
             'gender' => ['required', Rule::in(Enrollment::GENDERS)],
@@ -68,7 +90,7 @@ class StorePublicEnrollmentRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                if ($validator->errors()->hasAny(['number_of_identify', 'course_id'])) {
+                if ($validator->errors()->hasAny(['document_type', 'number_of_identify', 'course_id'])) {
                     return;
                 }
 
@@ -82,7 +104,8 @@ class StorePublicEnrollmentRequest extends FormRequest
                     return;
                 }
 
-                $duplicateExists = Enrollment::where('number_of_identify', $this->input('number_of_identify'))
+                $duplicateExists = Enrollment::where('document_type', $this->input('document_type'))
+                    ->where('number_of_identify', $this->input('number_of_identify'))
                     ->where('course_id', $this->integer('course_id'))
                     ->where('status', '!=', 'Cancelado')
                     ->exists();
@@ -90,7 +113,7 @@ class StorePublicEnrollmentRequest extends FormRequest
                 if ($duplicateExists) {
                     $validator->errors()->add(
                         'number_of_identify',
-                        'Já existe uma inscrição activa para este número de BI no curso seleccionado.'
+                        'Já existe uma inscrição activa para este documento no curso seleccionado.'
                     );
                 }
             },
@@ -107,8 +130,9 @@ class StorePublicEnrollmentRequest extends FormRequest
         return [
             'name.required' => 'Informe o seu nome completo.',
             'name.min' => 'O nome completo deve ter pelo menos 3 caracteres.',
-            'number_of_identify.required' => 'Informe o número do Bilhete de Identidade.',
-            'number_of_identify.regex' => 'O número do BI deve seguir o formato angolano (ex.: 007654321LA045).',
+            'document_type.required' => 'Seleccione o tipo de documento de identificação.',
+            'document_type.in' => 'Seleccione um tipo de documento de identificação válido.',
+            'number_of_identify.required' => 'Informe o número do documento de identificação.',
             'email.required' => 'Informe o seu endereço de email.',
             'email.email' => 'Informe um endereço de email válido.',
             'phone.required' => 'Informe o seu número de telefone.',

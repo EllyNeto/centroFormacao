@@ -52,6 +52,12 @@
                         >
                             <span>Consultar Inscrição</span>
                         </a>
+                        <a
+                            href="{{ route('site.graduates.index') }}"
+                            class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/15"
+                        >
+                            <span>Finalistas e Certificados</span>
+                        </a>
                     </div>
 
                     {{-- Indicadores Compactos Animados 
@@ -164,28 +170,24 @@
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between" data-reveal>
                 <div>
-                    <p class="text-xs font-semibold tracking-wider text-brand-600 uppercase">Oferta Formativa</p>
                     <h2 class="mt-1 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
                         Nossos Cursos Disponíveis
                     </h2>
                 </div>
-                <p class="text-sm font-medium text-slate-500" data-courses-count>
-                    A mostrar {{ $courses->count() }} {{ $courses->count() === 1 ? 'curso' : 'cursos' }}
-                </p>
             </div>
 
             @php
                 $areaDotClasses = [
                     'all' => 'bg-slate-400',
-                    \App\Models\Course::AREA_TECHNOLOGY => 'bg-sky-400',
-                    \App\Models\Course::AREA_ADMINISTRATION => 'bg-emerald-400',
-                    \App\Models\Course::AREA_OTHER => 'bg-violet-400',
+                    'tecnologia' => 'bg-sky-400',
+                    'administracao' => 'bg-emerald-400',
+                    'diversos' => 'bg-violet-400',
                 ];
 
                 $areaBadgeClasses = [
-                    \App\Models\Course::AREA_TECHNOLOGY => 'bg-slate-950/75 text-sky-100 ring-1 ring-sky-400/35',
-                    \App\Models\Course::AREA_ADMINISTRATION => 'bg-slate-950/75 text-emerald-100 ring-1 ring-emerald-400/35',
-                    \App\Models\Course::AREA_OTHER => 'bg-slate-950/75 text-violet-100 ring-1 ring-violet-400/35',
+                    'tecnologia' => 'bg-slate-950/75 text-sky-100 ring-1 ring-sky-400/35',
+                    'administracao' => 'bg-slate-950/75 text-emerald-100 ring-1 ring-emerald-400/35',
+                    'diversos' => 'bg-slate-950/75 text-violet-100 ring-1 ring-violet-400/35',
                 ];
             @endphp
 
@@ -292,7 +294,7 @@
                                         href="{{ route('site.enrollment.create', ['course_id' => $course->id]) }}"
                                         class="group/cta inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-brand-700"
                                     >
-                                        <span>Inscrever-me</span>
+                                        <span>Inscrição do curso</span>
                                         <svg class="size-3.5 transition-transform duration-200 group-hover/cta:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                             <path d="M5 12h14"></path>
                                             <path d="m12 5 7 7-7 7"></path>

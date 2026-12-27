@@ -10,9 +10,12 @@ use App\Models\Teacher;
 use App\Services\ActivityLogger;
 use App\Services\EmailNotificationService;
 use App\Services\ImageUploadService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Controlador de Gestão de Formadores (`TeacherController`).
@@ -47,27 +50,186 @@ class TeacherController extends Controller
     }
 
     /**
-     * Lista todos os formadores registados com contagem de turmas associadas.
+     * Lista todos os formadores registados com filtros opcionais e contagem de turmas associadas.
      *
      * A contagem de turmas só é carregada quando a tabela `rooms` existe na base
      * de dados, evitando erros em ambientes de teste ou instalações iniciais.
      *
-     * @return View View com a lista paginada de formadores.
+     * @param  Request  $request  Pedido HTTP com parâmetros de filtro.
+     * @return View View com a lista paginada e filtrada de formadores.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
-        // Inicia a consulta base de formadores
-        $query = Teacher::query();
+        [$query, $filters] = $this->buildFilteredQuery($request);
 
-        // Carrega a contagem de turmas apenas quando a tabela `rooms` está disponível.
-        if (class_exists(Room::class) && Schema::hasTable('rooms')) {
+        // Carrega os formadores filtrados para a tabela unificada (paginação gerida pelo DataTables).
+        $teachers = $query->get();
+
+        // Carrega especializações distintas disponíveis para o selector de filtro.
+        $specializations = Teacher::query()
+            ->get(['specialization', 'specialization_2', 'specialization_3'])
+            ->flatMap(static fn (Teacher $teacher): array => $teacher->specializations())
+            ->unique()
+            ->sort()
+            ->values();
+
+        return view('admin.teacher.list.index', [
+            'teachers' => $teachers,
+            'specializations' => $specializations,
+            'search' => $filters['search'],
+            'genderFilter' => $filters['gender'],
+            'specializationFilter' => $filters['specialization'],
+            'allocationFilter' => $filters['allocation'],
+        ]);
+    }
+
+    /**
+     * Gera o relatório imprimível em formato A4 dos formadores respeitando os filtros aplicados.
+     */
+    public function printReport(Request $request): View
+    {
+        [$query, $filters] = $this->buildFilteredQuery($request);
+
+        $teachers = $query->get();
+
+        $totals = [
+            'total' => $teachers->count(),
+            'male' => $teachers->where('gender', 'Masculino')->count(),
+            'female' => $teachers->where('gender', 'Feminino')->count(),
+            'with_rooms' => $teachers->filter(static fn (Teacher $teacher): bool => (int) ($teacher->rooms_count ?? 0) > 0)->count(),
+        ];
+
+        $genderStats = collect(['Masculino', 'Feminino'])->map(static fn (string $gender): array => [
+            'gender' => $gender,
+            'count' => $teachers->where('gender', $gender)->count(),
+        ]);
+
+        return view('admin.teacher.report.print', compact(
+            'teachers',
+            'filters',
+            'totals',
+            'genderStats',
+        ));
+    }
+
+    /**
+     * Exporta o relatório de formadores filtrados em formato CSV (UTF-8 com BOM).
+     */
+    public function exportReport(Request $request): StreamedResponse
+    {
+        [$query] = $this->buildFilteredQuery($request);
+
+        $teachers = $query->get();
+        $filename = 'relatorio-formadores-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(static function () use ($teachers): void {
+            $handle = fopen('php://output', 'w');
+            if ($handle === false) {
+                return;
+            }
+
+            // BOM UTF-8 para abertura correcta com acentuação no Excel.
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            fputcsv($handle, [
+                'Formador',
+                'Tipo de Documento',
+                'Nº Documento',
+                'Género',
+                'Telefone',
+                'Email',
+                'Especializações',
+                'Turmas Alocadas',
+            ], ';');
+
+            $sanitizeCsv = static function (?string $value): string {
+                $str = (string) ($value ?? '');
+                if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+                    return "'".$str;
+                }
+
+                return $str;
+            };
+
+            foreach ($teachers as $teacher) {
+                fputcsv($handle, [
+                    $sanitizeCsv($teacher->name),
+                    $sanitizeCsv($teacher->documentTypeLabel(true)),
+                    $sanitizeCsv($teacher->number_of_identify),
+                    $sanitizeCsv($teacher->gender ?: '-'),
+                    $sanitizeCsv($teacher->phone ?: '-'),
+                    $sanitizeCsv($teacher->email ?: '-'),
+                    $sanitizeCsv(implode(', ', $teacher->specializations()) ?: '-'),
+                    (int) ($teacher->rooms_count ?? 0),
+                ], ';');
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    /**
+     * Constrói a query filtrada de formadores partilhada entre listagem, relatório A4 e exportação CSV.
+     *
+     * @return array{0: Builder<Teacher>, 1: array{search: string, gender: string, specialization: string, allocation: string}}
+     */
+    private function buildFilteredQuery(Request $request): array
+    {
+        $search = trim($request->string('search')->toString());
+        $rawGender = trim($request->string('gender')->toString());
+        $genderFilter = in_array($rawGender, ['Masculino', 'Feminino'], true) ? $rawGender : '';
+        $specializationFilter = trim($request->string('specialization')->toString());
+        $rawAllocation = trim($request->string('allocation')->toString());
+        $allocationFilter = in_array($rawAllocation, ['with_rooms', 'without_rooms'], true) ? $rawAllocation : '';
+
+        $hasRoomsTable = class_exists(Room::class) && Schema::hasTable('rooms');
+
+        $query = Teacher::query()->latest();
+
+        if ($hasRoomsTable) {
             $query->withCount('rooms');
         }
 
-        // Pagina os resultados do mais recente para o mais antigo
-        $teachers = $query->latest()->paginate(10);
+        if ($search !== '') {
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
+            $like = '%'.$escaped.'%';
+            $query->where(function ($subQuery) use ($like): void {
+                $subQuery->where('name', 'like', $like)
+                    ->orWhere('number_of_identify', 'like', $like)
+                    ->orWhere('email', 'like', $like)
+                    ->orWhere('phone', 'like', $like)
+                    ->orWhere('specialization', 'like', $like)
+                    ->orWhere('specialization_2', 'like', $like)
+                    ->orWhere('specialization_3', 'like', $like);
+            });
+        }
 
-        return view('admin.teacher.list.index', compact('teachers'));
+        if ($genderFilter !== '') {
+            $query->where('gender', $genderFilter);
+        }
+
+        if ($specializationFilter !== '') {
+            $query->where(function ($subQuery) use ($specializationFilter): void {
+                $subQuery->where('specialization', $specializationFilter)
+                    ->orWhere('specialization_2', $specializationFilter)
+                    ->orWhere('specialization_3', $specializationFilter);
+            });
+        }
+
+        if ($hasRoomsTable && $allocationFilter === 'with_rooms') {
+            $query->whereHas('rooms');
+        } elseif ($hasRoomsTable && $allocationFilter === 'without_rooms') {
+            $query->whereDoesntHave('rooms');
+        }
+
+        return [$query, [
+            'search' => $search,
+            'gender' => $genderFilter,
+            'specialization' => $specializationFilter,
+            'allocation' => $allocationFilter,
+        ]];
     }
 
     /**

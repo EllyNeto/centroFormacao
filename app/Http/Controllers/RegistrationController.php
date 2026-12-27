@@ -44,7 +44,7 @@ class RegistrationController extends Controller
     {
         [$query, $filters] = $this->buildFilteredQuery($request);
 
-        $registrations = $query->paginate(10)->withQueryString();
+        $registrations = $query->get();
 
         // Carrega listas auxiliares de filtros e contadores resumidos do topo
         $rooms = Room::orderBy('name')->get(['id', 'name']);

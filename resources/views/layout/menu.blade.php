@@ -136,6 +136,16 @@
                 </a>
             </li>
 
+            <li class="{{ request()->routeIs('graduate.*') ? 'mm-active' : '' }}">
+                <a href="{{ route('graduate.index') }}" aria-expanded="false">
+                    <svg class="cf-nav-svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="8" r="6"></circle>
+                        <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"></path>
+                    </svg>
+                    <span class="nav-text">Finalistas</span>
+                </a>
+            </li>
+
             {{-- Financeiro --}}
             <li class="cf-nav-section-title">Financeiro:</li>
             <li class="{{ request()->routeIs('payment.*') ? 'mm-active' : '' }}">

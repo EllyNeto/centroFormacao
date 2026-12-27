@@ -6,6 +6,7 @@ use App\Mail\ContactMessageMail;
 use App\Mail\EnrollmentConfirmationMail;
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Support\IdentityDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -251,5 +252,68 @@ class SiteFeatureTest extends TestCase
             ->assertSee($otherCourse->name)
             ->assertDontSee($techCourse->name)
             ->assertDontSee($adminCourse->name);
+    }
+
+    public function test_visitor_can_submit_public_enrollment_with_selected_document_type_and_lookup_by_it(): void
+    {
+        Mail::fake();
+
+        $course = Course::create([
+            'name' => 'Cibersegurança Aplicada',
+            'description' => 'Segurança de redes e sistemas.',
+            'duration' => 30,
+            'status' => true,
+            'value' => 45000.00,
+        ]);
+
+        $this->get(route('site.enrollment.create'))
+            ->assertOk()
+            ->assertSee('name="document_type"', false)
+            ->assertSee('Bilhete de Identidade (BI)')
+            ->assertSee('Passaporte')
+            ->assertSee('Cartão de Residência')
+            ->assertSee('Cédula Pessoal')
+            ->assertSee('Carta de Condução');
+
+        $this->post(route('site.enrollment.store'), [
+            'name' => 'Mariana Passaporte',
+            'document_type' => IdentityDocument::TYPE_PASSPORT,
+            'number_of_identify' => ' n7654321 ',
+            'email' => 'mariana.passaporte@example.com',
+            'phone' => '923666777',
+            'gender' => 'Feminino',
+            'course_id' => $course->id,
+            'shift' => 'Manhã',
+        ])->assertRedirect(route('site.enrollment.confirmation'));
+
+        $this->assertDatabaseHas('enrollments', [
+            'name' => 'Mariana Passaporte',
+            'document_type' => IdentityDocument::TYPE_PASSPORT,
+            'number_of_identify' => 'N7654321',
+        ]);
+
+        $this->get(route('site.enrollment.confirmation'))
+            ->assertOk()
+            ->assertSee('Passaporte')
+            ->assertSee('N7654321');
+
+        // Consulta pública aceita o número de passaporte submetido
+        $this->postJson(route('site.enrollment.lookup'), [
+            'query' => 'N7654321',
+        ])
+            ->assertOk()
+            ->assertJsonPath('enrollments.0.name', 'Mariana Passaporte');
+
+        // Rejeita tipo inválido na inscrição pública
+        $this->post(route('site.enrollment.store'), [
+            'name' => 'Mariana Inválida',
+            'document_type' => 'invalido',
+            'number_of_identify' => 'N7654322',
+            'email' => 'mariana.invalida@example.com',
+            'phone' => '923666888',
+            'gender' => 'Feminino',
+            'course_id' => $course->id,
+            'shift' => 'Tarde',
+        ])->assertSessionHasErrors('document_type');
     }
 }

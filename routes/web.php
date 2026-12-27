@@ -7,12 +7,14 @@ use App\Http\Controllers\ClassroomController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EnrollmentController;
+use App\Http\Controllers\GraduateController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\Site\SiteController;
 use App\Http\Controllers\Site\SiteEnrollmentController;
+use App\Http\Controllers\Site\SiteGraduateController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\UserController;
@@ -51,6 +53,16 @@ Route::name('site.')->group(function (): void {
     Route::post('/consultar-inscricao', [SiteEnrollmentController::class, 'lookup'])
         ->middleware('throttle:site-forms')
         ->name('enrollment.lookup');
+
+    // Pesquisa de Finalistas, Impressão de Certificado e Verificação via QR Code
+    Route::get('/finalistas', [SiteGraduateController::class, 'index'])->name('graduates.index');
+    Route::post('/finalistas/pesquisar', [SiteGraduateController::class, 'lookup'])
+        ->middleware('throttle:site-forms')
+        ->name('graduates.lookup');
+    Route::get('/certificados/{code}/imprimir', [SiteGraduateController::class, 'printCertificate'])
+        ->name('certificates.print');
+    Route::get('/certificados/verificar/{code}', [SiteGraduateController::class, 'verifyCertificate'])
+        ->name('certificates.verify');
 
     // Contactos e envio de mensagens por email para a secretaria
     Route::get('/contactos', [SiteController::class, 'contact'])->name('contact.index');
@@ -147,20 +159,28 @@ Route::middleware('auth')->group(function (): void {
     });
 
     // Rotas de Leitura, Detalhes, Impressão A4 e Exportação CSV (admin, editor e viewer)
-    // Cursos: listagem e ficha de detalhes
+    // Cursos: listagem, relatório imprimível/CSV e ficha de detalhes
     Route::get('/curso/list', [CourseController::class, 'index'])->name('course.index');
+    Route::get('/curso/imprimir-relatorio', [CourseController::class, 'printReport'])->name('course.report');
+    Route::get('/curso/exportar-relatorio', [CourseController::class, 'exportReport'])->name('course.report.export');
     Route::get('/curso/{id}', [CourseController::class, 'show'])->name('course.show');
 
-    // Salas de Aula: listagem e ficha de detalhes
+    // Salas de Aula: listagem, relatório imprimível/CSV e ficha de detalhes
     Route::get('/sala/listar', [ClassroomController::class, 'index'])->name('classroom.index');
+    Route::get('/sala/imprimir-relatorio', [ClassroomController::class, 'printReport'])->name('classroom.report');
+    Route::get('/sala/exportar-relatorio', [ClassroomController::class, 'exportReport'])->name('classroom.report.export');
     Route::get('/sala/{id}', [ClassroomController::class, 'show'])->name('classroom.show');
 
-    // Formadores: listagem e ficha de detalhes
+    // Formadores: listagem, relatório imprimível/CSV e ficha de detalhes
     Route::get('/formador/listar', [TeacherController::class, 'index'])->name('teacher.index');
+    Route::get('/formador/imprimir-relatorio', [TeacherController::class, 'printReport'])->name('teacher.report');
+    Route::get('/formador/exportar-relatorio', [TeacherController::class, 'exportReport'])->name('teacher.report.export');
     Route::get('/formador/{id}', [TeacherController::class, 'show'])->name('teacher.show');
 
-    // Turmas: listagem, impressão/exportação da pauta de formandos e ficha de detalhes
+    // Turmas: listagem, relatório geral, impressão/exportação da pauta de formandos e ficha de detalhes
     Route::get('/turma/listar', [RoomController::class, 'index'])->name('room.index');
+    Route::get('/turma/imprimir-relatorio', [RoomController::class, 'printReport'])->name('room.report');
+    Route::get('/turma/exportar-relatorio', [RoomController::class, 'exportReport'])->name('room.report.export');
     Route::get('/turma/{id}/imprimir-formandos', [RoomController::class, 'printStudents'])->name('room.printStudents');
     Route::get('/turma/{id}/exportar-lista', [RoomController::class, 'exportStudents'])->name('room.exportStudents');
     Route::get('/turma/{id}', [RoomController::class, 'show'])->name('room.show');
@@ -177,9 +197,15 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/matricula/exportar-relatorio', [RegistrationController::class, 'exportReport'])->name('registration.report.export');
     Route::get('/matricula/{id}', [RegistrationController::class, 'show'])->name('registration.show');
 
-    // Formandos: listagem de formandos com matrícula confirmada e ficha individual
+    // Formandos: listagem de formandos com matrícula confirmada, relatório imprimível/CSV e ficha individual
     Route::get('/formando/listar', [StudentController::class, 'index'])->name('student.index');
+    Route::get('/formando/imprimir-relatorio', [StudentController::class, 'printReport'])->name('student.report');
+    Route::get('/formando/exportar-relatorio', [StudentController::class, 'exportReport'])->name('student.report.export');
     Route::get('/formando/{id}', [StudentController::class, 'show'])->name('student.show');
+
+    // Finalistas: pesquisa de finalistas e emissão/impressão do certificado oficial com QR Code
+    Route::get('/finalista/listar', [GraduateController::class, 'index'])->name('graduate.index');
+    Route::get('/finalista/{id}/certificado', [GraduateController::class, 'certificate'])->name('graduate.certificate');
 
     // Pagamentos: listagem, relatório imprimível/CSV, emissão de factura/recibo em A4 e ficha de detalhes
     Route::get('/pagamento/listar', [PaymentController::class, 'index'])->name('payment.index');
@@ -196,15 +222,19 @@ Route::middleware('auth')->group(function (): void {
 
     // Gestão de Utilizadores e Auditoria (exclusivo para Administrador)
     Route::middleware('role:admin')->group(function (): void {
-        // CRUD completo de utilizadores do sistema
+        // CRUD completo de utilizadores do sistema e relatório imprimível/CSV
         Route::get('/utilizadores/listar', [UserController::class, 'index'])->name('user.index');
+        Route::get('/utilizadores/imprimir-relatorio', [UserController::class, 'printReport'])->name('user.report');
+        Route::get('/utilizadores/exportar-relatorio', [UserController::class, 'exportReport'])->name('user.report.export');
         Route::get('/utilizadores/adicionar', [UserController::class, 'create'])->name('user.create');
         Route::post('/utilizadores', [UserController::class, 'store'])->name('user.store');
         Route::get('/utilizadores/edit/{id}', [UserController::class, 'edit'])->name('user.edit');
         Route::put('/utilizadores/update/{id}', [UserController::class, 'update'])->name('user.update');
         Route::delete('/utilizadores/{id}', [UserController::class, 'destroy'])->name('user.destroy');
 
-        // Consulta do histórico de actividades (logs de auditoria)
+        // Consulta e relatório do histórico de actividades (logs de auditoria)
         Route::get('/utilizadores/logs', [ActivityLogController::class, 'index'])->name('activity-log.index');
+        Route::get('/utilizadores/logs/imprimir-relatorio', [ActivityLogController::class, 'printReport'])->name('activity-log.report');
+        Route::get('/utilizadores/logs/exportar-relatorio', [ActivityLogController::class, 'exportReport'])->name('activity-log.report.export');
     });
 });

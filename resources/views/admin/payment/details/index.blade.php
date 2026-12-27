@@ -37,7 +37,7 @@
                         <span class="badge light {{ $payment->statusBadgeClass() }}">{{ $payment->status }}</span>
                     </div>
                     <p class="m-0 subtitle text-muted">
-                        Referência: {{ $payment->reference }} &bull; Categoria: {{ $payment->payment_type ?: \App\Models\Payment::TYPE_TUITION }} &bull; Código: {{ $payment->formattedCode() }}
+                        Referência: {{ $payment->reference }} &bull; Categoria: {{ $payment->payment_type ?: 'Propina do Curso' }} &bull; Código: {{ $payment->formattedCode() }}
                     </p>
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-2">
@@ -75,7 +75,7 @@
                     <h3 class="receipt-title mb-1">{{ $payment->invoiceTitle() }}</h3>
                     <small class="opacity-75">
                         Emitido em {{ $payment->payment_date ? $payment->payment_date->format('d/m/Y') : '-' }}
-                        &bull; {{ $payment->payment_type ?: \App\Models\Payment::TYPE_TUITION }}
+                        &bull; {{ $payment->payment_type ?: 'Propina do Curso' }}
                     </small>
                 </div>
                 <div class="text-md-end">
@@ -99,7 +99,7 @@
                                     {{ $payment->enrollment->name }}
                                 </a>
                             </p>
-                            <p class="mb-1"><strong>BI / Identificação:</strong> {{ $payment->enrollment->number_of_identify }}</p>
+                            <p class="mb-1"><strong>{{ $payment->enrollment->documentTypeLabel(true) }} / Identificação:</strong> {{ $payment->enrollment->number_of_identify }}</p>
                             <p class="mb-1"><strong>Telefone / Email:</strong> {{ $payment->enrollment->phone }} &bull; {{ $payment->enrollment->email }}</p>
                             <p class="mb-0"><strong>Curso:</strong> {{ $payment->enrollment->course->name ?? 'N/A' }}</p>
                         @endif
@@ -107,8 +107,8 @@
                     <div class="col-md-5 text-md-end mt-3 mt-md-0">
                         @php
                             $stampClass = match ($payment->status) {
-                                \App\Models\Payment::STATUS_CONFIRMED => 'receipt-stamp-confirmed',
-                                \App\Models\Payment::STATUS_CANCELED => 'receipt-stamp-canceled',
+                                'Confirmado' => 'receipt-stamp-confirmed',
+                                'Cancelado' => 'receipt-stamp-canceled',
                                 default => 'receipt-stamp-pending',
                             };
                         @endphp
@@ -227,7 +227,7 @@
                 @endif
 
                 <div class="mt-4 pt-3 border-top text-muted small">
-                    <i class="fa fa-info-circle me-1"></i>{{ \App\Models\Payment::INTERNAL_DOCUMENT_DISCLAIMER }}
+                    <i class="fa fa-info-circle me-1"></i>Documento interno de gestão. Não substitui documento fiscal certificado.
                 </div>
             </div>
         </div>

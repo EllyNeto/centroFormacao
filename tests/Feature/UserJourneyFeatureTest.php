@@ -44,7 +44,7 @@ class UserJourneyFeatureTest extends TestCase
         $this->post(route('course.store'), [
             'name' => 'Programação Laravel',
             'description' => 'Desenvolvimento web profissional',
-            'duration' => 80,
+            'duration' => 8,
             'status' => 1,
             'value' => 40000.00,
             'image' => UploadedFile::fake()->createWithContent('laravel.png', (string) base64_decode(self::TINY_PNG_BASE64)),

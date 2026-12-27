@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\Enrollment;
+use App\Support\IdentityDocument;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use PHPUnit\Framework\TestCase;
 
@@ -23,6 +24,7 @@ class EnrollmentUnitTest extends TestCase
             'name',
             'email',
             'phone',
+            'document_type',
             'number_of_identify',
             'gender',
             'image',
@@ -64,5 +66,21 @@ class EnrollmentUnitTest extends TestCase
 
         $pending = new Enrollment(['status' => 'Pendente']);
         $this->assertSame('badge-warning', $pending->statusBadgeClass());
+    }
+
+    public function test_enrollment_document_helpers_resolve_and_format_document(): void
+    {
+        $defaultDoc = new Enrollment(['number_of_identify' => '007654321LA045']);
+        $this->assertSame(IdentityDocument::TYPE_BI, $defaultDoc->resolvedDocumentType());
+        $this->assertSame('Bilhete de Identidade (BI)', $defaultDoc->documentTypeLabel());
+        $this->assertSame('BI', $defaultDoc->documentTypeLabel(true));
+        $this->assertSame('BI: 007654321LA045', $defaultDoc->formattedDocument());
+
+        $passportDoc = new Enrollment([
+            'document_type' => IdentityDocument::TYPE_PASSPORT,
+            'number_of_identify' => 'N1234567',
+        ]);
+        $this->assertSame(IdentityDocument::TYPE_PASSPORT, $passportDoc->resolvedDocumentType());
+        $this->assertSame('Passaporte: N1234567', $passportDoc->formattedDocument());
     }
 }

@@ -17,7 +17,7 @@
                     </span>
                     <span class="flex flex-col leading-tight">
                         <span class="text-base font-bold text-white">Academia</span>
-                        <span class="text-xs font-medium text-slate-400">Centro de Formação Profissional</span>
+                        <span class="text-xs font-medium text-slate-400">Centro de Formação Profissional MH,LDA</span>
                     </span>
                 </a>
                 <p class="mt-4 max-w-md text-sm leading-relaxed text-slate-400">
@@ -27,7 +27,7 @@
 
             {{-- Navegação Rápida --}}
             <div class="md:col-span-3">
-                <h3 class="text-xs font-semibold tracking-wider text-white uppercase">Navegação</h3>
+                <h3 class="text-xs font-semibold tracking-wider text-white uppercase">Links mais uteis</h3>
                 <ul class="mt-4 space-y-2.5 text-sm">
                     <li>
                         <a href="{{ route('site.home') }}#cursos" class="text-slate-400 transition hover:text-white">Cursos Disponíveis</a>
@@ -39,14 +39,14 @@
                         <a href="{{ route('site.consult.index') }}" class="text-slate-400 transition hover:text-white">Consultar Inscrição</a>
                     </li>
                     <li>
-                        <a href="{{ route('site.contact.index') }}" class="text-slate-400 transition hover:text-white">Contactos</a>
+                        <a href="{{ route('site.graduates.index') }}" class="text-slate-400 transition hover:text-white">Finalistas e Certificados</a>
                     </li>
                 </ul>
             </div>
 
             {{-- Contactos Directos --}}
             <div class="md:col-span-4">
-                <h3 class="text-xs font-semibold tracking-wider text-white uppercase">Secretaria</h3>
+                <h3 class="text-xs font-semibold tracking-wider text-white uppercase">Contactos</h3>
                 <ul class="mt-4 space-y-2.5 text-sm text-slate-400">
                     <li>Luanda, Angola — Secretaria do Centro de Formação</li>
                     <li>Segunda a Sexta-feira: 08:00 – 17:00</li>
@@ -63,6 +63,7 @@
             <div class="flex items-center gap-5">
                 <a href="{{ route('site.enrollment.create') }}" class="transition hover:text-slate-300">Inscrição Online</a>
                 <a href="{{ route('site.consult.index') }}" class="transition hover:text-slate-300">Consultar Inscrição</a>
+                <a href="{{ route('site.graduates.index') }}" class="transition hover:text-slate-300">Finalistas</a>
             </div>
         </div>
     </div>

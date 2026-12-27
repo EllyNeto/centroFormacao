@@ -43,9 +43,12 @@ class Course extends Model
     ];
 
     /** Identificadores estáveis das unidades de duração dos cursos. */
-    public const DURATION_UNIT_DAYS = 'days';
+    public const DURATION_UNIT_WEEKS = 'weeks';
 
     public const DURATION_UNIT_MONTHS = 'months';
+
+    /** Limite máximo permitido em semanas; acima deste valor deve usar-se meses. */
+    public const MAX_DURATION_WEEKS = 12;
 
     /**
      * Unidades de tempo suportadas para a carga horária / duração dos cursos.
@@ -53,13 +56,13 @@ class Course extends Model
      * @var array<string, string>
      */
     public const DURATION_UNITS = [
-        self::DURATION_UNIT_DAYS => 'Dias',
+        self::DURATION_UNIT_WEEKS => 'Semanas',
         self::DURATION_UNIT_MONTHS => 'Meses',
     ];
 
     /** Valores predefinidos para atributos não preenchidos explicitamente. */
     protected $attributes = [
-        'duration_unit' => self::DURATION_UNIT_DAYS,
+        'duration_unit' => self::DURATION_UNIT_WEEKS,
     ];
 
     /** Campos permitidos para atribuição em massa. */
@@ -279,7 +282,7 @@ class Course extends Model
     }
 
     /**
-     * Resolve a unidade de duração válida do curso (`days` ou `months`).
+     * Resolve a unidade de duração válida do curso (`weeks` ou `months`).
      */
     public function resolvedDurationUnit(): string
     {
@@ -291,12 +294,12 @@ class Course extends Model
             }
         }
 
-        return self::DURATION_UNIT_DAYS;
+        return self::DURATION_UNIT_WEEKS;
     }
 
     /**
      * Formata a carga horária com o singular/plural correcto da unidade seleccionada
-     * (ex.: "1 dia", "15 dias", "1 mês", "3 meses" ou capitalizado: "1 Dia", "15 Dias", "1 Mês", "3 Meses").
+     * (ex.: "1 semana", "4 semanas", "1 mês", "3 meses" ou capitalizado: "1 Semana", "4 Semanas", "1 Mês", "3 Meses").
      */
     public function formattedDuration(bool $capitalized = false): string
     {
@@ -305,14 +308,14 @@ class Course extends Model
 
         $unitLabel = match ($this->resolvedDurationUnit()) {
             self::DURATION_UNIT_MONTHS => $isSingular ? ($capitalized ? 'Mês' : 'mês') : ($capitalized ? 'Meses' : 'meses'),
-            default => $isSingular ? ($capitalized ? 'Dia' : 'dia') : ($capitalized ? 'Dias' : 'dias'),
+            default => $isSingular ? ($capitalized ? 'Semana' : 'semana') : ($capitalized ? 'Semanas' : 'semanas'),
         };
 
         return "{$amount} {$unitLabel}";
     }
 
     /**
-     * Formata a duração de forma compacta para badges ou selectores (ex.: "15 dias", "3 meses").
+     * Formata a duração de forma compacta para badges ou selectores (ex.: "4 semanas", "3 meses").
      */
     public function shortDuration(): string
     {
@@ -328,7 +331,7 @@ class Course extends Model
 
         return match ($this->resolvedDurationUnit()) {
             self::DURATION_UNIT_MONTHS => $amount * 30,
-            default => $amount,
+            default => $amount * 7,
         };
     }
 }

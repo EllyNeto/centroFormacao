@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Support\IdentityDocument;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -25,6 +26,7 @@ class EnrollmentFactory extends Factory
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'phone' => '9'.fake()->numerify('########'),
+            'document_type' => IdentityDocument::TYPE_BI,
             'number_of_identify' => sprintf(
                 '%09d%s%03d',
                 fake()->unique()->numberBetween(1000000, 999999999),

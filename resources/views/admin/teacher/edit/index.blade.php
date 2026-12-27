@@ -38,12 +38,42 @@
 											@enderror
 										</div>
 
-										{{-- Número do BI --}}
+										{{-- Documento de Identificação: escolha do tipo e número do documento --}}
+										@php
+											$selectedDocType = old('document_type', $teacher->resolvedDocumentType());
+											$docPlaceholders = [
+												'bi' => 'Ex.: 007654321LA045',
+												'passaporte' => 'Ex.: N1234567',
+												'cartao_residencia' => 'Ex.: CR00123456',
+												'cedula_pessoal' => 'Ex.: CP123456/2024',
+												'carta_conducao' => 'Ex.: CC12345678',
+											];
+										@endphp
 										<div class="col-md-6 mb-4">
-											<label for="number_of_identify" class="field-label">Número do BI <span class="text-danger">*</span></label>
-											<input type="text" name="number_of_identify" id="number_of_identify" class="form-control form-control-akademi @error('number_of_identify') is-invalid @enderror" placeholder="Ex: 000123456LA042" value="{{ old('number_of_identify', $teacher->number_of_identify) }}" required>
+											<label for="number_of_identify" class="field-label">Documento de Identificação <span class="text-danger">*</span></label>
+											<div class="input-group akademi-input-group">
+												<select name="document_type" id="document_type"
+														class="form-select form-control-akademi @error('document_type') is-invalid @enderror"
+														style="max-width: 225px;"
+														aria-label="Tipo de documento de identificação"
+														required>
+													<option value="bi" {{ $selectedDocType === 'bi' ? 'selected' : '' }}>Bilhete de Identidade (BI)</option>
+													<option value="passaporte" {{ $selectedDocType === 'passaporte' ? 'selected' : '' }}>Passaporte</option>
+													<option value="cartao_residencia" {{ $selectedDocType === 'cartao_residencia' ? 'selected' : '' }}>Cartão de Residência</option>
+													<option value="cedula_pessoal" {{ $selectedDocType === 'cedula_pessoal' ? 'selected' : '' }}>Cédula Pessoal</option>
+													<option value="carta_conducao" {{ $selectedDocType === 'carta_conducao' ? 'selected' : '' }}>Carta de Condução</option>
+												</select>
+												<input type="text" name="number_of_identify" id="number_of_identify"
+													   class="form-control form-control-akademi @error('number_of_identify') is-invalid @enderror"
+													   placeholder="{{ $docPlaceholders[$selectedDocType] ?? 'Ex.: 007654321LA045' }}"
+													   value="{{ old('number_of_identify', $teacher->number_of_identify) }}"
+													   required>
+											</div>
+											@error('document_type')
+												<div class="invalid-feedback d-block">{{ $message }}</div>
+											@enderror
 											@error('number_of_identify')
-												<div class="invalid-feedback">{{ $message }}</div>
+												<div class="invalid-feedback d-block">{{ $message }}</div>
 											@enderror
 										</div>
 

@@ -73,10 +73,13 @@
         @endif
 
         {{-- Listagem de Utilizadores Activos --}}
-        <div class="card">
+        <div class="card" id="accordion-four">
             <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
                 <h4 class="card-title mb-0">Utilizadores</h4>
-                <div class="d-flex align-items-center gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <a href="{{ route('user.report', request()->query()) }}" target="_blank" data-no-pjax="true" class="btn btn-outline-primary btn-sm" aria-label="Gerar relatório de utilizadores">
+                        <i class="fa fa-file-lines me-1"></i> Gerar<span class="d-none d-sm-inline"> Relatório</span>
+                    </a>
                     <a href="{{ route('activity-log.index') }}" class="btn btn-outline-secondary btn-sm" aria-label="Ver histórico de actividade">
                         <i class="fa fa-history me-1"></i> Logs<span class="d-none d-sm-inline"> de Actividade</span>
                     </a>
@@ -87,20 +90,47 @@
             </div>
 
             <div class="card-body p-4">
-                {{-- Tabela responsiva com os utilizadores, perfis RBAC e menu de acções --}}
-                <div class="table-responsive">
-                    <table class="table table-hover style-1 custom-table cf-mobile-cards mb-0">
-                        <thead>
-                            <tr>
-                                <th>Utilizador</th>
-                                <th>Email</th>
-                                <th>Nível</th>
-                                <th>Criado em</th>
-                                <th class="text-end">Acções</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($users as $user)
+                {{-- Barra de Filtros --}}
+                <form action="{{ route('user.index') }}" method="GET" class="row g-2 align-items-end mb-4 p-3 border rounded bg-light">
+                    <div class="col-12 col-md-6 col-lg-5">
+                        <label for="user_search" class="form-label small font-w600 text-muted mb-1">Pesquisar</label>
+                        <input type="text" name="search" id="user_search" class="form-control form-control-sm" value="{{ $search }}" placeholder="Nome ou email...">
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4 col-lg-4">
+                        <label for="user_role" class="form-label small font-w600 text-muted mb-1">Nível de Acesso</label>
+                        <select name="role" id="user_role" class="form-control form-control-sm select2-select">
+                            <option value="">Todos os Níveis</option>
+                            @foreach ($roles as $roleKey => $roleLabel)
+                                <option value="{{ $roleKey }}" {{ $roleFilter === $roleKey ? 'selected' : '' }}>
+                                    {{ $roleLabel }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-2 col-lg-3 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary btn-sm flex-grow-1">
+                            <i class="fa fa-filter me-1"></i> Filtrar
+                        </button>
+                        @if ($search !== '' || $roleFilter !== '')
+                            <a href="{{ route('user.index') }}" class="btn btn-outline-secondary btn-sm" title="Limpar filtros" aria-label="Limpar filtros">
+                                <i class="fa fa-times"></i>
+                            </a>
+                        @endif
+                    </div>
+                </form>
+                {{-- Tabela Responsiva de Utilizadores (Modelo Único) --}}
+                <x-module-table :paginator="$users">
+                    <x-slot:head>
+                        <tr>
+                            <th>Utilizador</th>
+                            <th>Email</th>
+                            <th>Nível</th>
+                            <th>Criado em</th>
+                            <th class="text-end">Acções</th>
+                        </tr>
+                    </x-slot:head>
+
+                    @forelse ($users as $user)
                                 <tr>
                                     <td data-label="Utilizador">
                                         <div class="d-inline-flex align-items-center gap-2">
@@ -153,16 +183,7 @@
                                     </td>
                                 </tr>
                             @endforelse
-                        </tbody>
-                    </table>
-                </div>
-
-                {{-- Links de paginação quando houver múltiplas páginas --}}
-                @if ($users instanceof \Illuminate\Pagination\LengthAwarePaginator && $users->hasPages())
-                    <div class="card-footer bg-white border-top">
-                        {{ $users->links() }}
-                    </div>
-                @endif
+                </x-module-table>
             </div>
         </div>
     </div>

@@ -20,13 +20,13 @@ class StoreCourseRequest extends FormRequest
     }
 
     /**
-     * Garante a unidade predefinida (`days`) quando não é enviada explicitamente.
+     * Garante a unidade predefinida (`weeks`) quando não é enviada explicitamente.
      */
     protected function prepareForValidation(): void
     {
         if (! $this->has('duration_unit')) {
             $this->merge([
-                'duration_unit' => Course::DURATION_UNIT_DAYS,
+                'duration_unit' => Course::DURATION_UNIT_WEEKS,
             ]);
         }
     }
@@ -38,11 +38,15 @@ class StoreCourseRequest extends FormRequest
      */
     public function rules(): array
     {
+        $maxDuration = $this->input('duration_unit') === Course::DURATION_UNIT_WEEKS
+            ? Course::MAX_DURATION_WEEKS
+            : 2000;
+
         return [
             'name' => ['required', 'string', 'min:2', 'max:255', Rule::unique('courses', 'name')->whereNull('deleted_at')],
             'area' => ['nullable', 'string', Rule::in(array_keys(Course::AREAS))],
             'description' => ['required', 'string', 'max:2000'],
-            'duration' => ['required', 'integer', 'min:1', 'max:2000'],
+            'duration' => ['required', 'integer', 'min:1', "max:{$maxDuration}"],
             'duration_unit' => ['required', 'string', Rule::in(array_keys(Course::DURATION_UNITS))],
             'status' => ['required', 'boolean'],
             'value' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
@@ -66,8 +70,11 @@ class StoreCourseRequest extends FormRequest
             'duration.required' => 'Informe a carga horária do curso.',
             'duration.integer' => 'A carga horária deve ser um número inteiro válido.',
             'duration.min' => 'A carga horária deve ser de pelo menos 1.',
+            'duration.max' => $this->input('duration_unit') === Course::DURATION_UNIT_WEEKS
+                ? 'Para durações superiores a '.Course::MAX_DURATION_WEEKS.' semanas, seleccione a unidade "Meses".'
+                : 'A carga horária não pode exceder 2000 meses.',
             'duration_unit.required' => 'Seleccione a unidade de tempo da carga horária.',
-            'duration_unit.in' => 'Seleccione uma unidade válida: dias ou meses.',
+            'duration_unit.in' => 'Seleccione uma unidade válida: semanas ou meses.',
             'status.required' => 'Seleccione o estado do curso.',
             'value.required' => 'Informe o valor da propina do curso.',
             'value.numeric' => 'O valor da propina deve ser um montante numérico válido.',

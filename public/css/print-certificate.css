@@ -1,0 +1,587 @@
+/**
+ * Folha de Estilos Externa para o Certificado Oficial Imprimível em A4 Paisagem
+ * Utilizada em: resources/views/admin/graduate/certificate/index.blade.php
+ */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: "Georgia", "Times New Roman", serif;
+    color: #0f172a;
+    background-color: #f1f5f9;
+    line-height: 1.5;
+    padding: 24px 16px 40px;
+}
+
+/* Barra de Acções (Oculta na Impressão) */
+.no-print-bar {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    max-width: 1080px;
+    margin: 0 auto 20px auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    background: #ffffff;
+    padding: 12px 20px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.action-buttons-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    text-decoration: none;
+    border: 1px solid transparent;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.btn-primary {
+    background-color: #18181b;
+    color: #ffffff;
+}
+
+.btn-primary:hover {
+    background-color: #27272a;
+}
+
+.btn-secondary {
+    background-color: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #1e293b;
+}
+
+.btn-secondary:hover {
+    background-color: #e2e8f0;
+}
+
+.btn-verify {
+    background-color: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #065f46;
+}
+
+.btn-verify:hover {
+    background-color: #d1fae5;
+}
+
+/* Folha do Certificado (Proporção A4 Paisagem: 297mm x 210mm) */
+.certificate-sheet {
+    position: relative;
+    max-width: 1080px;
+    min-height: 750px;
+    margin: 0 auto;
+    background: #ffffff;
+    padding: 20px;
+    border-radius: 6px;
+    box-shadow: 0 12px 35px rgba(15, 23, 42, 0.12);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+.certificate-frame-outer {
+    border: 3px solid #18181b;
+    padding: 8px;
+    height: 100%;
+    min-height: 710px;
+    display: flex;
+    flex-direction: column;
+}
+
+.certificate-frame-inner {
+    position: relative;
+    border: 1.5px solid #b48a3e;
+    padding: 28px 40px 24px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background:
+        radial-gradient(circle at top right, rgba(180, 138, 62, 0.06), transparent 42%),
+        radial-gradient(circle at bottom left, rgba(24, 24, 27, 0.04), transparent 45%),
+        #ffffff;
+}
+
+/* Ornamentos subtis nos cantos */
+.corner-ornament {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-color: #b48a3e;
+    border-style: solid;
+    pointer-events: none;
+}
+
+.corner-tl {
+    top: 8px;
+    left: 8px;
+    border-width: 2.5px 0 0 2.5px;
+}
+
+.corner-tr {
+    top: 8px;
+    right: 8px;
+    border-width: 2.5px 2.5px 0 0;
+}
+
+.corner-bl {
+    bottom: 8px;
+    left: 8px;
+    border-width: 0 0 2.5px 2.5px;
+}
+
+.corner-br {
+    bottom: 8px;
+    right: 8px;
+    border-width: 0 2.5px 2.5px 0;
+}
+
+/* Cabeçalho Institucional */
+.cert-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 16px;
+}
+
+.cert-brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.cert-emblem {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    background: #18181b;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 2px solid #b48a3e;
+}
+
+.cert-org-name {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: #0f172a;
+}
+
+.cert-org-sub {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #64748b;
+    margin-top: 2px;
+}
+
+.cert-code-box {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    text-align: right;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 12px;
+}
+
+.cert-code-label {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #64748b;
+}
+
+.cert-code-value {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-top: 2px;
+}
+
+.cert-student-number {
+    font-size: 10px;
+    color: #475569;
+    margin-top: 2px;
+}
+
+/* Corpo Principal */
+.cert-body {
+    text-align: center;
+    padding: 18px 24px 14px;
+}
+
+.cert-kicker {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #9a7029;
+}
+
+.cert-title {
+    font-size: 38px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #18181b;
+    margin-top: 4px;
+    line-height: 1.1;
+}
+
+.cert-title-divider {
+    width: 110px;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, #b48a3e, transparent);
+    margin: 12px auto 18px;
+}
+
+.cert-lead {
+    font-size: 14px;
+    color: #475569;
+    font-style: italic;
+}
+
+.cert-graduate-name {
+    font-size: 30px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 8px auto 12px;
+    padding-bottom: 6px;
+    display: inline-block;
+    border-bottom: 1.5px solid #cbd5e1;
+    min-width: 340px;
+}
+
+.cert-statement {
+    max-width: 780px;
+    margin: 0 auto;
+    font-size: 14.5px;
+    line-height: 1.75;
+    color: #1e293b;
+}
+
+.cert-course-highlight {
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.cert-meta-strip {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    margin-top: 16px;
+    padding: 9px 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 11.5px;
+    color: #334155;
+}
+
+.cert-meta-strip strong {
+    color: #0f172a;
+}
+
+.cert-issue-date {
+    margin-top: 14px;
+    font-size: 13px;
+    color: #334155;
+}
+
+/* Rodapé: QR Code + Selo Institucional + Aba da Assinatura Digital do Director */
+.cert-bottom-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.7fr 1.25fr;
+    gap: 20px;
+    align-items: end;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #e2e8f0;
+}
+
+/* Bloco do QR Code de Autenticidade */
+.cert-qr-panel {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+
+.cert-qr-code-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 4px;
+    line-height: 0;
+    flex-shrink: 0;
+}
+
+.cert-qr-code-box svg {
+    display: block;
+    width: 96px;
+    height: 96px;
+}
+
+.cert-qr-details {
+    text-align: left;
+    min-width: 0;
+}
+
+.cert-qr-badge {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: #065f46;
+    background: #d1fae5;
+    padding: 2px 7px;
+    border-radius: 999px;
+    margin-bottom: 4px;
+}
+
+.cert-qr-text {
+    font-size: 10.5px;
+    line-height: 1.4;
+    color: #334155;
+}
+
+.cert-qr-hash {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-top: 5px;
+}
+
+/* Selo Oficial Central */
+.cert-seal-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.cert-seal-svg {
+    width: 96px;
+    height: 96px;
+}
+
+/* Aba Dedicada de Assinatura Digital do Director */
+.director-signature-tab-wrapper {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    position: relative;
+}
+
+.director-signature-tab-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #18181b;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 8px 8px 0 0;
+    margin-left: 10px;
+}
+
+.director-signature-tab-body {
+    background: #fcfcfd;
+    border: 1.5px solid #18181b;
+    border-radius: 10px;
+    padding: 10px 14px 11px;
+    text-align: center;
+}
+
+.director-signature-graphic {
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4px;
+}
+
+.director-signature-img {
+    max-height: 48px;
+    max-width: 210px;
+    object-fit: contain;
+}
+
+.director-signature-svg {
+    width: 195px;
+    height: 48px;
+}
+
+.director-signature-line {
+    border-top: 1px solid #334155;
+    margin: 0 12px 5px;
+}
+
+.director-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.director-title {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.director-digital-stamp {
+    margin-top: 6px;
+    padding-top: 5px;
+    border-top: 1px dashed #cbd5e1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 9px;
+    color: #475569;
+}
+
+.director-digital-pill {
+    font-weight: 700;
+    color: #065f46;
+}
+
+.director-digital-code {
+    font-family: "Courier New", Courier, monospace;
+    color: #0f172a;
+    font-weight: 600;
+}
+
+/* Rodapé Legal Discreto */
+.cert-footnote {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    margin-top: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 9.5px;
+    color: #64748b;
+}
+
+/* Responsividade em ecrã */
+@media screen and (max-width: 900px) {
+    .no-print-bar {
+        flex-wrap: wrap;
+    }
+
+    .action-buttons-group {
+        flex-wrap: wrap;
+        width: 100%;
+    }
+
+    .certificate-frame-inner {
+        padding: 20px 18px;
+    }
+
+    .cert-header {
+        flex-direction: column;
+    }
+
+    .cert-code-box {
+        text-align: left;
+        width: 100%;
+    }
+
+    .cert-title {
+        font-size: 28px;
+    }
+
+    .cert-graduate-name {
+        font-size: 22px;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .cert-bottom-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .cert-footnote {
+        flex-direction: column;
+        text-align: center;
+    }
+}
+
+/* Impressão Oficial em A4 Paisagem */
+@media print {
+    @page {
+        size: A4 landscape;
+        margin: 8mm;
+    }
+
+    body {
+        background: #ffffff;
+        padding: 0;
+    }
+
+    .no-print,
+    .no-print-bar {
+        display: none !important;
+    }
+
+    .certificate-sheet {
+        max-width: 100%;
+        width: 100%;
+        min-height: 192mm;
+        height: 192mm;
+        padding: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .certificate-frame-outer {
+        min-height: 100%;
+        height: 100%;
+    }
+
+    .certificate-frame-inner {
+        padding: 22px 34px 18px;
+    }
+}

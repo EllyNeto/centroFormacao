@@ -47,7 +47,11 @@
                                     @enderror
                                 </div>
 
-                                {{-- Carga horária: escolha da unidade (Dias ou Meses) e valor do tempo --}}
+                                {{-- Carga horária: escolha da unidade (Semanas ou Meses) e valor do tempo --}}
+                                @php
+                                    $selectedDurationUnit = old('duration_unit', 'weeks');
+                                    $selectedArea = old('area', 'tecnologia');
+                                @endphp
                                 <div class="col-lg-6 col-md-6 col-sm-12 mb-3">
                                     <label for="duration" class="form-label text-primary fw-semibold">
                                         Carga Horária <span class="text-danger">*</span>
@@ -58,19 +62,19 @@
                                                 style="max-width: 140px;"
                                                 aria-label="Unidade de tempo da carga horária"
                                                 required>
-                                            @foreach (\App\Models\Course::DURATION_UNITS as $unitKey => $unitLabel)
-                                                <option value="{{ $unitKey }}" {{ old('duration_unit', \App\Models\Course::DURATION_UNIT_DAYS) === $unitKey ? 'selected' : '' }}>
-                                                    {{ $unitLabel }}
-                                                </option>
-                                            @endforeach
+                                            <option value="weeks" {{ $selectedDurationUnit === 'weeks' ? 'selected' : '' }}>Semanas</option>
+                                            <option value="months" {{ $selectedDurationUnit === 'months' ? 'selected' : '' }}>Meses</option>
                                         </select>
                                         <input type="number" name="duration" id="duration" 
                                                class="form-control @error('duration') is-invalid @enderror"
                                                value="{{ old('duration') }}" 
-                                               min="1" max="2000"
-                                               placeholder="Ex: 15" 
+                                               min="1" max="{{ $selectedDurationUnit === 'weeks' ? 12 : 2000 }}"
+                                               placeholder="Ex: 4" 
                                                required>
                                     </div>
+                                    <small id="duration_hint" class="form-text text-muted">
+                                        Até 12 semanas; para durações superiores, seleccione «Meses».
+                                    </small>
                                     @error('duration_unit')
                                         <div class="invalid-feedback d-block">{{ $message }}</div>
                                     @enderror
@@ -117,11 +121,9 @@
                                         Área Formativa
                                     </label>
                                     <select name="area" id="area" class="form-select select2-select @error('area') is-invalid @enderror">
-                                        @foreach (\App\Models\Course::AREAS as $areaKey => $areaLabel)
-                                            <option value="{{ $areaKey }}" {{ old('area', \App\Models\Course::AREA_TECHNOLOGY) === $areaKey ? 'selected' : '' }}>
-                                                {{ $areaLabel }}
-                                            </option>
-                                        @endforeach
+                                        <option value="tecnologia" {{ $selectedArea === 'tecnologia' ? 'selected' : '' }}>Tecnologia</option>
+                                        <option value="administracao" {{ $selectedArea === 'administracao' ? 'selected' : '' }}>Administração</option>
+                                        <option value="diversos" {{ $selectedArea === 'diversos' ? 'selected' : '' }}>Diversos</option>
                                     </select>
                                     @error('area')
                                         <div class="invalid-feedback">{{ $message }}</div>
@@ -145,10 +147,10 @@
                                     @enderror
                                 </div>
 
-                                {{-- Observações e conteúdo programático opcional --}}
+                                {{-- Descrição ou observações e conteúdo programático --}}
                                 <div class="col-12 mb-3">
                                     <label for="description" class="form-label text-primary fw-semibold">
-                                        Observação
+                                        Descrição
                                     </label>
                                     <textarea name="description" id="description" 
                                               class="form-control @error('description') is-invalid @enderror"
@@ -174,29 +176,5 @@
     </div>
 </div>
 @endsection
-
-@push('scripts')
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const unitSelect = document.getElementById('duration_unit');
-        const durationInput = document.getElementById('duration');
-        if (!unitSelect || !durationInput) {
-            return;
-        }
-
-        const placeholders = {
-            days: 'Ex: 15',
-            months: 'Ex: 3',
-        };
-
-        const syncPlaceholder = () => {
-            durationInput.placeholder = placeholders[unitSelect.value] || 'Ex: 15';
-        };
-
-        unitSelect.addEventListener('change', syncPlaceholder);
-        syncPlaceholder();
-    });
-</script>
-@endpush
 
 

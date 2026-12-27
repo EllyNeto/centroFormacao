@@ -2,7 +2,7 @@
 @extends('site.layout.main')
 
 @section('title', 'Consultar Inscrição | Centro de Formação')
-@section('meta_description', 'Consulte o estado actual da sua inscrição através do código oficial (INS-XXXX) ou do número do Bilhete de Identidade.')
+@section('meta_description', 'Consulte o estado actual da sua inscrição através do código oficial (INS-XXXX) ou do número do documento de identificação.')
 
 @section('content')
     @php
@@ -25,7 +25,7 @@
             </nav>
             <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Consultar Inscrição</h1>
             <p class="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base">
-                Acompanhe em tempo real o estado da sua candidatura usando o código oficial recebido no recibo/email ou o número do Bilhete de Identidade.
+                Acompanhe em tempo real o estado da sua candidatura usando o código oficial recebido no recibo/email ou o número do documento de identificação.
             </p>
         </div>
     </section>
@@ -39,7 +39,7 @@
                         <p class="text-xs font-semibold tracking-wider text-brand-600 uppercase">Acompanhamento Online</p>
                         <h2 class="mt-1 text-2xl font-bold tracking-tight text-slate-950">Pesquisar Candidatura</h2>
                         <p class="mt-2 text-sm text-slate-600">
-                            Introduza o código oficial da inscrição (ex.: <strong class="font-semibold text-slate-900">INS-0001</strong>) ou o número do Bilhete de Identidade (ex.: <strong class="font-semibold text-slate-900">007654321LA045</strong>).
+                            Introduza o código oficial da inscrição (ex.: <strong class="font-semibold text-slate-900">INS-0001</strong>) ou o número do documento de identificação (ex.: <strong class="font-semibold text-slate-900">007654321LA045</strong> ou <strong class="font-semibold text-slate-900">N1234567</strong>).
                         </p>
 
                         {{-- Alerta Informativo 
@@ -62,14 +62,14 @@
                         >
                             @csrf
                             <div class="flex-1">
-                                <label for="lookup_query" class="sr-only">Código da Inscrição ou Número do BI</label>
+                                <label for="lookup_query" class="sr-only">Código da Inscrição ou Número do Documento</label>
                                 <input
                                     type="text"
                                     id="lookup_query"
                                     name="query"
                                     value="{{ $queryValue }}"
                                     data-uppercase-input
-                                    placeholder="Digite o código (ex.: INS-0001) ou o número do BI"
+                                    placeholder="Digite o código (ex.: INS-0001) ou o número do documento"
                                     required
                                     class="h-12 w-full rounded-xl border {{ $errors->has('query') ? 'border-red-400 focus:border-red-500 focus:ring-red-500/15' : 'border-slate-300 focus:border-brand-600 focus:ring-brand-600/15' }} bg-white px-4 text-sm text-slate-900 uppercase placeholder:normal-case placeholder:text-slate-400 focus:ring-4 focus:outline-none"
                                 >
@@ -120,7 +120,7 @@
                                         </div>
                                         <div class="rounded-xl border border-slate-200/80 bg-white p-3">
                                             <dt class="text-slate-500">Carga Horária</dt>
-                                            <dd class="mt-1 font-semibold text-slate-950">{{ $item['course_duration_label'] ?? ($item['course_duration'].' Dias') }}</dd>
+                                            <dd class="mt-1 font-semibold text-slate-950">{{ $item['course_duration_label'] ?? ($item['course_duration'].' Semanas') }}</dd>
                                         </div>
                                         <div class="rounded-xl border border-slate-200/80 bg-white p-3">
                                             <dt class="text-slate-500">Turno Preferencial</dt>

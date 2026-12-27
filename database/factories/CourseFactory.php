@@ -18,7 +18,7 @@ class CourseFactory extends Factory
     public function definition(): array
     {
         $durationUnit = fake()->randomElement([
-            Course::DURATION_UNIT_DAYS,
+            Course::DURATION_UNIT_WEEKS,
             Course::DURATION_UNIT_MONTHS,
         ]);
 
@@ -38,7 +38,7 @@ class CourseFactory extends Factory
             'description' => fake()->sentence(14),
             'duration' => $durationUnit === Course::DURATION_UNIT_MONTHS
                 ? fake()->randomElement([1, 2, 3, 4, 6])
-                : fake()->randomElement([5, 10, 15, 20, 30]),
+                : fake()->randomElement([1, 2, 3, 4, 6, 8]),
             'duration_unit' => $durationUnit,
             'status' => true,
             'value' => fake()->randomElement([25000.00, 40000.00, 45000.00, 55000.00, 65000.00, 75000.00, 85000.00]),

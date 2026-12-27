@@ -39,7 +39,7 @@
                                     <label for="payment_type" class="form-label text-primary font-w600">Tipo de Pagamento <span class="text-danger">*</span></label>
                                     <select name="payment_type" id="payment_type" class="form-control select2-select @error('payment_type') is-invalid @enderror" required>
                                         @foreach ($types as $typeOption)
-                                            <option value="{{ $typeOption }}" {{ old('payment_type', $payment->payment_type ?: \App\Models\Payment::TYPE_TUITION) === $typeOption ? 'selected' : '' }}>
+                                            <option value="{{ $typeOption }}" {{ old('payment_type', $payment->payment_type ?: 'Propina do Curso') === $typeOption ? 'selected' : '' }}>
                                                 {{ $typeOption }}
                                             </option>
                                         @endforeach

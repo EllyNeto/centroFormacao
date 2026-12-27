@@ -141,7 +141,7 @@
                                 </a>
                             </li>--}}
 
-                            {{-- Alternador de Modo Claro / Escuro --}}
+                            {{-- Alternador de Modo Claro / Escuro 
                             <li class="nav-item dropdown notification_dropdown">
                                 <a class="nav-link dz-theme-mode cf-theme-toggle-btn" href="javascript:void(0);" role="button" aria-label="Alternar tema claro/escuro" title="Alternar Modo Claro / Escuro">
                                     <svg id="icon-light" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -160,7 +160,7 @@
                                     </svg>
                                     <span id="cf-theme-label" class="cf-theme-label d-none d-xl-inline">Modo Escuro</span>
                                 </a>
-                            </li>
+                            </li>--}}
 
                             {{-- Botão de Ecrã Inteiro 
                             <li class="nav-item dropdown notification_dropdown d-none d-md-flex">

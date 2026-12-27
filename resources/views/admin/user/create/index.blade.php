@@ -49,14 +49,14 @@
                                 <div class="col-12">
                                     <label for="role" class="form-label text-primary font-w600">Nível de Acesso <span class="text-danger">*</span></label>
                                     <select name="role" id="role" class="form-control select2-select @error('role') is-invalid @enderror" required>
-                                        <option value="{{ \App\Models\User::ROLE_ADMIN }}" {{ old('role') === \App\Models\User::ROLE_ADMIN ? 'selected' : '' }}>
+                                        <option value="admin" {{ old('role') === 'admin' ? 'selected' : '' }}>
                                             Administrador
                                         </option>
-                                        <option value="{{ \App\Models\User::ROLE_EDITOR }}" {{ old('role', \App\Models\User::ROLE_EDITOR) === \App\Models\User::ROLE_EDITOR ? 'selected' : '' }}>
-                                            Editor 
+                                        <option value="editor" {{ old('role', 'editor') === 'editor' ? 'selected' : '' }}>
+                                            Editor
                                         </option>
-                                        <option value="{{ \App\Models\User::ROLE_VIEWER }}" {{ old('role') === \App\Models\User::ROLE_VIEWER ? 'selected' : '' }}>
-                                            Visualizador 
+                                        <option value="viewer" {{ old('role') === 'viewer' ? 'selected' : '' }}>
+                                            Visualizador
                                         </option>
                                     </select>
                                     @error('role')

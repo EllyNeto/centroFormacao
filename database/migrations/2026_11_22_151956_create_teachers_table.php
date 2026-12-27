@@ -19,12 +19,15 @@ return new class extends Migration
 
             // Dados pessoais e documentos únicos do formador
             $table->string('name');
+            $table->string('document_type', 30)->default('bi');
             $table->string('number_of_identify', 50)->unique();
             $table->string('email')->unique();
             $table->string('gender', 20);
 
-            // Área de especialidade, contacto telefónico e fotografia de perfil
+            // Áreas de especialidade, contacto telefónico e fotografia de perfil
             $table->string('specialization');
+            $table->string('specialization_2')->nullable();
+            $table->string('specialization_3')->nullable();
             $table->string('phone', 30);
             $table->string('image')->nullable();
 

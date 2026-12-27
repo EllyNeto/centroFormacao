@@ -85,8 +85,8 @@ class EnrollmentController extends Controller
     {
         [$query, $filters] = $this->buildFilteredQuery($request);
 
-        // Ordena pelos mais recentes e pagina com preservação dos parâmetros de filtro na URL.
-        $enrollments = $query->latest()->paginate(10)->withQueryString();
+        // Ordena pelos mais recentes para a tabela unificada (paginação gerida pelo DataTables).
+        $enrollments = $query->latest()->get();
 
         // Carrega todos os cursos e anos disponíveis para os selects de filtro na vista.
         $courses = Course::orderBy('name')->get(['id', 'name']);
@@ -174,7 +174,8 @@ class EnrollmentController extends Controller
             fputcsv($handle, [
                 'Código',
                 'Candidato',
-                'BI',
+                'Tipo de Documento',
+                'Nº Documento',
                 'Género',
                 'Contacto',
                 'Email',
@@ -197,6 +198,7 @@ class EnrollmentController extends Controller
                 fputcsv($handle, [
                     $enrollment->formattedCode(),
                     $sanitizeCsv($enrollment->name),
+                    $sanitizeCsv($enrollment->documentTypeLabel(true)),
                     $sanitizeCsv($enrollment->number_of_identify),
                     $sanitizeCsv($enrollment->gender ?: '-'),
                     $sanitizeCsv($enrollment->phone),

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\IdentityDocument;
 use Database\Factories\EnrollmentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -58,11 +59,17 @@ class Enrollment extends Model
     /** Tabela associada ao modelo na base de dados. */
     protected $table = 'enrollments';
 
+    /** Valores predefinidos para atributos não preenchidos explicitamente. */
+    protected $attributes = [
+        'document_type' => IdentityDocument::TYPE_BI,
+    ];
+
     /** Campos permitidos para atribuição em massa. */
     protected $fillable = [
         'name',
         'email',
         'phone',
+        'document_type',
         'number_of_identify',
         'gender',
         'image',
@@ -124,6 +131,32 @@ class Enrollment extends Model
     public function formattedCode(): string
     {
         return 'INS-'.str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Resolve o tipo de documento válido desta inscrição (predefinição: `bi`).
+     */
+    public function resolvedDocumentType(): string
+    {
+        return IdentityDocument::resolveType($this->document_type);
+    }
+
+    /**
+     * Devolve o rótulo legível do tipo de documento desta inscrição.
+     */
+    public function documentTypeLabel(bool $short = false): string
+    {
+        return $short
+            ? IdentityDocument::shortLabel($this->document_type)
+            : IdentityDocument::label($this->document_type);
+    }
+
+    /**
+     * Formata tipo e número do documento (ex.: "BI: 007654321LA045" ou "Passaporte: N1234567").
+     */
+    public function formattedDocument(): string
+    {
+        return IdentityDocument::format($this->document_type, $this->number_of_identify);
     }
 
     /**

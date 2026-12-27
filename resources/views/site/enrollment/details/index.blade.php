@@ -47,7 +47,7 @@
                         <dd class="font-semibold text-slate-950 sm:col-span-2">{{ $enrollment->name }}</dd>
                     </div>
                     <div class="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
-                        <dt class="font-medium text-slate-500">Número do BI</dt>
+                        <dt class="font-medium text-slate-500">{{ $enrollment->documentTypeLabel() }}</dt>
                         <dd class="font-semibold text-slate-950 sm:col-span-2">{{ $enrollment->number_of_identify }}</dd>
                     </div>
                     <div class="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-3">
@@ -89,7 +89,7 @@
                 <div class="site-no-print mt-8 flex flex-wrap items-center justify-center gap-3">
                     <button
                         type="button"
-                        onclick="window.print()"
+                        data-print-trigger
                         class="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
                     >
                         Imprimir Comprovativo

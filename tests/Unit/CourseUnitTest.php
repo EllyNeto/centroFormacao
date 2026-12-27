@@ -103,20 +103,21 @@ class CourseUnitTest extends TestCase
     public function test_course_formats_duration_according_to_selected_unit(): void
     {
         $this->assertSame([
-            Course::DURATION_UNIT_DAYS => 'Dias',
+            Course::DURATION_UNIT_WEEKS => 'Semanas',
             Course::DURATION_UNIT_MONTHS => 'Meses',
         ], Course::DURATION_UNITS);
 
-        $daysSingular = new Course(['duration' => 1, 'duration_unit' => Course::DURATION_UNIT_DAYS]);
-        $daysPlural = new Course(['duration' => 15, 'duration_unit' => Course::DURATION_UNIT_DAYS]);
+        $weeksSingular = new Course(['duration' => 1, 'duration_unit' => Course::DURATION_UNIT_WEEKS]);
+        $weeksPlural = new Course(['duration' => 4, 'duration_unit' => Course::DURATION_UNIT_WEEKS]);
         $monthsSingular = new Course(['duration' => 1, 'duration_unit' => Course::DURATION_UNIT_MONTHS]);
         $monthsPlural = new Course(['duration' => 3, 'duration_unit' => Course::DURATION_UNIT_MONTHS]);
-        $fallback = new Course(['duration' => 10, 'duration_unit' => 'hours']);
+        $fallback = new Course(['duration' => 2, 'duration_unit' => 'hours']);
 
-        $this->assertSame('1 dia', $daysSingular->formattedDuration());
-        $this->assertSame('15 dias', $daysPlural->formattedDuration());
-        $this->assertSame('15 Dias', $daysPlural->formattedDuration(true));
-        $this->assertSame('15 dias', $daysPlural->shortDuration());
+        $this->assertSame('1 semana', $weeksSingular->formattedDuration());
+        $this->assertSame('1 Semana', $weeksSingular->formattedDuration(true));
+        $this->assertSame('4 semanas', $weeksPlural->formattedDuration());
+        $this->assertSame('4 Semanas', $weeksPlural->formattedDuration(true));
+        $this->assertSame('4 semanas', $weeksPlural->shortDuration());
 
         $this->assertSame('1 mês', $monthsSingular->formattedDuration());
         $this->assertSame('1 Mês', $monthsSingular->formattedDuration(true));
@@ -124,8 +125,8 @@ class CourseUnitTest extends TestCase
         $this->assertSame('3 Meses', $monthsPlural->formattedDuration(true));
         $this->assertSame('3 meses', $monthsPlural->shortDuration());
 
-        $this->assertSame(Course::DURATION_UNIT_DAYS, $fallback->resolvedDurationUnit());
-        $this->assertSame('10 dias', $fallback->formattedDuration());
-        $this->assertLessThan($monthsPlural->durationInHoursForSorting(), $daysPlural->durationInHoursForSorting());
+        $this->assertSame(Course::DURATION_UNIT_WEEKS, $fallback->resolvedDurationUnit());
+        $this->assertSame('2 semanas', $fallback->formattedDuration());
+        $this->assertLessThan($monthsPlural->durationInHoursForSorting(), $weeksPlural->durationInHoursForSorting());
     }
 }

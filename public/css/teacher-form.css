@@ -82,6 +82,23 @@
 	color: #94a3b8;
 }
 
+.akademi-input-group > .form-select.form-control-akademi {
+	border-top-right-radius: 0;
+	border-bottom-right-radius: 0;
+	padding-right: 2.25rem;
+}
+
+.akademi-input-group > .form-control.form-control-akademi {
+	border-top-left-radius: 0;
+	border-bottom-left-radius: 0;
+}
+
+.akademi-input-group > .form-select.form-control-akademi:focus,
+.akademi-input-group > .form-control.form-control-akademi:focus {
+	position: relative;
+	z-index: 3;
+}
+
 .photo-preview-card {
 	width: 175px;
 	height: 195px;

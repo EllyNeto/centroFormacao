@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Teacher;
+use App\Support\IdentityDocument;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,6 +22,7 @@ class TeacherFactory extends Factory
 
         return [
             'name' => fake()->name(),
+            'document_type' => IdentityDocument::TYPE_BI,
             'number_of_identify' => sprintf(
                 '%09d%s%03d',
                 fake()->unique()->numberBetween(1000000, 999999999),

@@ -291,7 +291,7 @@ class ActivityLogFeatureTest extends TestCase
         $this->post(route('course.store'), [
             'name' => 'Redes de Computadores',
             'description' => 'Curso prático',
-            'duration' => 40,
+            'duration' => 8,
             'status' => 1,
             'value' => 35000,
             'image' => UploadedFile::fake()->createWithContent('redes.png', (string) base64_decode(self::TINY_PNG_BASE64)),

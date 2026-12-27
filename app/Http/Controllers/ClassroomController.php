@@ -8,9 +8,12 @@ use App\Models\ActivityLog;
 use App\Models\Classroom;
 use App\Models\Room;
 use App\Services\ActivityLogger;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Controlador de Gestão de Salas de Aula (`classroomController`).
@@ -29,21 +32,143 @@ class ClassroomController extends Controller
     ) {}
 
     /**
-     * Lista as salas de aula com a contagem de turmas associadas.
+     * Lista as salas de aula com filtros opcionais e contagem de turmas associadas.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
-        $query = Classroom::query();
+        [$query, $filters] = $this->buildFilteredQuery($request);
 
-        // Carrega a contagem de turmas associadas quando a tabela `rooms` estiver disponível
-        if (class_exists(Room::class) && Schema::hasTable('rooms')) {
+        // Carrega as salas filtradas para a tabela unificada (paginação gerida pelo DataTables).
+        $classrooms = $query->get();
+
+        return view('admin.classroom.list.index', [
+            'classrooms' => $classrooms,
+            'search' => $filters['search'],
+            'minCapacity' => $filters['min_capacity'],
+            'occupancyFilter' => $filters['occupancy'],
+        ]);
+    }
+
+    /**
+     * Gera o relatório imprimível em formato A4 das salas de aula respeitando os filtros aplicados.
+     */
+    public function printReport(Request $request): View
+    {
+        [$query, $filters] = $this->buildFilteredQuery($request);
+
+        $classrooms = $query->get();
+
+        $totals = [
+            'total' => $classrooms->count(),
+            'total_capacity' => (int) $classrooms->sum('capacity'),
+            'with_rooms' => $classrooms->filter(static fn (Classroom $classroom): bool => (int) ($classroom->rooms_count ?? 0) > 0)->count(),
+            'without_rooms' => $classrooms->filter(static fn (Classroom $classroom): bool => (int) ($classroom->rooms_count ?? 0) === 0)->count(),
+        ];
+
+        return view('admin.classroom.report.print', compact(
+            'classrooms',
+            'filters',
+            'totals',
+        ));
+    }
+
+    /**
+     * Exporta o relatório de salas de aula filtradas em formato CSV (UTF-8 com BOM).
+     */
+    public function exportReport(Request $request): StreamedResponse
+    {
+        [$query] = $this->buildFilteredQuery($request);
+
+        $classrooms = $query->get();
+        $filename = 'relatorio-salas-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(static function () use ($classrooms): void {
+            $handle = fopen('php://output', 'w');
+            if ($handle === false) {
+                return;
+            }
+
+            // BOM UTF-8 para abertura correcta com acentuação no Excel.
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            fputcsv($handle, [
+                'Sala',
+                'Capacidade (Lugares)',
+                'Turmas Alocadas',
+                'Descrição',
+                'Criado Em',
+            ], ';');
+
+            $sanitizeCsv = static function (?string $value): string {
+                $str = (string) ($value ?? '');
+                if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+                    return "'".$str;
+                }
+
+                return $str;
+            };
+
+            foreach ($classrooms as $classroom) {
+                fputcsv($handle, [
+                    'Sala '.$classroom->number_of_classroom,
+                    (int) $classroom->capacity,
+                    (int) ($classroom->rooms_count ?? 0),
+                    $sanitizeCsv($classroom->description ?: '-'),
+                    $classroom->created_at ? $classroom->created_at->format('d/m/Y') : '-',
+                ], ';');
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    /**
+     * Constrói a query filtrada de salas de aula partilhada entre listagem, relatório A4 e exportação CSV.
+     *
+     * @return array{0: Builder<Classroom>, 1: array{search: string, min_capacity: int|null, occupancy: string}}
+     */
+    private function buildFilteredQuery(Request $request): array
+    {
+        $search = trim($request->string('search')->toString());
+        $rawMinCapacity = $request->integer('min_capacity');
+        $minCapacity = $rawMinCapacity > 0 ? $rawMinCapacity : null;
+        $rawOccupancy = trim($request->string('occupancy')->toString());
+        $occupancyFilter = in_array($rawOccupancy, ['with_rooms', 'without_rooms'], true) ? $rawOccupancy : '';
+
+        $hasRoomsTable = class_exists(Room::class) && Schema::hasTable('rooms');
+
+        $query = Classroom::query()->latest();
+
+        if ($hasRoomsTable) {
             $query->withCount('rooms');
         }
 
-        // Pagina as salas da mais recente para a mais antiga
-        $classrooms = $query->latest()->paginate(10);
+        if ($search !== '') {
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
+            $like = '%'.$escaped.'%';
+            $query->where(function ($subQuery) use ($like): void {
+                $subQuery->where('number_of_classroom', 'like', $like)
+                    ->orWhere('description', 'like', $like);
+            });
+        }
 
-        return view('admin.classroom.list.index', compact('classrooms'));
+        if ($minCapacity !== null) {
+            $query->where('capacity', '>=', $minCapacity);
+        }
+
+        if ($hasRoomsTable && $occupancyFilter === 'with_rooms') {
+            $query->whereHas('rooms');
+        } elseif ($hasRoomsTable && $occupancyFilter === 'without_rooms') {
+            $query->whereDoesntHave('rooms');
+        }
+
+        return [$query, [
+            'search' => $search,
+            'min_capacity' => $minCapacity,
+            'occupancy' => $occupancyFilter,
+        ]];
     }
 
     /**

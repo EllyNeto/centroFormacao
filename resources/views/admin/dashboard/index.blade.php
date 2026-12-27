@@ -10,8 +10,6 @@
 @section('content')
 {{-- Cálculo da saudação conforme a hora do dia e variáveis auxiliares dos KPIs --}}
 @php
-    $hour = (int) now()->format('H');
-    $greeting = $hour < 12 ? 'Bom dia' : ($hour < 18 ? 'Boa tarde' : 'Boa noite');
     $featuredRevenue = $currentMonthRevenue > 0 ? $currentMonthRevenue : $confirmedRevenue;
     $activeRoomsTotal = $openRooms + $ongoingRooms;
 @endphp
@@ -34,22 +32,6 @@
 
         {{-- Dados JSON para os gráficos inicializados em public/js/dashboard-init.js --}}
         <div id="dashboardAnalyticsData" class="d-none" data-chart='@json($chartData)'></div>
-
-        {{-- 1. Cabeçalho de Boas-Vindas (foco na Gestão Académica)
-        <div class="cf-greeting-bar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 cf-animate-in">
-            <div>
-            </div>
-            @if (Auth::user()?->canEdit())
-                <div class="cf-greeting-actions d-flex flex-wrap gap-2">
-                    <a href="{{ route('enrollment.create') }}" class="btn btn-primary btn-sm cf-pill-btn" aria-label="Registar inscrição">
-                        <span>Registar Inscrição</span>
-                    </a>
-                    <a href="{{ route('registration.create') }}" class="btn btn-outline-primary btn-sm cf-pill-btn" aria-label="Registar matrícula">
-                        <i class="fa fa-id-card me-1"></i><span>Registar Matrícula</span>
-                    </a>
-                </div>
-            @endif
-        </div> --}}
 
         {{-- 2. Linha 1: 4 Cartões KPI Académicos Principais --}}
         <div class="row g-3 mb-4">
@@ -177,48 +159,13 @@
                             </span>
                             <h5 class="card-title mb-0">Actividade Recente</h5>
                         </div>
-                        <a href="{{ route('registration.index') }}" class="cf-link-inline" aria-label="Ver todas as matrículas">
+                        <a href="{{ route('activity-log.index') }}" class="cf-link-inline" aria-label="Ver todas as matrículas">
                             <span class="d-none d-sm-inline">Ver todas</span> <i class="fa fa-arrow-right ms-1"></i>
                         </a>
                     </div>
                     <div class="card-body">
-                        @forelse ($recentEnrollmentsFeed as $index => $activity)
-                            @php
-                                $avatarTone = match ($index % 3) {
-                                    0 => 'cf-avatar-tone-purple',
-                                    1 => 'cf-avatar-tone-sky',
-                                    default => 'cf-avatar-tone-amber',
-                                };
-                            @endphp
-                            <a href="{{ $activity['url'] }}" class="cf-activity-row">
-                                <div class="cf-initials-avatar {{ $avatarTone }}">
-                                    {{ $activity['initials'] }}
-                                </div>
-                                <div class="cf-activity-info">
-                                    <strong class="cf-activity-name text-truncate d-block">{{ $activity['name'] }}</strong>
-                                    <small class="cf-activity-sub text-truncate d-block">{{ $activity['course'] }}</small>
-                                </div>
-                                <div class="cf-activity-meta text-end">
-                                    <small class="cf-activity-time d-block">
-                                        {{ $activity['timestamp'] ? $activity['timestamp']->format('d/m, H:i') : 'Recente' }}
-                                    </small>
-                                    @php
-                                        $pillClass = match ($activity['status_variant']) {
-                                            'success' => 'cf-soft-pill-success',
-                                            'danger' => 'cf-soft-pill-danger',
-                                            default => 'cf-soft-pill-info',
-                                        };
-                                    @endphp
-                                    <span class="cf-soft-pill {{ $pillClass }}">
-                                        {{ $activity['status_label'] }}
-                                    </span>
-                                </div>
-                            </a>
-                        @empty
-                            <div class="cf-empty-mini text-center py-4 text-muted">
-                                <i class="fa fa-info-circle me-1"></i> Sem inscrições ou matrículas recentes.
-                            </div>
-                        @endforelse
+                        {{--@foreach()
+                        @endforeach--}}
                     </div>
                 </div>
             </div>
@@ -434,7 +381,7 @@
                                                 <div class="cf-table-cell-text text-truncate">
                                                     <strong>{{ $payment->enrollment->name ?? 'N/A' }}</strong>
                                                 </div>
-                                                <small class="text-muted">{{ $payment->payment_type ?: \App\Models\Payment::TYPE_TUITION }}</small>
+                                                <small class="text-muted">{{ $payment->payment_type ?: 'Propina do Curso' }}</small>
                                             </td>
                                             <td data-label="Montante">
                                                 <strong>{{ number_format((float) $payment->amount, 2, ',', '.') }} Kz</strong>

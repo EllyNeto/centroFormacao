@@ -25,6 +25,11 @@
                             </span>
                         </div>
                         <div class="d-flex flex-wrap align-items-center gap-2">
+                            @if ($student->isGraduate())
+                                <a href="{{ route('graduate.certificate', $student->id) }}" target="_blank" rel="noopener noreferrer" data-no-pjax="true" class="btn btn-primary btn-sm">
+                                    <i class="fa fa-print me-1"></i> Imprimir Certificado
+                                </a>
+                            @endif
                             <a href="{{ route('registration.show', $student->id) }}" class="btn btn-outline-primary btn-sm">
                                 <i class="fa fa-id-card me-1"></i> Matrícula
                             </a>
@@ -77,7 +82,7 @@
                                                 <span class="fs-6 font-w600">{{ $student->enrollment->name }}</span>
                                             </div>
                                             <div class="col-sm-6">
-                                                <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Número do BI</small>
+                                                <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">{{ $student->enrollment->documentTypeLabel() }}</small>
                                                 <span class="fs-6">{{ $student->enrollment->number_of_identify }}</span>
                                             </div>
                                             <div class="col-sm-6">

@@ -95,7 +95,7 @@
                                 <strong>{{ $payment->enrollment->name ?? 'N/A' }}</strong>
                                 <br><small>{{ $payment->enrollment->course->name ?? 'N/A' }}</small>
                             </td>
-                            <td>{{ $payment->payment_type ?: \App\Models\Payment::TYPE_TUITION }}</td>
+                            <td>{{ $payment->payment_type ?: 'Propina do Curso' }}</td>
                             <td>{{ $payment->payment_method }}</td>
                             <td class="text-center">{{ $payment->payment_date ? $payment->payment_date->format('d/m/Y') : '-' }}</td>
                             <td class="text-right"><strong>{{ number_format((float) $payment->amount, 2, ',', '.') }} Kz</strong></td>
@@ -181,7 +181,7 @@
         {{-- Rodapé do documento impresso com aviso interno e data/hora de emissão --}}
         <div class="doc-footer">
             <span>Emitido em: {{ now()->format('d/m/Y \à\s H:i') }}</span>
-            <span>{{ \App\Models\Payment::INTERNAL_DOCUMENT_DISCLAIMER }}</span>
+            <span>Documento interno de gestão. Não substitui documento fiscal certificado.</span>
         </div>
     </div>
 </body>

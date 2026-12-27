@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Database\Factories\RegistrationFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -49,6 +51,17 @@ class Registration extends Model
     public const STATUSES = [
         self::STATUS_ACTIVE,
         self::STATUS_DISABLED,
+    ];
+
+    /**
+     * Estados de matrícula que qualificam o formando como confirmado/elegível.
+     *
+     * @var list<string>
+     */
+    public const CONFIRMED_STATUSES = [
+        self::STATUS_ACTIVE,
+        'Activa',
+        'Concluída',
     ];
 
     /** Comprimento numérico do bloco codificado da matrícula (`MAT-AAAA-NNNNNN`). */
@@ -312,5 +325,138 @@ class Registration extends Model
             self::STATUS_DISABLED, 'Pendente', 'Trancada', 'Cancelada' => 'badge-danger',
             default => 'badge-secondary',
         };
+    }
+
+    /**
+     * Filtra apenas formandos finalistas (matrícula confirmada numa turma com estado `Concluída`).
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeGraduates(Builder $query): Builder
+    {
+        return $query
+            ->whereIn('status', self::CONFIRMED_STATUSES)
+            ->whereHas('room', static function (Builder $roomQuery): void {
+                $roomQuery->where('status', 'Concluída');
+            });
+    }
+
+    /**
+     * Indica se o formando possui estatuto de finalista elegível para emissão de certificado.
+     */
+    public function isGraduate(): bool
+    {
+        return in_array($this->status, self::CONFIRMED_STATUSES, true)
+            && $this->room?->status === 'Concluída';
+    }
+
+    /**
+     * Código único do certificado do finalista (ex.: `CERT-2026-482917`), derivado do código de matrícula.
+     */
+    public function certificateCode(): string
+    {
+        $code = $this->formattedCode();
+
+        if (str_starts_with($code, 'MAT-')) {
+            return 'CERT-'.substr($code, 4);
+        }
+
+        return 'CERT-'.$code;
+    }
+
+    /**
+     * Assinatura criptográfica (HMAC-SHA256 truncada a 16 caracteres hex) que comprova a autenticidade
+     * do certificado emitido pelo Centro de Formação.
+     */
+    public function certificateVerificationHash(): string
+    {
+        $secret = function_exists('app') && app()->bound('config')
+            ? (string) config('app.key', 'certificate-verification-secret')
+            : 'certificate-verification-secret';
+
+        $payload = implode('|', [
+            'certificate',
+            (string) ($this->id ?? ''),
+            $this->certificateCode(),
+            (string) ($this->student_number ?? ''),
+            (string) ($this->enrollment_id ?? ''),
+            (string) ($this->room_id ?? ''),
+            (string) ($this->enrollment?->course_id ?? $this->room?->course_id ?? ''),
+        ]);
+
+        return strtoupper(substr(hash_hmac('sha256', $payload, $secret), 0, 16));
+    }
+
+    /**
+     * Código de validação formatado em blocos de 4 caracteres (ex.: `A4F9-8C2E-1B7D-90E3`).
+     */
+    public function formattedCertificateHash(): string
+    {
+        return implode('-', str_split($this->certificateVerificationHash(), 4));
+    }
+
+    /**
+     * Verifica em tempo constante se o hash informado corresponde à assinatura oficial deste certificado.
+     */
+    public function hasValidCertificateHash(?string $hash): bool
+    {
+        $normalized = strtoupper((string) preg_replace('/[^A-Fa-f0-9]/', '', (string) $hash));
+
+        if ($normalized === '') {
+            return false;
+        }
+
+        return hash_equals($this->certificateVerificationHash(), $normalized);
+    }
+
+    /**
+     * Data oficial de conclusão usada no certificado (prioriza o fim da turma e depois a data de confirmação).
+     */
+    public function certificateCompletionDate(): CarbonInterface
+    {
+        return $this->room?->end_date
+            ?? $this->confirmed_at
+            ?? $this->registration_date
+            ?? now();
+    }
+
+    /**
+     * Localiza um finalista através do código do certificado (`CERT-AAAA-NNNNNN`) ou matrícula (`MAT-AAAA-NNNNNN`).
+     */
+    public static function findGraduateByCertificateCode(string $code): ?self
+    {
+        $normalized = strtoupper((string) preg_replace('/\s+/', '', trim($code)));
+
+        if ($normalized === '') {
+            return null;
+        }
+
+        $registrationCode = str_starts_with($normalized, 'CERT-')
+            ? 'MAT-'.substr($normalized, 5)
+            : $normalized;
+
+        $baseQuery = static::query()
+            ->graduates()
+            ->with([
+                'enrollment.course',
+                'room.course',
+                'room.teacher',
+                'room.classroom',
+            ]);
+
+        if (self::hasRegistrationCodeColumn()) {
+            $match = (clone $baseQuery)
+                ->where('registration_code', $registrationCode)
+                ->first();
+
+            if ($match !== null) {
+                return $match;
+            }
+        }
+
+        return $baseQuery
+            ->get()
+            ->first(static fn (self $registration): bool => $registration->certificateCode() === $normalized || $registration->formattedCode() === $registrationCode);
     }
 }

@@ -5,7 +5,7 @@
 
 @section('content')
 @php
-	$rooms = (class_exists(\App\Models\Room::class) && \Illuminate\Support\Facades\Schema::hasTable('rooms')) ? ($teacher->rooms ?? collect()) : collect();
+	$rooms = $teacher->rooms ?? collect();
 @endphp
 
 {{-- Estrutura principal da página de detalhes e perfil do formador --}}
@@ -43,7 +43,7 @@
 									@foreach ($teacher->specializations() as $spec)
 										<span class="badge light {{ $loop->first ? 'badge-primary' : 'badge-secondary' }} px-3 py-2 fs-6">{{ $spec }}</span>
 									@endforeach
-									<span class="text-muted"><i class="fa fa-id-card me-1 text-info"></i> BI: {{ $teacher->number_of_identify }}</span>
+									<span class="text-muted"><i class="fa fa-id-card me-1 text-info"></i> {{ $teacher->formattedDocument() }}</span>
 									<span class="text-muted"><i class="fa fa-calendar me-1"></i> Registado em: {{ $teacher->created_at ? $teacher->created_at->format('d/m/Y') : 'N/A' }}</span>
 								</div>
 							</div>

@@ -69,7 +69,8 @@ class CourseFeatureTest extends TestCase
             'name' => 'Curso de Laravel',
             'area' => Course::AREA_TECHNOLOGY,
             'description' => 'Descrição detalhada do curso',
-            'duration' => 40,
+            'duration' => 8,
+            'duration_unit' => Course::DURATION_UNIT_WEEKS,
             'status' => 1,
             'value' => 25000.00,
             'image' => $this->fakePng('laravel.png'),
@@ -81,7 +82,7 @@ class CourseFeatureTest extends TestCase
         $this->assertDatabaseHas('courses', [
             'name' => 'Curso de Laravel',
             'area' => Course::AREA_TECHNOLOGY,
-            'duration' => 40,
+            'duration' => 8,
         ]);
 
         $course = Course::where('name', 'Curso de Laravel')->firstOrFail();
@@ -193,7 +194,8 @@ class CourseFeatureTest extends TestCase
         $data = [
             'name' => 'Curso Actualizado',
             'description' => 'Nova descrição',
-            'duration' => 60,
+            'duration' => 6,
+            'duration_unit' => Course::DURATION_UNIT_WEEKS,
             'status' => 1,
             'value' => 30000.00,
         ];
@@ -218,7 +220,8 @@ class CourseFeatureTest extends TestCase
         $response = $this->put(route('course.update', $course->id), [
             'name' => 'Curso Com Nova Imagem',
             'description' => 'Descrição actualizada',
-            'duration' => 60,
+            'duration' => 6,
+            'duration_unit' => Course::DURATION_UNIT_WEEKS,
             'status' => 1,
             'value' => 35000.00,
             'image' => $this->fakePng('nova.png'),
@@ -296,7 +299,7 @@ class CourseFeatureTest extends TestCase
         ])->assertSessionHasErrors('area');
     }
 
-    public function test_can_store_and_update_course_with_duration_in_months_and_days(): void
+    public function test_can_store_and_update_course_with_duration_in_months_and_weeks(): void
     {
         Storage::fake('public');
 
@@ -327,15 +330,15 @@ class CourseFeatureTest extends TestCase
             'name' => 'Curso Intensivo de Gestão',
             'area' => Course::AREA_ADMINISTRATION,
             'description' => 'Formação prática em gestão empresarial.',
-            'duration' => 15,
-            'duration_unit' => Course::DURATION_UNIT_DAYS,
+            'duration' => 4,
+            'duration_unit' => Course::DURATION_UNIT_WEEKS,
             'status' => 1,
             'value' => 60000.00,
         ])->assertRedirect(route('course.index'));
 
         $course->refresh();
-        $this->assertSame(15, (int) $course->duration);
-        $this->assertSame(Course::DURATION_UNIT_DAYS, $course->duration_unit);
+        $this->assertSame(4, (int) $course->duration);
+        $this->assertSame(Course::DURATION_UNIT_WEEKS, $course->duration_unit);
     }
 
     public function test_cannot_store_course_with_invalid_duration_unit(): void
@@ -351,5 +354,62 @@ class CourseFeatureTest extends TestCase
             'value' => 15000.00,
             'image' => $this->fakePng('unidade.png'),
         ])->assertSessionHasErrors('duration_unit');
+    }
+
+    public function test_requires_months_when_duration_exceeds_twelve_weeks(): void
+    {
+        Storage::fake('public');
+
+        // 13 semanas deve ser rejeitado exigindo a unidade "Meses"
+        $this->post(route('course.store'), [
+            'name' => 'Curso Acima de 12 Semanas',
+            'description' => 'Descrição válida',
+            'duration' => 13,
+            'duration_unit' => Course::DURATION_UNIT_WEEKS,
+            'status' => 1,
+            'value' => 30000.00,
+            'image' => $this->fakePng('semanas-excesso.png'),
+        ])->assertSessionHasErrors([
+            'duration' => 'Para durações superiores a 12 semanas, seleccione a unidade "Meses".',
+        ]);
+
+        // 12 semanas exactamente deve ser aceite
+        $this->post(route('course.store'), [
+            'name' => 'Curso 12 Semanas',
+            'description' => 'Descrição válida',
+            'duration' => 12,
+            'duration_unit' => Course::DURATION_UNIT_WEEKS,
+            'status' => 1,
+            'value' => 30000.00,
+            'image' => $this->fakePng('semanas-limite.png'),
+        ])->assertRedirect(route('course.index'));
+
+        $course = Course::where('name', 'Curso 12 Semanas')->firstOrFail();
+
+        // Na edição, 13 semanas também é rejeitado
+        $this->put(route('course.update', $course->id), [
+            'name' => $course->name,
+            'description' => $course->description,
+            'duration' => 13,
+            'duration_unit' => Course::DURATION_UNIT_WEEKS,
+            'status' => 1,
+            'value' => 30000.00,
+        ])->assertSessionHasErrors([
+            'duration' => 'Para durações superiores a 12 semanas, seleccione a unidade "Meses".',
+        ]);
+
+        // Na edição, 13 meses é aceite
+        $this->put(route('course.update', $course->id), [
+            'name' => $course->name,
+            'description' => $course->description,
+            'duration' => 13,
+            'duration_unit' => Course::DURATION_UNIT_MONTHS,
+            'status' => 1,
+            'value' => 30000.00,
+        ])->assertRedirect(route('course.index'));
+
+        $course->refresh();
+        $this->assertSame(13, (int) $course->duration);
+        $this->assertSame(Course::DURATION_UNIT_MONTHS, $course->duration_unit);
     }
 }

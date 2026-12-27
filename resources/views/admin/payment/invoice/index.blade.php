@@ -51,8 +51,8 @@
                 <div class="doc-subtitle-meta">Ref: {{ $payment->reference }}</div>
                 @php
                     $statusClass = match ($payment->status) {
-                        \App\Models\Payment::STATUS_CONFIRMED => 'status-confirmed',
-                        \App\Models\Payment::STATUS_CANCELED => 'status-canceled',
+                        'Confirmado' => 'status-confirmed',
+                        'Cancelado' => 'status-canceled',
                         default => 'status-pending',
                     };
                 @endphp
@@ -71,7 +71,7 @@
                 <span class="info-value">{{ $payment->payment_date ? $payment->payment_date->format('d/m/Y') : now()->format('d/m/Y') }}</span>
             </div>
             <div class="info-item">
-                <span class="info-label">Nº BI:</span>
+                <span class="info-label">{{ $payment->enrollment ? $payment->enrollment->documentTypeLabel(true) : 'Documento' }}:</span>
                 <span class="info-value">{{ $payment->enrollment->number_of_identify ?? '-' }}</span>
             </div>
             <div class="info-item">
@@ -120,7 +120,7 @@
                         <td>
                             <strong>{{ $payment->itemLabel() }}</strong>
                             <div class="doc-item-subtext">
-                                Categoria: {{ $payment->payment_type ?: \App\Models\Payment::TYPE_TUITION }}
+                                Categoria: {{ $payment->payment_type ?: 'Propina do Curso' }}
                                 @if ($payment->enrollment?->course?->duration)
                                     &bull; Carga horária: {{ $payment->enrollment->course->formattedDuration() }}
                                 @endif
@@ -227,7 +227,7 @@
 
         {{-- Rodapé institucional com aviso interno e data de emissão --}}
         <div class="doc-footer">
-            <span>{{ \App\Models\Payment::INTERNAL_DOCUMENT_DISCLAIMER }}</span>
+            <span>Documento interno de gestão. Não substitui documento fiscal certificado.</span>
             <span>{{ $payment->invoice_number }} &bull; Emitido em {{ now()->format('d/m/Y H:i') }}</span>
         </div>
     </div>

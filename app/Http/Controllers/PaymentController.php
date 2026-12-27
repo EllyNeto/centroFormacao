@@ -46,7 +46,7 @@ class PaymentController extends Controller
     {
         [$query, $filters] = $this->buildFilteredQuery($request);
 
-        $payments = $query->paginate(10)->withQueryString();
+        $payments = $query->get();
 
         // Indicadores financeiros exibidos no topo da listagem.
         $totalConfirmedAmount = (float) Payment::confirmed()->sum('amount');

@@ -24,6 +24,7 @@ return new class extends Migration
             $table->string('name');
             $table->string('email');
             $table->string('phone', 30);
+            $table->string('document_type', 30)->default('bi');
             $table->string('number_of_identify', 50);
             $table->string('gender', 20)->nullable();
             $table->string('image')->nullable();

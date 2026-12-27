@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Mail\TeacherRegisteredMail;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Support\IdentityDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
@@ -332,5 +333,75 @@ class TeacherFeatureTest extends TestCase
             return $mail->hasTo('rui.baptista@example.com')
                 && $mail->teacher->name === 'Eng. Rui Baptista';
         });
+    }
+
+    public function test_create_and_edit_teacher_pages_render_document_type_selector(): void
+    {
+        $teacher = $this->createTeacher();
+
+        $this->get(route('teacher.create'))
+            ->assertOk()
+            ->assertSee('name="document_type"', false)
+            ->assertSee('Bilhete de Identidade (BI)')
+            ->assertSee('Passaporte')
+            ->assertSee('Cartão de Residência')
+            ->assertSee('Cédula Pessoal')
+            ->assertSee('Carta de Condução');
+
+        $this->get(route('teacher.edit', $teacher->id))
+            ->assertOk()
+            ->assertSee('name="document_type"', false)
+            ->assertSee('Passaporte')
+            ->assertSee('Carta de Condução');
+    }
+
+    public function test_can_store_and_update_teacher_with_different_document_types(): void
+    {
+        $this->post(route('teacher.store'), [
+            'name' => 'Dr. André Passaporte',
+            'document_type' => IdentityDocument::TYPE_PASSPORT,
+            'number_of_identify' => ' n8877665 ',
+            'email' => 'andre.passaporte@example.com',
+            'gender' => 'Masculino',
+            'specialization' => 'Redes de Computadores',
+            'phone' => '923888111',
+        ])->assertRedirect(route('teacher.index'));
+
+        $teacher = Teacher::where('email', 'andre.passaporte@example.com')->firstOrFail();
+
+        $this->assertSame(IdentityDocument::TYPE_PASSPORT, $teacher->document_type);
+        $this->assertSame('N8877665', $teacher->number_of_identify);
+
+        $this->get(route('teacher.show', $teacher->id))
+            ->assertOk()
+            ->assertSee('Passaporte: N8877665');
+
+        // Rejeita número sem dígitos para Cartão de Residência
+        $this->post(route('teacher.store'), [
+            'name' => 'Formador Inválido',
+            'document_type' => IdentityDocument::TYPE_RESIDENCE_CARD,
+            'number_of_identify' => 'SEM-DIGITOS',
+            'email' => 'invalido.doc@example.com',
+            'gender' => 'Feminino',
+            'specialization' => 'Contabilidade',
+            'phone' => '923888222',
+        ])->assertSessionHasErrors('number_of_identify');
+
+        // Actualiza para Cartão de Residência válido
+        $this->put(route('teacher.update', $teacher->id), [
+            'name' => $teacher->name,
+            'document_type' => IdentityDocument::TYPE_RESIDENCE_CARD,
+            'number_of_identify' => 'CR55443322',
+            'email' => $teacher->email,
+            'gender' => $teacher->gender,
+            'specialization' => $teacher->specialization,
+            'phone' => $teacher->phone,
+        ])->assertRedirect(route('teacher.index'));
+
+        $this->assertDatabaseHas('teachers', [
+            'id' => $teacher->id,
+            'document_type' => IdentityDocument::TYPE_RESIDENCE_CARD,
+            'number_of_identify' => 'CR55443322',
+        ]);
     }
 }

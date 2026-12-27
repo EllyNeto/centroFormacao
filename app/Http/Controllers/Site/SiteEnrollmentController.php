@@ -71,6 +71,7 @@ class SiteEnrollmentController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'phone' => $validated['phone'],
+            'document_type' => $validated['document_type'],
             'number_of_identify' => $validated['number_of_identify'],
             'gender' => $validated['gender'],
             'course_id' => $course->id,
@@ -163,7 +164,7 @@ class SiteEnrollmentController extends Controller
         }
 
         if ($enrollments->isEmpty()) {
-            $notFoundMessage = 'Não encontrámos nenhuma inscrição com o código ou número de BI indicado.';
+            $notFoundMessage = 'Não encontrámos nenhuma inscrição com o código ou número de documento indicado.';
 
             if ($request->expectsJson()) {
                 return response()->json([
@@ -191,7 +192,7 @@ class SiteEnrollmentController extends Controller
                 'name' => $enrollment->name,
                 'course_name' => $enrollment->course?->name ?? 'Curso não disponível',
                 'course_duration' => (int) ($enrollment->course?->duration ?? 0),
-                'course_duration_unit' => $enrollment->course?->resolvedDurationUnit() ?? Course::DURATION_UNIT_DAYS,
+                'course_duration_unit' => $enrollment->course?->resolvedDurationUnit() ?? Course::DURATION_UNIT_WEEKS,
                 'course_duration_label' => $enrollment->course?->formattedDuration(true) ?? '—',
                 'shift' => $enrollment->shift,
                 'status' => $enrollment->status,
@@ -202,7 +203,7 @@ class SiteEnrollmentController extends Controller
 
         $successMessage = count($items) === 1
             ? 'Inscrição encontrada com sucesso! Consulte abaixo o estado actual da sua candidatura.'
-            : 'Encontrámos '.count($items).' inscrições associadas ao número de BI indicado.';
+            : 'Encontrámos '.count($items).' inscrições associadas ao número de documento indicado.';
 
         if ($request->expectsJson()) {
             return response()->json([

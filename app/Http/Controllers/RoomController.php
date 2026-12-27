@@ -11,6 +11,7 @@ use App\Models\Registration;
 use App\Models\Room;
 use App\Models\Teacher;
 use App\Services\ActivityLogger;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -37,35 +38,11 @@ class RoomController extends Controller
      */
     public function index(Request $request): View
     {
-        // Lê os filtros opcionais por curso, estado e turno
-        $courseFilter = $request->integer('course_id') ?: null;
-        $statusFilter = $request->string('status')->toString();
-        $shiftFilter = $request->string('shift')->toString();
+        [$query, $filters] = $this->buildFilteredQuery($request);
 
-        // Carrega contagens separadas para exibir ocupação confirmada e pendências sem N+1.
-        $query = Room::with(['course', 'teacher', 'classroom'])
-            ->withCount([
-                'registrations' => fn ($query) => $query->where('status', '!=', Registration::STATUS_CANCELED),
-                'confirmedRegistrations',
-                'pendingRegistrations',
-            ])
-            ->latest();
-
-        // Aplica os filtros seleccionados na pesquisa
-        if ($courseFilter !== null) {
-            $query->where('course_id', $courseFilter);
-        }
-
-        if ($statusFilter !== '' && in_array($statusFilter, ['Aberta', 'Em curso', 'Concluída'], true)) {
-            $query->where('status', $statusFilter);
-        }
-
-        if ($shiftFilter !== '' && in_array($shiftFilter, ['Manhã', 'Tarde', 'Noite'], true)) {
-            $query->where('shift', $shiftFilter);
-        }
-
-        $rooms = $query->paginate(10)->withQueryString();
+        $rooms = $query->get();
         $courses = Course::orderBy('name')->get(['id', 'name']);
+        $teachers = Teacher::orderBy('name')->get(['id', 'name']);
 
         // Resumo global de formandos confirmados vs. pendentes de pagamento nas turmas.
         $totalConfirmedStudents = Registration::whereIn('status', [
@@ -74,15 +51,184 @@ class RoomController extends Controller
         ])->count();
         $totalPendingStudents = Registration::where('status', Registration::STATUS_PENDING)->count();
 
-        return view('admin.room.list.index', compact(
+        return view('admin.room.list.index', [
+            'rooms' => $rooms,
+            'courses' => $courses,
+            'teachers' => $teachers,
+            'search' => $filters['search'],
+            'courseFilter' => $filters['course_id'],
+            'teacherFilter' => $filters['teacher_id'],
+            'statusFilter' => $filters['status'],
+            'shiftFilter' => $filters['shift'],
+            'totalConfirmedStudents' => $totalConfirmedStudents,
+            'totalPendingStudents' => $totalPendingStudents,
+        ]);
+    }
+
+    /**
+     * Gera o relatório imprimível em formato A4 das turmas respeitando os filtros aplicados.
+     */
+    public function printReport(Request $request): View
+    {
+        [$query, $filters] = $this->buildFilteredQuery($request);
+
+        $rooms = $query->get();
+
+        $selectedCourseName = $filters['course_id'] !== null
+            ? (Course::where('id', $filters['course_id'])->value('name') ?? 'N/A')
+            : 'Todos';
+
+        $selectedTeacherName = $filters['teacher_id'] !== null
+            ? (Teacher::where('id', $filters['teacher_id'])->value('name') ?? 'N/A')
+            : 'Todos';
+
+        $totals = [
+            'total' => $rooms->count(),
+            'active_rooms' => $rooms->whereIn('status', ['Aberta', 'Em curso'])->count(),
+            'confirmed_students' => (int) $rooms->sum('confirmed_registrations_count'),
+            'total_capacity' => (int) $rooms->sum('max_capacity'),
+        ];
+
+        $statusStats = collect(['Aberta', 'Em curso', 'Concluída'])->map(static fn (string $status): array => [
+            'status' => $status,
+            'count' => $rooms->where('status', $status)->count(),
+        ]);
+
+        $shiftStats = collect(['Manhã', 'Tarde', 'Noite'])->map(static fn (string $shift): array => [
+            'shift' => $shift,
+            'count' => $rooms->where('shift', $shift)->count(),
+        ]);
+
+        return view('admin.room.report.print', compact(
             'rooms',
-            'courses',
-            'courseFilter',
-            'statusFilter',
-            'shiftFilter',
-            'totalConfirmedStudents',
-            'totalPendingStudents',
+            'filters',
+            'selectedCourseName',
+            'selectedTeacherName',
+            'totals',
+            'statusStats',
+            'shiftStats',
         ));
+    }
+
+    /**
+     * Exporta o relatório geral de turmas filtradas em formato CSV (UTF-8 com BOM).
+     */
+    public function exportReport(Request $request): StreamedResponse
+    {
+        [$query] = $this->buildFilteredQuery($request);
+
+        $rooms = $query->get();
+        $filename = 'relatorio-turmas-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(static function () use ($rooms): void {
+            $handle = fopen('php://output', 'w');
+            if ($handle === false) {
+                return;
+            }
+
+            // BOM UTF-8 para abertura correcta com acentuação no Excel.
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            fputcsv($handle, [
+                'Turma',
+                'Curso',
+                'Formador',
+                'Sala',
+                'Turno',
+                'Horário',
+                'Confirmados',
+                'Pendentes',
+                'Capacidade',
+                'Estado',
+            ], ';');
+
+            $sanitizeCsv = static function (?string $value): string {
+                $str = (string) ($value ?? '');
+                if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+                    return "'".$str;
+                }
+
+                return $str;
+            };
+
+            foreach ($rooms as $room) {
+                $schedule = ($room->start_time && $room->end_time)
+                    ? substr((string) $room->start_time, 0, 5).' - '.substr((string) $room->end_time, 0, 5)
+                    : '-';
+
+                fputcsv($handle, [
+                    $sanitizeCsv($room->name),
+                    $sanitizeCsv($room->course->name ?? 'N/A'),
+                    $sanitizeCsv($room->teacher->name ?? 'Não atribuído'),
+                    $room->classroom ? 'Sala '.$room->classroom->number_of_classroom : 'N/D',
+                    $sanitizeCsv($room->shift),
+                    $schedule,
+                    (int) ($room->confirmed_registrations_count ?? 0),
+                    (int) ($room->pending_registrations_count ?? 0),
+                    (int) $room->max_capacity,
+                    $sanitizeCsv($room->status),
+                ], ';');
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    /**
+     * Constrói a query filtrada de turmas partilhada entre listagem, relatório A4 e exportação CSV.
+     *
+     * @return array{0: Builder<Room>, 1: array{search: string, course_id: int|null, teacher_id: int|null, status: string, shift: string}}
+     */
+    private function buildFilteredQuery(Request $request): array
+    {
+        $search = trim($request->string('search')->toString());
+        $courseFilter = $request->integer('course_id') ?: null;
+        $teacherFilter = $request->integer('teacher_id') ?: null;
+        $rawStatus = trim($request->string('status')->toString());
+        $statusFilter = in_array($rawStatus, ['Aberta', 'Em curso', 'Concluída'], true) ? $rawStatus : '';
+        $rawShift = trim($request->string('shift')->toString());
+        $shiftFilter = in_array($rawShift, ['Manhã', 'Tarde', 'Noite'], true) ? $rawShift : '';
+
+        // Carrega contagens separadas para exibir ocupação confirmada e pendências sem N+1.
+        $query = Room::with(['course', 'teacher', 'classroom'])
+            ->withCount([
+                'registrations' => fn ($q) => $q->where('status', '!=', Registration::STATUS_CANCELED),
+                'confirmedRegistrations',
+                'pendingRegistrations',
+            ])
+            ->latest();
+
+        if ($search !== '') {
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
+            $like = '%'.$escaped.'%';
+            $query->where('name', 'like', $like);
+        }
+
+        if ($courseFilter !== null) {
+            $query->where('course_id', $courseFilter);
+        }
+
+        if ($teacherFilter !== null) {
+            $query->where('teacher_id', $teacherFilter);
+        }
+
+        if ($statusFilter !== '') {
+            $query->where('status', $statusFilter);
+        }
+
+        if ($shiftFilter !== '') {
+            $query->where('shift', $shiftFilter);
+        }
+
+        return [$query, [
+            'search' => $search,
+            'course_id' => $courseFilter,
+            'teacher_id' => $teacherFilter,
+            'status' => $statusFilter,
+            'shift' => $shiftFilter,
+        ]];
     }
 
     /**

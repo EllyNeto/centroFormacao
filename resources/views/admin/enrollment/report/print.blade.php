@@ -72,7 +72,7 @@
                         <th class="text-center">#</th>
                         <th>Código</th>
                         <th>Candidato</th>
-                        <th>BI</th>
+                        <th>Documento</th>
                         <th>Contacto</th>
                         <th>Curso</th>
                         <th class="text-center">Turno</th>
@@ -86,7 +86,7 @@
                             <td class="text-center">{{ $index + 1 }}</td>
                             <td><strong>{{ $enrollment->formattedCode() }}</strong></td>
                             <td>{{ $enrollment->name }}</td>
-                            <td>{{ $enrollment->number_of_identify }}</td>
+                            <td>{{ $enrollment->formattedDocument() }}</td>
                             <td>{{ $enrollment->phone }}</td>
                             <td>{{ $enrollment->course->name ?? 'N/A' }}</td>
                             <td class="text-center">{{ $enrollment->shift }}</td>

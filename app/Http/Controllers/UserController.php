@@ -7,9 +7,12 @@ use App\Http\Requests\User\UpdateUserRequest;
 use App\Models\ActivityLog;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Controlador de Gestão Interna de Utilizadores (`UserController`).
@@ -28,16 +31,16 @@ class UserController extends Controller
     ) {}
 
     /**
-     * Lista todos os utilizadores registados e o resumo por nível de acesso.
+     * Lista todos os utilizadores registados com filtros opcionais e o resumo por nível de acesso.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
-        // Pagina os utilizadores do mais recente para o mais antigo
-        $users = User::query()
-            ->latest('id')
-            ->paginate(10);
+        [$query, $filters] = $this->buildFilteredQuery($request);
 
-        // Agrupa as contagens por nível de acesso para os cartões de estatísticas
+        // Carrega os utilizadores filtrados para a tabela unificada (paginação gerida pelo DataTables).
+        $users = $query->get();
+
+        // Agrupa as contagens globais por nível de acesso para os cartões de estatísticas.
         $roleCounts = User::query()
             ->selectRaw('role, COUNT(*) as total')
             ->groupBy('role')
@@ -48,13 +51,128 @@ class UserController extends Controller
         $editorsCount = (int) ($roleCounts[User::ROLE_EDITOR] ?? 0);
         $viewersCount = (int) ($roleCounts[User::ROLE_VIEWER] ?? 0);
 
-        return view('admin.user.list.index', compact(
+        $roles = User::ROLES;
+
+        return view('admin.user.list.index', [
+            'users' => $users,
+            'roles' => $roles,
+            'search' => $filters['search'],
+            'roleFilter' => $filters['role'],
+            'totalUsersCount' => $totalUsersCount,
+            'adminsCount' => $adminsCount,
+            'editorsCount' => $editorsCount,
+            'viewersCount' => $viewersCount,
+        ]);
+    }
+
+    /**
+     * Gera o relatório imprimível em formato A4 dos utilizadores respeitando os filtros aplicados.
+     */
+    public function printReport(Request $request): View
+    {
+        [$query, $filters] = $this->buildFilteredQuery($request);
+
+        $users = $query->get();
+
+        $totals = [
+            'total' => $users->count(),
+            'admins' => $users->where('role', User::ROLE_ADMIN)->count(),
+            'editors' => $users->where('role', User::ROLE_EDITOR)->count(),
+            'viewers' => $users->where('role', User::ROLE_VIEWER)->count(),
+        ];
+
+        $selectedRoleLabel = $filters['role'] !== ''
+            ? (User::ROLES[$filters['role']] ?? $filters['role'])
+            : 'Todos';
+
+        return view('admin.user.report.print', compact(
             'users',
-            'totalUsersCount',
-            'adminsCount',
-            'editorsCount',
-            'viewersCount',
+            'filters',
+            'selectedRoleLabel',
+            'totals',
         ));
+    }
+
+    /**
+     * Exporta o relatório de utilizadores filtrados em formato CSV (UTF-8 com BOM).
+     */
+    public function exportReport(Request $request): StreamedResponse
+    {
+        [$query] = $this->buildFilteredQuery($request);
+
+        $users = $query->get();
+        $filename = 'relatorio-utilizadores-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(static function () use ($users): void {
+            $handle = fopen('php://output', 'w');
+            if ($handle === false) {
+                return;
+            }
+
+            // BOM UTF-8 para abertura correcta com acentuação no Excel.
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            fputcsv($handle, [
+                'Nome',
+                'Email',
+                'Nível de Acesso',
+                'Criado Em',
+            ], ';');
+
+            $sanitizeCsv = static function (?string $value): string {
+                $str = (string) ($value ?? '');
+                if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+                    return "'".$str;
+                }
+
+                return $str;
+            };
+
+            foreach ($users as $user) {
+                fputcsv($handle, [
+                    $sanitizeCsv($user->name),
+                    $sanitizeCsv($user->email),
+                    $sanitizeCsv($user->roleLabel()),
+                    $user->created_at ? $user->created_at->format('d/m/Y') : '-',
+                ], ';');
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    /**
+     * Constrói a query filtrada de utilizadores partilhada entre listagem, relatório A4 e exportação CSV.
+     *
+     * @return array{0: Builder<User>, 1: array{search: string, role: string}}
+     */
+    private function buildFilteredQuery(Request $request): array
+    {
+        $search = trim($request->string('search')->toString());
+        $rawRole = trim($request->string('role')->toString());
+        $roleFilter = array_key_exists($rawRole, User::ROLES) ? $rawRole : '';
+
+        $query = User::query()->latest('id');
+
+        if ($search !== '') {
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
+            $like = '%'.$escaped.'%';
+            $query->where(function ($subQuery) use ($like): void {
+                $subQuery->where('name', 'like', $like)
+                    ->orWhere('email', 'like', $like);
+            });
+        }
+
+        if ($roleFilter !== '') {
+            $query->where('role', $roleFilter);
+        }
+
+        return [$query, [
+            'search' => $search,
+            'role' => $roleFilter,
+        ]];
     }
 
     /**

@@ -63,15 +63,20 @@
         {{-- 2. Cartão Principal da Tabela --}}
         <div class="row">
             <div class="col-xl-12">
-                <div class="card">
+                <div class="card" id="accordion-four">
                     <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
                         <div>
                             <h4 class="card-title mb-0">Histórico de Actividade dos Utilizadores</h4>
                             <small class="text-muted">Registo cronológico de sessões, gestão de utilizadores e operações críticas</small>
                         </div>
-                        <a href="{{ route('user.index') }}" class="btn btn-outline-primary btn-sm">
-                            <i class="fa fa-users me-1"></i> Utilizadores
-                        </a>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{{ route('activity-log.report', request()->query()) }}" target="_blank" data-no-pjax="true" class="btn btn-outline-primary btn-sm" aria-label="Gerar relatório de logs de actividade">
+                                <i class="fa fa-file-lines me-1"></i> Gerar<span class="d-none d-sm-inline"> Relatório</span>
+                            </a>
+                            <a href="{{ route('user.index') }}" class="btn btn-outline-secondary btn-sm">
+                                <i class="fa fa-users me-1"></i> Utilizadores
+                            </a>
+                        </div>
                     </div>
 
                     <div class="card-body p-4">
@@ -136,20 +141,19 @@
                             </div>
                         </form>
 
-                        {{-- Tabela de Auditoria --}}
-                        <div class="table-responsive">
-                            <table class="table table-hover style-1 custom-table cf-mobile-cards mb-0">
-                                <thead>
-                                    <tr>
-                                        <th>Data / Hora</th>
-                                        <th>Utilizador</th>
-                                        <th>Módulo / Acção</th>
-                                        <th>Descrição</th>
-                                        <th>Origem (IP)</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse ($logs as $log)
+                        {{-- Tabela Responsiva de Auditoria (Modelo Único) --}}
+                        <x-module-table :paginator="$logs" :disable-last-column-sort="false">
+                            <x-slot:head>
+                                <tr>
+                                    <th>Data / Hora</th>
+                                    <th>Utilizador</th>
+                                    <th>Módulo / Acção</th>
+                                    <th>Descrição</th>
+                                    <th>Origem (IP)</th>
+                                </tr>
+                            </x-slot:head>
+
+                            @forelse ($logs as $log)
                                         <tr>
                                             <td data-label="Data / Hora" class="text-nowrap">
                                                 <div class="cf-cell-content">
@@ -194,16 +198,7 @@
                                             </td>
                                         </tr>
                                     @endforelse
-                                </tbody>
-                            </table>
-                        </div>
-
-                        {{-- Paginação preservando os filtros aplicados na query string --}}
-                        @if ($logs instanceof \Illuminate\Pagination\LengthAwarePaginator && $logs->hasPages())
-                            <div class="card-footer bg-white border-top">
-                                {{ $logs->links() }}
-                            </div>
-                        @endif
+                        </x-module-table>
                     </div>
                 </div>
             </div>

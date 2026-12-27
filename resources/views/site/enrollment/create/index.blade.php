@@ -8,6 +8,27 @@
     @php
         $activeCourseId = (string) old('course_id', $selectedCourseId ?? '');
         $activeShift = (string) old('shift', $selectedShift ?? 'Manhã');
+        $activeDocumentType = old('document_type', 'bi');
+
+        $documentPlaceholders = [
+            'bi' => 'Ex.: 007654321LA045',
+            'passaporte' => 'Ex.: N1234567',
+            'cartao_residencia' => 'Ex.: CR00123456',
+            'cedula_pessoal' => 'Ex.: CP123456/2024',
+            'carta_conducao' => 'Ex.: CC12345678',
+        ];
+
+        $documentHints = [
+            'bi' => 'Formato angolano (9 dígitos + 2 letras + 3 dígitos).',
+            'passaporte' => 'Número do passaporte (5 a 20 caracteres alfanuméricos).',
+            'cartao_residencia' => 'Número do Cartão de Residência (5 a 25 caracteres válidos).',
+            'cedula_pessoal' => 'Número da Cédula Pessoal (4 a 25 caracteres válidos).',
+            'carta_conducao' => 'Número da Carta de Condução (5 a 25 caracteres válidos).',
+        ];
+
+        if (! array_key_exists($activeDocumentType, $documentPlaceholders)) {
+            $activeDocumentType = 'bi';
+        }
 
         // Constrói o payload JSON dos cursos (incluindo o URL público da capa em `image`)
         // para actualizar a pré-visualização lateral em `resources/js/site.js` quando o curso muda.
@@ -44,30 +65,6 @@
                 {{-- Formulário Principal --}}
                 <div class="lg:col-span-7">
                     <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-                        {{-- Alertas da Inscrição (sessão, validação do servidor, alerta informativo e alerta dinâmico do cliente) --}}
-                        <div class="mb-6 space-y-3">
-                            <x-site-alert type="success" :message="session('success')" />
-                            <x-site-alert type="warning" title="Aviso sobre o comprovativo" :message="session('warning')" />
-                            <x-site-alert type="error" title="Não foi possível concluir a inscrição" :message="session('error')" />
-                            <x-site-alert
-                                type="error"
-                                title="Por favor, corrija os seguintes campos antes de submeter:"
-                                :errors="$errors"
-                            />
-
-                            {{-- Alerta dinâmico preenchido via JavaScript quando faltam campos obrigatórios --}}
-                            <div data-enrollment-client-alert class="hidden"></div>
-
-                            @if (! $errors->any() && ! session('error') && ! session('warning') && ! session('success'))
-                                <x-site-alert
-                                    type="info"
-                                    title="Antes de submeter"
-                                    message="Verifique se o número do BI e o endereço de email estão correctos — o recibo e o código oficial da inscrição (INS-XXXX) serão gerados de imediato."
-                                    :dismissible="false"
-                                />
-                            @endif
-                        </div>
-
                         <form action="{{ route('site.enrollment.store') }}" method="POST" data-enrollment-form class="space-y-5" novalidate>
                             @csrf
 
@@ -89,46 +86,46 @@
                                 @enderror
                             </div>
 
-                            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                                <div>
-                                    <label for="number_of_identify" class="block text-sm font-semibold text-slate-900">
-                                        Número do BI <span class="text-red-600">*</span>
-                                    </label>
+                            <div>
+                                <label for="number_of_identify" class="block text-sm font-semibold text-slate-900">
+                                    Documento de Identificação <span class="text-red-600">*</span>
+                                </label>
+                                <div class="mt-1.5 flex flex-col sm:flex-row">
+                                    <select
+                                        id="document_type"
+                                        name="document_type"
+                                        data-document-type-select
+                                        data-document-placeholders='@json($documentPlaceholders)'
+                                        data-document-hints='@json($documentHints)'
+                                        aria-label="Tipo de documento de identificação"
+                                        required
+                                        class="h-11.5 w-full rounded-t-xl border {{ $errors->has('document_type') ? 'border-red-400 focus:border-red-500 focus:ring-red-500/15' : 'border-slate-300 focus:border-brand-600 focus:ring-brand-600/15' }} bg-slate-50 px-3.5 text-sm font-medium text-slate-900 focus:relative focus:z-10 focus:ring-4 focus:outline-none sm:w-60 sm:shrink-0 sm:rounded-l-xl sm:rounded-tr-none"
+                                    >
+                                        <option value="bi" @selected($activeDocumentType === 'bi')>Bilhete de Identidade (BI)</option>
+                                        <option value="passaporte" @selected($activeDocumentType === 'passaporte')>Passaporte</option>
+                                        <option value="cartao_residencia" @selected($activeDocumentType === 'cartao_residencia')>Cartão de Residência</option>
+                                        <option value="cedula_pessoal" @selected($activeDocumentType === 'cedula_pessoal')>Cédula Pessoal</option>
+                                        <option value="carta_conducao" @selected($activeDocumentType === 'carta_conducao')>Carta de Condução</option>
+                                    </select>
                                     <input
                                         type="text"
                                         id="number_of_identify"
                                         name="number_of_identify"
                                         value="{{ old('number_of_identify') }}"
-                                        placeholder="Ex.: 007654321LA045"
+                                        placeholder="{{ $documentPlaceholders[$activeDocumentType] }}"
+                                        data-document-number-input
                                         data-uppercase-input
                                         required
-                                        class="mt-1.5 h-11.5 w-full rounded-xl border {{ $errors->has('number_of_identify') ? 'border-red-400 focus:border-red-500 focus:ring-red-500/15' : 'border-slate-300 focus:border-brand-600 focus:ring-brand-600/15' }} bg-white px-4 text-sm text-slate-900 uppercase placeholder:normal-case placeholder:text-slate-400 focus:ring-4 focus:outline-none"
+                                        class="-mt-px h-11.5 w-full rounded-b-xl border {{ $errors->has('number_of_identify') ? 'border-red-400 focus:border-red-500 focus:ring-red-500/15' : 'border-slate-300 focus:border-brand-600 focus:ring-brand-600/15' }} bg-white px-4 text-sm text-slate-900 uppercase placeholder:normal-case placeholder:text-slate-400 focus:relative focus:z-10 focus:ring-4 focus:outline-none sm:mt-0 sm:-ml-px sm:flex-1 sm:rounded-r-xl sm:rounded-bl-none"
                                     >
-                                    <p class="mt-1 text-xs text-slate-500">Formato angolano (9 dígitos + 2 letras + 3 dígitos).</p>
-                                    @error('number_of_identify')
-                                        <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
-                                    @enderror
                                 </div>
-
-                                <div>
-                                    <label for="gender" class="block text-sm font-semibold text-slate-900">
-                                        Género <span class="text-red-600">*</span>
-                                    </label>
-                                    <select
-                                        id="gender"
-                                        name="gender"
-                                        required
-                                        class="mt-1.5 h-11.5 w-full rounded-xl border {{ $errors->has('gender') ? 'border-red-400 focus:border-red-500 focus:ring-red-500/15' : 'border-slate-300 focus:border-brand-600 focus:ring-brand-600/15' }} bg-white px-4 text-sm text-slate-900 focus:ring-4 focus:outline-none"
-                                    >
-                                        <option value="">Seleccione o género</option>
-                                        @foreach ($genders as $gender)
-                                            <option value="{{ $gender }}" @selected(old('gender') === $gender)>{{ $gender }}</option>
-                                        @endforeach
-                                    </select>
-                                    @error('gender')
-                                        <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
-                                    @enderror
-                                </div>
+                                <p data-document-hint class="mt-1 text-xs text-slate-500">{{ $documentHints[$activeDocumentType] }}</p>
+                                @error('document_type')
+                                    <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                                @enderror
+                                @error('number_of_identify')
+                                    <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                                @enderror
                             </div>
 
                             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -169,27 +166,49 @@
                                 </div>
                             </div>
 
-                            <div>
-                                <label for="course_id" class="block text-sm font-semibold text-slate-900">
-                                    Curso Pretendido <span class="text-red-600">*</span>
-                                </label>
-                                <select
-                                    id="course_id"
-                                    name="course_id"
-                                    data-enrollment-course
-                                    required
-                                    class="mt-1.5 h-11.5 w-full rounded-xl border {{ $errors->has('course_id') ? 'border-red-400 focus:border-red-500 focus:ring-red-500/15' : 'border-slate-300 focus:border-brand-600 focus:ring-brand-600/15' }} bg-white px-4 text-sm text-slate-900 focus:ring-4 focus:outline-none"
-                                >
-                                    <option value="">Seleccione um curso disponível</option>
-                                    @foreach ($courses as $course)
-                                        <option value="{{ $course->id }}" @selected($activeCourseId === (string) $course->id)>
-                                            {{ $course->name }} ({{ $course->formattedDuration(true) }})
-                                        </option>
-                                    @endforeach
-                                </select>
-                                @error('course_id')
-                                    <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
-                                @enderror
+                            <div class="grid grid-cols-1 gap-5 sm:grid-cols-3">
+                                <div class="sm:col-span-1">
+                                    <label for="gender" class="block text-sm font-semibold text-slate-900">
+                                        Género <span class="text-red-600">*</span>
+                                    </label>
+                                    <select
+                                        id="gender"
+                                        name="gender"
+                                        required
+                                        class="mt-1.5 h-11.5 w-full rounded-xl border {{ $errors->has('gender') ? 'border-red-400 focus:border-red-500 focus:ring-red-500/15' : 'border-slate-300 focus:border-brand-600 focus:ring-brand-600/15' }} bg-white px-4 text-sm text-slate-900 focus:ring-4 focus:outline-none"
+                                    >
+                                        <option value="">Seleccione o género</option>
+                                        @foreach ($genders as $gender)
+                                            <option value="{{ $gender }}" @selected(old('gender') === $gender)>{{ $gender }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('gender')
+                                        <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                                    @enderror
+                                </div>
+
+                                <div class="sm:col-span-2">
+                                    <label for="course_id" class="block text-sm font-semibold text-slate-900">
+                                        Curso Pretendido <span class="text-red-600">*</span>
+                                    </label>
+                                    <select
+                                        id="course_id"
+                                        name="course_id"
+                                        data-enrollment-course
+                                        required
+                                        class="mt-1.5 h-11.5 w-full rounded-xl border {{ $errors->has('course_id') ? 'border-red-400 focus:border-red-500 focus:ring-red-500/15' : 'border-slate-300 focus:border-brand-600 focus:ring-brand-600/15' }} bg-white px-4 text-sm text-slate-900 focus:ring-4 focus:outline-none"
+                                    >
+                                        <option value="">Seleccione um curso disponível</option>
+                                        @foreach ($courses as $course)
+                                            <option value="{{ $course->id }}" @selected($activeCourseId === (string) $course->id)>
+                                                {{ $course->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @error('course_id')
+                                        <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                                    @enderror
+                                </div>
                             </div>
 
                             <div>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Teacher;
 
+use App\Support\IdentityDocument;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,12 +20,17 @@ class StoreTeacherRequest extends FormRequest
     }
 
     /**
-     * Normaliza o BI (sem espaços e em maiúsculas) e o telefone (sem espaços ou traços).
+     * Normaliza o tipo e número do documento (sem espaços e em maiúsculas) e o telefone.
      */
     protected function prepareForValidation(): void
     {
+        $documentType = $this->has('document_type')
+            ? IdentityDocument::normalizeType($this->input('document_type'))
+            : IdentityDocument::TYPE_BI;
+
         $this->merge([
-            'number_of_identify' => strtoupper((string) preg_replace('/\s+/', '', trim((string) $this->input('number_of_identify')))),
+            'document_type' => $documentType,
+            'number_of_identify' => IdentityDocument::normalizeNumber($this->input('number_of_identify')),
             'phone' => (string) preg_replace('/[\s\-]+/', '', trim((string) $this->input('phone'))),
         ]);
     }
@@ -36,9 +42,26 @@ class StoreTeacherRequest extends FormRequest
      */
     public function rules(): array
     {
+        $documentType = (string) $this->input('document_type');
+
         return [
             'name' => ['required', 'string', 'min:3', 'max:255'],
-            'number_of_identify' => ['required', 'string', 'max:50', 'regex:/^\d{9}[A-Z]{2}\d{3}$/', Rule::unique('teachers', 'number_of_identify')],
+            'document_type' => ['required', 'string', Rule::in(IdentityDocument::keys())],
+            'number_of_identify' => [
+                'required',
+                'string',
+                'max:50',
+                function (string $attribute, mixed $value, \Closure $fail) use ($documentType): void {
+                    if (! in_array($documentType, IdentityDocument::keys(), true)) {
+                        return;
+                    }
+
+                    if (! IdentityDocument::isValidNumber($documentType, (string) $value)) {
+                        $fail(IdentityDocument::validationMessageFor($documentType));
+                    }
+                },
+                Rule::unique('teachers', 'number_of_identify'),
+            ],
             'email' => ['required', 'email', 'max:255', Rule::unique('teachers', 'email')],
             'gender' => ['required', Rule::in(['Masculino', 'Feminino'])],
             'specialization' => ['required', 'string', 'min:2', 'max:255'],
@@ -59,9 +82,10 @@ class StoreTeacherRequest extends FormRequest
         return [
             'name.required' => 'Informe o nome completo do formador.',
             'name.min' => 'O nome do formador deve ter pelo menos 3 caracteres.',
-            'number_of_identify.required' => 'Informe o número do Bilhete de Identidade.',
-            'number_of_identify.regex' => 'O número do BI deve seguir o formato angolano (ex.: 007654321LA045).',
-            'number_of_identify.unique' => 'Já existe um formador cadastrado (ou arquivado) com este número de BI.',
+            'document_type.required' => 'Seleccione o tipo de documento de identificação.',
+            'document_type.in' => 'Seleccione um tipo de documento de identificação válido.',
+            'number_of_identify.required' => 'Informe o número do documento de identificação.',
+            'number_of_identify.unique' => 'Já existe um formador cadastrado (ou arquivado) com este número de documento.',
             'email.required' => 'Informe o endereço de email do formador.',
             'email.email' => 'Informe um endereço de email válido.',
             'email.unique' => 'Já existe um formador cadastrado (ou arquivado) com este endereço de email.',
@@ -87,7 +111,8 @@ class StoreTeacherRequest extends FormRequest
     {
         return [
             'name' => 'nome completo',
-            'number_of_identify' => 'número do BI',
+            'document_type' => 'tipo de documento',
+            'number_of_identify' => 'número do documento',
             'email' => 'email',
             'gender' => 'género',
             'specialization' => 'especialização',

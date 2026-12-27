@@ -40,12 +40,42 @@
                                             @enderror
                                         </div>
 
-                                        {{-- Número do BI --}}
+                                        {{-- Documento de Identificação: escolha do tipo e número do documento --}}
+                                        @php
+                                            $selectedDocType = old('document_type', $enrollment->resolvedDocumentType());
+                                            $docPlaceholders = [
+                                                'bi' => 'Ex.: 007654321LA045',
+                                                'passaporte' => 'Ex.: N1234567',
+                                                'cartao_residencia' => 'Ex.: CR00123456',
+                                                'cedula_pessoal' => 'Ex.: CP123456/2024',
+                                                'carta_conducao' => 'Ex.: CC12345678',
+                                            ];
+                                        @endphp
                                         <div class="col-md-6">
-                                            <label for="number_of_identify" class="form-label text-primary font-w600">Número do Bilhete de Identidade <span class="text-danger">*</span></label>
-                                            <input type="text" name="number_of_identify" id="number_of_identify" class="form-control @error('number_of_identify') is-invalid @enderror" value="{{ old('number_of_identify', $enrollment->number_of_identify) }}" required>
+                                            <label for="number_of_identify" class="form-label text-primary font-w600">Documento de Identificação <span class="text-danger">*</span></label>
+                                            <div class="input-group">
+                                                <select name="document_type" id="document_type"
+                                                        class="form-select @error('document_type') is-invalid @enderror"
+                                                        style="max-width: 225px;"
+                                                        aria-label="Tipo de documento de identificação"
+                                                        required>
+                                                    <option value="bi" {{ $selectedDocType === 'bi' ? 'selected' : '' }}>Bilhete de Identidade (BI)</option>
+                                                    <option value="passaporte" {{ $selectedDocType === 'passaporte' ? 'selected' : '' }}>Passaporte</option>
+                                                    <option value="cartao_residencia" {{ $selectedDocType === 'cartao_residencia' ? 'selected' : '' }}>Cartão de Residência</option>
+                                                    <option value="cedula_pessoal" {{ $selectedDocType === 'cedula_pessoal' ? 'selected' : '' }}>Cédula Pessoal</option>
+                                                    <option value="carta_conducao" {{ $selectedDocType === 'carta_conducao' ? 'selected' : '' }}>Carta de Condução</option>
+                                                </select>
+                                                <input type="text" name="number_of_identify" id="number_of_identify"
+                                                       class="form-control @error('number_of_identify') is-invalid @enderror"
+                                                       value="{{ old('number_of_identify', $enrollment->number_of_identify) }}"
+                                                       placeholder="{{ $docPlaceholders[$selectedDocType] ?? 'Ex.: 007654321LA045' }}"
+                                                       required>
+                                            </div>
+                                            @error('document_type')
+                                                <div class="invalid-feedback d-block">{{ $message }}</div>
+                                            @enderror
                                             @error('number_of_identify')
-                                                <div class="invalid-feedback">{{ $message }}</div>
+                                                <div class="invalid-feedback d-block">{{ $message }}</div>
                                             @enderror
                                         </div>
 
@@ -101,11 +131,8 @@
                                             <label for="gender" class="form-label text-primary font-w600">Género</label>
                                             <select id="gender" name="gender" class="form-control select2-select @error('gender') is-invalid @enderror">
                                                 <option value="">Não especificado</option>
-                                                @foreach (\App\Models\Enrollment::GENDERS as $genderOption)
-                                                    <option value="{{ $genderOption }}" {{ old('gender', $enrollment->gender) === $genderOption ? 'selected' : '' }}>
-                                                        {{ $genderOption }}
-                                                    </option>
-                                                @endforeach
+                                                <option value="Masculino" {{ old('gender', $enrollment->gender) === 'Masculino' ? 'selected' : '' }}>Masculino</option>
+                                                <option value="Feminino" {{ old('gender', $enrollment->gender) === 'Feminino' ? 'selected' : '' }}>Feminino</option>
                                             </select>
                                             @error('gender')
                                                 <div class="invalid-feedback">{{ $message }}</div>

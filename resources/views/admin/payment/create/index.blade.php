@@ -79,7 +79,7 @@
                                     <label for="payment_type" class="form-label text-primary font-w600">Tipo de Pagamento <span class="text-danger">*</span></label>
                                     <select name="payment_type" id="payment_type" class="form-control select2-select @error('payment_type') is-invalid @enderror" required>
                                         @foreach ($types as $typeOption)
-                                            <option value="{{ $typeOption }}" {{ old('payment_type', \App\Models\Payment::TYPE_TUITION) === $typeOption ? 'selected' : '' }}>
+                                            <option value="{{ $typeOption }}" {{ old('payment_type', 'Propina do Curso') === $typeOption ? 'selected' : '' }}>
                                                 {{ $typeOption }}
                                             </option>
                                         @endforeach
@@ -143,8 +143,8 @@
                                     <label for="status" class="form-label text-primary font-w600">Estado do Pagamento <span class="text-danger">*</span></label>
                                     <select name="status" id="status" class="form-control select2-select @error('status') is-invalid @enderror" required>
                                         @foreach ($statuses as $statusOption)
-                                            <option value="{{ $statusOption }}" {{ old('status', \App\Models\Payment::STATUS_CONFIRMED) === $statusOption ? 'selected' : '' }}>
-                                                {{ $statusOption === \App\Models\Payment::STATUS_CONFIRMED ? 'Confirmado' : 'Pendente' }}
+                                            <option value="{{ $statusOption }}" {{ old('status', 'Confirmado') === $statusOption ? 'selected' : '' }}>
+                                                {{ $statusOption === 'Confirmado' ? 'Confirmado' : 'Pendente' }}
                                             </option>
                                         @endforeach
                                     </select>
@@ -179,7 +179,6 @@
                         </div>--}}
 
                         <div class="card-footer d-flex justify-content-end gap-2 border-top">
-                            <a href="{{ route('payment.index') }}" class="btn btn-outline-secondary">Cancelar</a>
                             <button type="submit" id="btnSubmitPayment" class="btn btn-primary">
                                 <i class="fa fa-check-circle me-1"></i> Registar Pagamento
                             </button>

@@ -20,7 +20,8 @@ return new class extends Migration
         Schema::create('registrations', function (Blueprint $table) {
             $table->id();
 
-            // Código identificador único atribuído ao formando após matrícula/confirmação
+            // Código codificado único da matrícula (`MAT-AAAA-NNNNNN`) e nº oficial de estudante
+            $table->string('registration_code', 32)->nullable()->unique();
             $table->string('student_number', 40)->nullable()->index();
 
             // Vínculos com a inscrição de origem e a turma atribuída

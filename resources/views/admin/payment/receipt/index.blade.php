@@ -88,7 +88,7 @@
                 <span class="info-value">{{ $payment->paid_at ? $payment->paid_at->format('d/m/Y H:i') : ($payment->payment_date ? $payment->payment_date->format('d/m/Y') : now()->format('d/m/Y')) }}</span>
             </div>
             <div class="info-item">
-                <span class="info-label">Nº BI:</span>
+                <span class="info-label">{{ $enrollment ? $enrollment->documentTypeLabel(true) : 'Documento' }}:</span>
                 <span class="info-value">{{ $enrollment->number_of_identify ?? '-' }}</span>
             </div>
             <div class="info-item">
@@ -135,7 +135,7 @@
                 <tbody>
                     <tr>
                         <td><strong>{{ $payment->itemLabel() }}</strong></td>
-                        <td>{{ $payment->payment_type ?: \App\Models\Payment::TYPE_TUITION }}</td>
+                        <td>{{ $payment->payment_type ?: 'Propina do Curso' }}</td>
                         <td class="text-right"><strong>{{ number_format((float) $payment->amount, 2, ',', '.') }} Kz</strong></td>
                     </tr>
                 </tbody>
@@ -205,7 +205,7 @@
 
         {{-- Rodapé institucional com aviso interno e data de emissão --}}
         <div class="doc-footer">
-            <span>{{ \App\Models\Payment::INTERNAL_DOCUMENT_DISCLAIMER }}</span>
+            <span>Documento interno de gestão. Não substitui documento fiscal certificado.</span>
             <span>{{ $payment->receipt_number }} &bull; Emitido em {{ now()->format('d/m/Y H:i') }}</span>
         </div>
     </div>

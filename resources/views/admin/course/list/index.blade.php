@@ -18,15 +18,67 @@
 					
 					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
 						<h4 class="card-title mb-0">Cursos</h4>
-						@if (Auth::user()?->canEdit())
-							<a href="{{ route('course.create') }}" class="btn btn-primary btn-sm" aria-label="Cadastrar novo curso">
-								Novo<span class="d-none d-sm-inline"> Curso</span>
+						<div class="d-flex flex-wrap gap-2">
+							<a href="{{ route('course.report', request()->query()) }}" target="_blank" data-no-pjax="true" class="btn btn-outline-primary btn-sm" aria-label="Gerar relatório de cursos">
+								<i class="fa fa-file-lines me-1"></i> Gerar<span class="d-none d-sm-inline"> Relatório</span>
 							</a>
-						@endif
+							@if (Auth::user()?->canEdit())
+								<a href="{{ route('course.create') }}" class="btn btn-primary btn-sm" aria-label="Cadastrar novo curso">
+									Novo<span class="d-none d-sm-inline"> Curso</span>
+								</a>
+							@endif
+						</div>
 					</div>
 
 					{{-- Corpo do Cartão com tabela de dados --}}
 					<div class="card-body p-4">
+						{{-- Barra de Filtros --}}
+						<form action="{{ route('course.index') }}" method="GET" class="row g-2 align-items-end mb-4 p-3 border rounded bg-light">
+							<div class="col-12 col-md-6 col-lg-3">
+								<label for="course_search" class="form-label small font-w600 text-muted mb-1">Pesquisar</label>
+								<input type="text" name="search" id="course_search" class="form-control form-control-sm" value="{{ $search }}" placeholder="Nome ou descrição...">
+							</div>
+							<div class="col-12 col-sm-6 col-md-3 col-lg-3">
+								<label for="course_area" class="form-label small font-w600 text-muted mb-1">Área Formativa</label>
+								<select name="area" id="course_area" class="form-control form-control-sm select2-select">
+									<option value="">Todas as Áreas</option>
+									@foreach ($areas as $areaKey => $areaLabel)
+										<option value="{{ $areaKey }}" {{ $areaFilter === $areaKey ? 'selected' : '' }}>
+											{{ $areaLabel }}
+										</option>
+									@endforeach
+								</select>
+							</div>
+							<div class="col-12 col-sm-6 col-md-3 col-lg-2">
+								<label for="course_duration_unit" class="form-label small font-w600 text-muted mb-1">Duração</label>
+								<select name="duration_unit" id="course_duration_unit" class="form-control form-control-sm select2-select">
+									<option value="">Todas</option>
+									@foreach ($durationUnits as $unitKey => $unitLabel)
+										<option value="{{ $unitKey }}" {{ $durationUnitFilter === $unitKey ? 'selected' : '' }}>
+											{{ $unitLabel }}
+										</option>
+									@endforeach
+								</select>
+							</div>
+							<div class="col-12 col-sm-6 col-md-3 col-lg-2">
+								<label for="course_status" class="form-label small font-w600 text-muted mb-1">Estado</label>
+								<select name="status" id="course_status" class="form-control form-control-sm select2-select">
+									<option value="">Todos os Estados</option>
+									<option value="1" {{ $statusFilter === '1' ? 'selected' : '' }}>Activo</option>
+									<option value="0" {{ $statusFilter === '0' ? 'selected' : '' }}>Inactivo</option>
+								</select>
+							</div>
+							<div class="col-12 col-sm-6 col-md-3 col-lg-2 d-flex gap-2">
+								<button type="submit" class="btn btn-primary btn-sm flex-grow-1">
+									<i class="fa fa-filter me-1"></i> Filtrar
+								</button>
+								@if ($search !== '' || $areaFilter !== '' || $statusFilter !== '' || $durationUnitFilter !== '')
+									<a href="{{ route('course.index') }}" class="btn btn-outline-secondary btn-sm" title="Limpar filtros" aria-label="Limpar filtros">
+										<i class="fa fa-times"></i>
+									</a>
+								@endif
+							</div>
+						</form>
 						
 						{{-- Exibição de mensagem de Sucesso das operações (CRUD) --}}
 						@if (session('success'))
@@ -44,21 +96,20 @@
 							</div>
 						@endif
 
-						{{-- Tabela Responsiva de Cursos --}}
-						<div class="table-responsive">
-							<table id="example4" class="display table table-hover style-1 custom-table cf-mobile-cards">
-								<thead>
-									<tr>
-										<th>Curso</th>
-										<th>Carga Horária</th>
-										<th>Valor</th>
-										<th>Estado</th>
-										<th class="text-end">Acções</th>
-									</tr>
-								</thead>
-								<tbody>
-									{{-- Iteração sobre a lista de cursos registados --}}
-									@forelse ($courses as $course)
+						{{-- Tabela Responsiva de Cursos (Modelo Único) --}}
+						<x-module-table :paginator="$courses">
+							<x-slot:head>
+								<tr>
+									<th>Curso</th>
+									<th>Carga Horária</th>
+									<th>Valor</th>
+									<th>Estado</th>
+									<th class="text-end">Acções</th>
+								</tr>
+							</x-slot:head>
+
+							{{-- Iteração sobre a lista de cursos registados --}}
+							@forelse ($courses as $course)
 										<tr>
 											{{-- Nome do Curso --}}
 											<td data-label="Curso">
@@ -127,15 +178,7 @@
 											</td>
 										</tr>
 									@endforelse
-								</tbody>
-							</table>
-						</div>
-
-						@if ($courses instanceof \Illuminate\Pagination\LengthAwarePaginator && $courses->hasPages())
-							<div class="card-footer bg-white border-top">
-								{{ $courses->links() }}
-							</div>
-						@endif
+						</x-module-table>
 					</div>
 				</div>
 			</div>

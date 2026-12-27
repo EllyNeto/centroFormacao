@@ -18,15 +18,49 @@
 					
 					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
 						<h4 class="card-title mb-0">Salas de Aula</h4>
-						@if (Auth::user()?->canEdit())
-							<a href="{{ route('classroom.create') }}" class="btn btn-primary btn-sm" aria-label="Cadastrar nova sala">
-								Nova<span class="d-none d-sm-inline"> Sala</span>
+						<div class="d-flex flex-wrap gap-2">
+							<a href="{{ route('classroom.report', request()->query()) }}" target="_blank" data-no-pjax="true" class="btn btn-outline-primary btn-sm" aria-label="Gerar relatório de salas de aula">
+								<i class="fa fa-file-lines me-1"></i> Gerar<span class="d-none d-sm-inline"> Relatório</span>
 							</a>
-						@endif
+							@if (Auth::user()?->canEdit())
+								<a href="{{ route('classroom.create') }}" class="btn btn-primary btn-sm" aria-label="Cadastrar nova sala">
+									Nova<span class="d-none d-sm-inline"> Sala</span>
+								</a>
+							@endif
+						</div>
 					</div>
 
 					{{-- Corpo do Cartão com tabela de dados --}}
 					<div class="card-body p-4">
+						{{-- Barra de Filtros --}}
+						<form action="{{ route('classroom.index') }}" method="GET" class="row g-2 align-items-end mb-4 p-3 border rounded bg-light">
+							<div class="col-12 col-md-5 col-lg-4">
+								<label for="classroom_search" class="form-label small font-w600 text-muted mb-1">Pesquisar</label>
+								<input type="text" name="search" id="classroom_search" class="form-control form-control-sm" value="{{ $search }}" placeholder="Número da sala ou descrição...">
+							</div>
+							<div class="col-12 col-sm-6 col-md-3 col-lg-3">
+								<label for="classroom_min_capacity" class="form-label small font-w600 text-muted mb-1">Capacidade Mínima</label>
+								<input type="number" name="min_capacity" id="classroom_min_capacity" min="1" class="form-control form-control-sm" value="{{ $minCapacity ?? '' }}" placeholder="Ex: 20 lugares">
+							</div>
+							<div class="col-12 col-sm-6 col-md-4 col-lg-3">
+								<label for="classroom_occupancy" class="form-label small font-w600 text-muted mb-1">Alocação</label>
+								<select name="occupancy" id="classroom_occupancy" class="form-control form-control-sm select2-select">
+									<option value="">Todas as Salas</option>
+									<option value="with_rooms" {{ $occupancyFilter === 'with_rooms' ? 'selected' : '' }}>Com Turmas Alocadas</option>
+									<option value="without_rooms" {{ $occupancyFilter === 'without_rooms' ? 'selected' : '' }}>Sem Turmas Alocadas</option>
+								</select>
+							</div>
+							<div class="col-12 col-lg-2 d-flex gap-2">
+								<button type="submit" class="btn btn-primary btn-sm flex-grow-1">
+									<i class="fa fa-filter me-1"></i> Filtrar
+								</button>
+								@if ($search !== '' || $minCapacity !== null || $occupancyFilter !== '')
+									<a href="{{ route('classroom.index') }}" class="btn btn-outline-secondary btn-sm" title="Limpar filtros" aria-label="Limpar filtros">
+										<i class="fa fa-times"></i>
+									</a>
+								@endif
+							</div>
+						</form>
 						
 						{{-- Exibição de mensagem de Sucesso das operações (CRUD) --}}
 						@if (session('success'))
@@ -44,20 +78,19 @@
 							</div>
 						@endif
 
-						{{-- Tabela Responsiva de Salas --}}
-						<div class="table-responsive">
-							<table id="example4" class="display table table-hover style-1 custom-table cf-mobile-cards">
-								<thead>
-									<tr>
-										<th>Sala</th>
-										<th>Capacidade</th>
-										<th>Turmas Alocadas</th>
-										<th class="text-end">Acções</th>
-									</tr>
-								</thead>
-								<tbody>
-									{{-- Iteração sobre a lista de salas registadas --}}
-									@forelse ($classrooms as $classroom)
+						{{-- Tabela Responsiva de Salas (Modelo Único) --}}
+						<x-module-table :paginator="$classrooms">
+							<x-slot:head>
+								<tr>
+									<th>Sala</th>
+									<th>Capacidade</th>
+									<th>Turmas Alocadas</th>
+									<th class="text-end">Acções</th>
+								</tr>
+							</x-slot:head>
+
+							{{-- Iteração sobre a lista de salas registadas --}}
+							@forelse ($classrooms as $classroom)
 										<tr>
 											{{-- Número da Sala --}}
 											<td data-label="Sala">
@@ -121,15 +154,7 @@
 											</td>
 										</tr>
 									@endforelse
-								</tbody>
-							</table>
-						</div>
-
-						@if ($classrooms instanceof \Illuminate\Pagination\LengthAwarePaginator && $classrooms->hasPages())
-							<div class="card-footer bg-white border-top">
-								{{ $classrooms->links() }}
-							</div>
-						@endif
+						</x-module-table>
 					</div>
 				</div>
 			</div>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Site;
 
+use App\Support\IdentityDocument;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -39,7 +40,7 @@ class LookupPublicEnrollmentRequest extends FormRequest
     }
 
     /**
-     * Regras de validação do campo único de consulta (código ou número do BI).
+     * Regras de validação do campo único de consulta (código ou número de documento).
      *
      * @return array<string, mixed>
      */
@@ -52,8 +53,8 @@ class LookupPublicEnrollmentRequest extends FormRequest
                 'max:50',
                 function (string $attribute, mixed $value, \Closure $fail): void {
                     $term = (string) $value;
-                    if (preg_match(self::CODE_PATTERN, $term) !== 1 && preg_match(self::BI_PATTERN, $term) !== 1) {
-                        $fail('Informe um código de inscrição válido (ex.: INS-0001) ou um número de BI válido (ex.: 007654321LA045).');
+                    if (preg_match(self::CODE_PATTERN, $term) !== 1 && ! IdentityDocument::isValidAnyDocumentNumber($term)) {
+                        $fail('Informe um código de inscrição válido (ex.: INS-0001) ou um número de documento válido (ex.: 007654321LA045 ou N1234567).');
                     }
                 },
             ],
@@ -102,7 +103,7 @@ class LookupPublicEnrollmentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'query.required' => 'Informe o código da inscrição (ex.: INS-0001) ou o número do Bilhete de Identidade.',
+            'query.required' => 'Informe o código da inscrição (ex.: INS-0001) ou o número do documento de identificação.',
         ];
     }
 }

@@ -17,7 +17,7 @@
 					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
 						<h4 class="card-title mb-0">Inscrições</h4>
 						<div class="d-flex flex-wrap gap-2">
-							<a href="{{ route('enrollment.report', request()->query()) }}" target="_blank" class="btn btn-outline-primary btn-sm" aria-label="Gerar relatório de inscrições">
+							<a href="{{ route('enrollment.report', request()->query()) }}" target="_blank" data-no-pjax="true" class="btn btn-outline-primary btn-sm" aria-label="Gerar relatório de inscrições">
 								<i class="fa fa-file-lines me-1"></i> Gerar<span class="d-none d-sm-inline"> Relatório</span>
 							</a>
 							@if (Auth::user()?->canEdit())
@@ -117,21 +117,20 @@
 							</div>
 						@endif
 
-						{{-- Tabela Responsiva de Inscrições --}}
-						<div class="table-responsive">
-							<table id="example4" class="display table table-hover style-1 custom-table cf-mobile-cards">
-								<thead>
-									<tr>
-										<th>Código</th>
-										<th>Candidato</th>
-										<th>Curso</th>
-										<th>Turno</th>
-										<th>Estado</th>
-										<th class="text-end">Acções</th>
-									</tr>
-								</thead>
-								<tbody>
-									@forelse ($enrollments as $enrollment)
+						{{-- Tabela Responsiva de Inscrições (Modelo Único) --}}
+						<x-module-table :paginator="$enrollments">
+							<x-slot:head>
+								<tr>
+									<th>Código</th>
+									<th>Candidato</th>
+									<th>Curso</th>
+									<th>Turno</th>
+									<th>Estado</th>
+									<th class="text-end">Acções</th>
+								</tr>
+							</x-slot:head>
+
+							@forelse ($enrollments as $enrollment)
 										<tr>
 											{{-- Código Oficial da Candidatura --}}
 											<td data-label="Código">
@@ -210,15 +209,7 @@
 											</td>
 										</tr>
 									@endforelse
-								</tbody>
-							</table>
-						</div>
-
-						@if ($enrollments instanceof \Illuminate\Pagination\LengthAwarePaginator && $enrollments->hasPages())
-							<div class="card-footer bg-white border-top">
-								{{ $enrollments->links() }}
-							</div>
-						@endif
+						</x-module-table>
 					</div>
 				</div>
 			</div>

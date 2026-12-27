@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\Teacher;
+use App\Support\IdentityDocument;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use PHPUnit\Framework\TestCase;
 
@@ -21,6 +22,7 @@ class TeacherUnitTest extends TestCase
 
         $this->assertEquals([
             'name',
+            'document_type',
             'number_of_identify',
             'email',
             'gender',
@@ -62,5 +64,19 @@ class TeacherUnitTest extends TestCase
         $this->assertContains(SoftDeletes::class, class_uses_recursive(Teacher::class));
         $this->assertArrayHasKey('deleted_at', $casts);
         $this->assertSame('datetime', $casts['deleted_at']);
+    }
+
+    public function test_teacher_document_helpers_resolve_and_format_document(): void
+    {
+        $defaultDoc = new Teacher(['number_of_identify' => '000123456LA042']);
+        $this->assertSame(IdentityDocument::TYPE_BI, $defaultDoc->resolvedDocumentType());
+        $this->assertSame('BI: 000123456LA042', $defaultDoc->formattedDocument());
+
+        $licenseDoc = new Teacher([
+            'document_type' => IdentityDocument::TYPE_DRIVER_LICENSE,
+            'number_of_identify' => 'CC12345678',
+        ]);
+        $this->assertSame('Carta de Condução', $licenseDoc->documentTypeLabel());
+        $this->assertSame('Carta de Condução: CC12345678', $licenseDoc->formattedDocument());
     }
 }

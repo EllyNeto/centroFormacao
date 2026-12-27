@@ -163,7 +163,7 @@
                                                 <span class="fs-6 font-w600">{{ $registration->enrollment->name }}</span>
                                             </div>
                                             <div class="col-sm-6">
-                                                <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Número do BI</small>
+                                                <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">{{ $registration->enrollment->documentTypeLabel() }}</small>
                                                 <span class="fs-6">{{ $registration->enrollment->number_of_identify }}</span>
                                             </div>
                                             <div class="col-sm-6">

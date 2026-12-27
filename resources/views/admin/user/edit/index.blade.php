@@ -50,13 +50,13 @@
                                 <div class="col-12">
                                     <label for="role" class="form-label text-primary font-w600">Nível de Acesso <span class="text-danger">*</span></label>
                                     <select name="role" id="role" class="form-control select2-select @error('role') is-invalid @enderror" required>
-                                        <option value="{{ \App\Models\User::ROLE_ADMIN }}" {{ old('role', $user->role) === \App\Models\User::ROLE_ADMIN ? 'selected' : '' }}>
+                                        <option value="admin" {{ old('role', $user->role) === 'admin' ? 'selected' : '' }}>
                                             Administrador — Acesso total e gestão de utilizadores
                                         </option>
-                                        <option value="{{ \App\Models\User::ROLE_EDITOR }}" {{ old('role', $user->role) === \App\Models\User::ROLE_EDITOR ? 'selected' : '' }}>
+                                        <option value="editor" {{ old('role', $user->role) === 'editor' ? 'selected' : '' }}>
                                             Editor — Criar, editar e gerir dados académicos e financeiros
                                         </option>
-                                        <option value="{{ \App\Models\User::ROLE_VIEWER }}" {{ old('role', $user->role) === \App\Models\User::ROLE_VIEWER ? 'selected' : '' }}>
+                                        <option value="viewer" {{ old('role', $user->role) === 'viewer' ? 'selected' : '' }}>
                                             Visualizador — Apenas visualização, relatórios e impressão
                                         </option>
                                     </select>

@@ -6,6 +6,7 @@ use App\Mail\EnrollmentConfirmationMail;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Support\IdentityDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
@@ -398,5 +399,109 @@ class EnrollmentFeatureTest extends TestCase
             return $mail->hasTo('sofia.almeida@example.com')
                 && $mail->enrollment->name === 'Sofia Almeida';
         });
+    }
+
+    public function test_create_and_edit_enrollment_pages_render_document_type_selector(): void
+    {
+        $enrollment = $this->createEnrollment();
+
+        $createResponse = $this->get(route('enrollment.create'));
+        $createResponse->assertOk()
+            ->assertSee('name="document_type"', false)
+            ->assertSee('Bilhete de Identidade (BI)')
+            ->assertSee('Passaporte')
+            ->assertSee('Cartão de Residência')
+            ->assertSee('Cédula Pessoal')
+            ->assertSee('Carta de Condução');
+
+        $editResponse = $this->get(route('enrollment.edit', $enrollment->id));
+        $editResponse->assertOk()
+            ->assertSee('name="document_type"', false)
+            ->assertSee('Passaporte')
+            ->assertSee('Carta de Condução');
+    }
+
+    public function test_can_store_and_update_enrollment_with_different_document_types(): void
+    {
+        $course = $this->createCourse();
+
+        $documents = [
+            IdentityDocument::TYPE_PASSPORT => ' n1234567 ',
+            IdentityDocument::TYPE_RESIDENCE_CARD => 'cr00123456',
+            IdentityDocument::TYPE_PERSONAL_CERTIFICATE => 'cp123456/2024',
+            IdentityDocument::TYPE_DRIVER_LICENSE => 'cc12345678',
+        ];
+
+        foreach ($documents as $type => $rawNumber) {
+            $expectedNumber = IdentityDocument::normalizeNumber($rawNumber);
+
+            $this->post(route('enrollment.store'), [
+                'name' => "Candidato {$type}",
+                'document_type' => $type,
+                'number_of_identify' => $rawNumber,
+                'email' => "{$type}@example.com",
+                'phone' => '923111222',
+                'gender' => 'Masculino',
+                'course_id' => $course->id,
+                'shift' => 'Manhã',
+            ])->assertRedirect(route('enrollment.index'));
+
+            $this->assertDatabaseHas('enrollments', [
+                'email' => "{$type}@example.com",
+                'document_type' => $type,
+                'number_of_identify' => $expectedNumber,
+            ]);
+        }
+
+        $passportEnrollment = Enrollment::where('email', 'passaporte@example.com')->firstOrFail();
+
+        $this->get(route('enrollment.show', $passportEnrollment->id))
+            ->assertOk()
+            ->assertSee('Passaporte')
+            ->assertSee('N1234567');
+
+        // Rejeita tipo de documento inválido
+        $this->post(route('enrollment.store'), [
+            'name' => 'Tipo Inválido',
+            'document_type' => 'inexistente',
+            'number_of_identify' => 'N9999999',
+            'email' => 'tipo.invalido@example.com',
+            'phone' => '923111222',
+            'gender' => 'Feminino',
+            'course_id' => $course->id,
+            'shift' => 'Tarde',
+        ])->assertSessionHasErrors('document_type');
+
+        // Rejeita número incompatível com o tipo escolhido (ex.: mudar para BI mantendo número de passaporte)
+        $this->put(route('enrollment.update', $passportEnrollment->id), [
+            'name' => $passportEnrollment->name,
+            'document_type' => IdentityDocument::TYPE_BI,
+            'number_of_identify' => 'N1234567',
+            'email' => $passportEnrollment->email,
+            'phone' => $passportEnrollment->phone,
+            'gender' => 'Masculino',
+            'course_id' => $course->id,
+            'shift' => 'Manhã',
+            'status' => 'Pendente',
+        ])->assertSessionHasErrors('number_of_identify');
+
+        // Actualiza correctamente tipo e número para Carta de Condução
+        $this->put(route('enrollment.update', $passportEnrollment->id), [
+            'name' => $passportEnrollment->name,
+            'document_type' => IdentityDocument::TYPE_DRIVER_LICENSE,
+            'number_of_identify' => 'CC99887766',
+            'email' => $passportEnrollment->email,
+            'phone' => $passportEnrollment->phone,
+            'gender' => 'Masculino',
+            'course_id' => $course->id,
+            'shift' => 'Manhã',
+            'status' => 'Pendente',
+        ])->assertRedirect(route('enrollment.index'));
+
+        $this->assertDatabaseHas('enrollments', [
+            'id' => $passportEnrollment->id,
+            'document_type' => IdentityDocument::TYPE_DRIVER_LICENSE,
+            'number_of_identify' => 'CC99887766',
+        ]);
     }
 }

@@ -51,7 +51,7 @@
                                     <div>
                                         <h5 class="mb-0 font-w600">{{ $enrollment->name }}</h5>
                                         <small class="text-muted">
-                                            <i class="fa fa-id-card me-1"></i>{{ $enrollment->number_of_identify }} &bull;
+                                            <i class="fa fa-id-card me-1"></i>{{ $enrollment->formattedDocument() }} &bull;
                                             <i class="fa fa-phone ms-2 me-1"></i>{{ $enrollment->phone }}
                                         </small>
                                     </div>
@@ -79,7 +79,7 @@
                                             <span class="fs-6 font-w600">{{ $enrollment->name }}</span>
                                         </div>
                                         <div class="col-sm-6">
-                                            <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">Número do BI</small>
+                                            <small class="text-muted d-block text-uppercase font-w600 fs-7 mb-1">{{ $enrollment->documentTypeLabel() }}</small>
                                             <span class="fs-6 font-w600">{{ $enrollment->number_of_identify }}</span>
                                         </div>
                                         <div class="col-sm-6">
@@ -265,7 +265,7 @@
                                                                     <small class="d-block text-success font-w600">{{ $payment->receipt_number }}</small>
                                                                 @endif
                                                             </td>
-                                                            <td data-label="Categoria">{{ $payment->payment_type ?: \App\Models\Payment::TYPE_TUITION }}</td>
+                                                            <td data-label="Categoria">{{ $payment->payment_type ?: 'Propina do Curso' }}</td>
                                                             <td data-label="Data">{{ $payment->payment_date ? $payment->payment_date->format('d/m/Y') : '-' }}</td>
                                                             <td data-label="Método">{{ $payment->payment_method }}</td>
                                                             <td data-label="Montante"><strong>{{ number_format((float) $payment->amount, 2, ',', '.') }} Kz</strong></td>

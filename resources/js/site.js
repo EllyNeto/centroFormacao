@@ -7,7 +7,8 @@
  * - Pesquisa instantânea, filtro por área formativa e ordenação do catálogo;
  * - Modal animado de detalhes do curso;
  * - Selecção rápida de curso/turno com pré-visualização dinâmica no formulário;
- * - Consulta assíncrona do estado da inscrição (código + BI).
+ * - Consulta assíncrona do estado da inscrição (código + BI);
+ * - Pesquisa assíncrona de finalistas com geração de links de certificado e verificação.
  */
 
 function createElement(tag, className, text) {
@@ -329,7 +330,7 @@ function initHeroCarousel(coursesList, onSelectCourse) {
             imgEl.alt = course.name;
         }
         if (durationEl) {
-            durationEl.textContent = course.duration_label || `${course.duration} Dias`;
+            durationEl.textContent = course.duration_label || `${course.duration} Semanas`;
         }
         if (titleEl) {
             titleEl.textContent = course.name;
@@ -552,7 +553,7 @@ function initCatalogAndEnrollment(coursesList) {
             summaryDescription.textContent = course.description;
         }
         if (summaryDuration) {
-            summaryDuration.textContent = course.duration_label || `${course.duration} Dias`;
+            summaryDuration.textContent = course.duration_label || `${course.duration} Semanas`;
         }
 
         if (animate && summaryCard) {
@@ -604,6 +605,37 @@ function initCatalogAndEnrollment(coursesList) {
         });
     });
 
+    // Sincronização dinâmica de placeholder e texto auxiliar consoante o tipo de documento seleccionado
+    const documentTypeSelect = document.querySelector('[data-document-type-select]');
+    const documentNumberInput = document.querySelector('[data-document-number-input]');
+    const documentHintEl = document.querySelector('[data-document-hint]');
+
+    if (documentTypeSelect && documentNumberInput) {
+        let placeholders = {};
+        let hints = {};
+
+        try {
+            placeholders = JSON.parse(documentTypeSelect.getAttribute('data-document-placeholders') || '{}');
+            hints = JSON.parse(documentTypeSelect.getAttribute('data-document-hints') || '{}');
+        } catch {
+            placeholders = {};
+            hints = {};
+        }
+
+        const syncDocumentField = () => {
+            const selectedType = documentTypeSelect.value || 'bi';
+            if (placeholders[selectedType]) {
+                documentNumberInput.placeholder = placeholders[selectedType];
+            }
+            if (documentHintEl && hints[selectedType]) {
+                documentHintEl.textContent = hints[selectedType];
+            }
+        };
+
+        documentTypeSelect.addEventListener('change', syncDocumentField);
+        syncDocumentField();
+    }
+
     // Validação com alerta visual na inscrição e prevenção de submissão duplicada
     const enrollmentForm = document.querySelector('[data-enrollment-form]');
     const enrollmentClientAlert = document.querySelector('[data-enrollment-client-alert]');
@@ -611,7 +643,8 @@ function initCatalogAndEnrollment(coursesList) {
     enrollmentForm?.addEventListener('submit', (event) => {
         const requiredFields = [
             { selector: '[name="name"]', label: 'Informe o seu nome completo.' },
-            { selector: '[name="number_of_identify"]', label: 'Informe o número do Bilhete de Identidade.' },
+            { selector: '[name="document_type"]', label: 'Seleccione o tipo de documento de identificação.' },
+            { selector: '[name="number_of_identify"]', label: 'Informe o número do documento de identificação.' },
             { selector: '[name="gender"]', label: 'Seleccione o género.' },
             { selector: '[name="email"]', label: 'Informe o seu endereço de email.' },
             { selector: '[name="phone"]', label: 'Informe o seu número de contacto.' },
@@ -698,7 +731,7 @@ function initCatalogAndEnrollment(coursesList) {
             modalImage.alt = course.name;
         }
         if (modalDuration) {
-            modalDuration.textContent = course.duration_label || `${course.duration} Dias`;
+            modalDuration.textContent = course.duration_label || `${course.duration} Semanas`;
         }
         if (modalTitle) {
             modalTitle.textContent = course.name;
@@ -815,7 +848,7 @@ function initEnrollmentLookup() {
             };
 
             addDetail('Curso', data.course_name);
-            addDetail('Carga Horária', data.course_duration_label || `${data.course_duration} Dias`);
+            addDetail('Carga Horária', data.course_duration_label || `${data.course_duration} Semanas`);
             addDetail('Turno Preferencial', data.shift);
             addDetail('Data de Submissão', data.submitted_at || '—');
             card.appendChild(details);
@@ -853,7 +886,7 @@ function initEnrollmentLookup() {
             showLookupAlert(
                 'warning',
                 'Campo obrigatório',
-                'Digite o código da inscrição (ex.: INS-0001) ou o número do Bilhete de Identidade para consultar.'
+                'Digite o código da inscrição (ex.: INS-0001) ou o número do documento de identificação para consultar.'
             );
             queryInput?.focus();
             return;
@@ -918,13 +951,219 @@ function initEnrollmentLookup() {
     });
 }
 
+/**
+ * Inicializa a pesquisa assíncrona de finalistas na página pública (`/finalistas`),
+ * apresentando os cartões de resultados com botões de impressão do certificado e verificação.
+ */
+function initGraduateLookup() {
+    const form = document.querySelector('[data-graduate-lookup-form]');
+    const alertBox = document.querySelector('[data-graduate-alert]');
+    const serverAlerts = document.querySelector('[data-graduate-server-alerts]');
+    const resultsBox = document.querySelector('[data-graduate-results]');
+    const submitBtn = form?.querySelector('[data-graduate-submit]');
+
+    if (!form || !alertBox || !resultsBox) {
+        return;
+    }
+
+    const showGraduateAlert = (type, title, message) => {
+        if (serverAlerts) {
+            serverAlerts.innerHTML = '';
+        }
+        alertBox.innerHTML = '';
+        alertBox.classList.remove('hidden');
+        alertBox.appendChild(buildSiteAlert(type, title, message));
+    };
+
+    const clearResults = () => {
+        resultsBox.innerHTML = '';
+        resultsBox.classList.add('hidden');
+    };
+
+    const renderResults = (items, successMessage) => {
+        showGraduateAlert(
+            'success',
+            items.length === 1 ? 'Finalista encontrado' : `${items.length} finalistas encontrados`,
+            successMessage || 'Consulte abaixo o registo e clique em Imprimir Certificado.'
+        );
+
+        resultsBox.innerHTML = '';
+        resultsBox.classList.remove('hidden');
+        resultsBox.classList.add('mt-6', 'space-y-4');
+
+        items.forEach((data) => {
+            const card = createElement('div', 'rounded-2xl border border-slate-200 bg-slate-50/70 p-5 text-slate-900');
+
+            const header = createElement('div', 'flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3.5');
+            const titleWrap = createElement('div');
+            titleWrap.appendChild(
+                createElement('p', 'font-mono text-xs font-semibold tracking-wider text-brand-600 uppercase', `${data.certificate_code} • ${data.student_number}`)
+            );
+            titleWrap.appendChild(createElement('h3', 'mt-0.5 text-base font-bold text-slate-950', data.name));
+
+            const badge = createElement(
+                'span',
+                'rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200',
+                'Finalista Aprovado'
+            );
+            header.appendChild(titleWrap);
+            header.appendChild(badge);
+            card.appendChild(header);
+
+            const details = createElement('dl', 'mt-4 grid grid-cols-1 gap-3 text-xs sm:grid-cols-4');
+            const addDetail = (label, value) => {
+                const item = createElement('div', 'rounded-xl border border-slate-200/80 bg-white p-3');
+                item.appendChild(createElement('dt', 'text-slate-500', label));
+                item.appendChild(createElement('dd', 'mt-1 font-semibold text-slate-950', value));
+                details.appendChild(item);
+            };
+
+            addDetail('Curso Concluído', data.course_name);
+            addDetail('Carga Horária', data.course_duration_label || '—');
+            addDetail('Turma', data.room_name || '—');
+            addDetail('Conclusão', data.completed_at || '—');
+            card.appendChild(details);
+
+            const actions = createElement('div', 'mt-4 flex flex-wrap items-center justify-end gap-2.5');
+
+            const verifyLink = createElement(
+                'a',
+                'inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100',
+                'Verificar Autenticidade'
+            );
+            verifyLink.href = data.verify_url;
+            verifyLink.target = '_blank';
+            verifyLink.rel = 'noopener noreferrer';
+
+            const printLink = createElement(
+                'a',
+                'inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-700'
+            );
+            printLink.href = data.print_url;
+            printLink.target = '_blank';
+            printLink.rel = 'noopener noreferrer';
+            printLink.innerHTML = '<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect width="12" height="8" x="6" y="14"></rect></svg><span>Imprimir Certificado</span>';
+
+            actions.appendChild(verifyLink);
+            actions.appendChild(printLink);
+            card.appendChild(actions);
+
+            resultsBox.appendChild(card);
+        });
+    };
+
+    const setLoading = (isLoading) => {
+        if (!submitBtn) {
+            return;
+        }
+        submitBtn.disabled = isLoading;
+        const labelSpan = submitBtn.querySelector('span');
+        if (labelSpan) {
+            labelSpan.textContent = isLoading ? 'A pesquisar...' : 'Pesquisar';
+        } else {
+            submitBtn.textContent = isLoading ? 'A pesquisar...' : 'Pesquisar';
+        }
+    };
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const url = form.getAttribute('data-graduate-lookup-url') || form.getAttribute('action');
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const queryInput = form.querySelector('[name="query"]');
+        const query = queryInput?.value.trim() || '';
+
+        if (query.length < 3) {
+            clearResults();
+            showGraduateAlert(
+                'warning',
+                'Pesquisa inválida',
+                'Informe pelo menos 3 caracteres (nome do finalista, nº de estudante, BI ou código do certificado).'
+            );
+            queryInput?.focus();
+            return;
+        }
+
+        setLoading(true);
+
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({ query }),
+            });
+
+            const payload = await response.json().catch(() => ({}));
+
+            if (!response.ok) {
+                clearResults();
+                const firstFieldError = payload.errors
+                    ? Object.values(payload.errors).flat()[0]
+                    : null;
+                const title = response.status === 404
+                    ? 'Nenhum finalista encontrado'
+                    : (response.status === 422 ? 'Dados inválidos' : 'Não foi possível pesquisar');
+
+                showGraduateAlert(
+                    'error',
+                    title,
+                    firstFieldError || payload.message || 'Não foi possível pesquisar finalistas neste momento.'
+                );
+                return;
+            }
+
+            const results = Array.isArray(payload.graduates) && payload.graduates.length > 0
+                ? payload.graduates
+                : (payload.graduate ? [payload.graduate] : []);
+
+            if (results.length > 0) {
+                renderResults(results, payload.message);
+            } else {
+                clearResults();
+                showGraduateAlert(
+                    'error',
+                    'Nenhum finalista encontrado',
+                    'Não encontrámos nenhum finalista com os dados indicados.'
+                );
+            }
+        } catch {
+            clearResults();
+            showGraduateAlert(
+                'error',
+                'Erro de ligação',
+                'Não foi possível contactar o servidor. Verifique a sua ligação à internet e tente novamente.'
+            );
+        } finally {
+            setLoading(false);
+        }
+    });
+}
+
+/**
+ * Liga os botões de impressão do site público (`[data-print-trigger]`) à acção `window.print()`.
+ */
+function initPrintTriggers() {
+    document.addEventListener('click', (event) => {
+        if (!event.target.closest('[data-print-trigger]')) {
+            return;
+        }
+        window.print();
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initMobileMenu();
     initDismissibleAlerts();
+    initPrintTriggers();
     initScrollEffects();
     initUppercaseInputs();
     const coursesList = loadCoursesData();
     const { selectCourseForEnrollment } = initCatalogAndEnrollment(coursesList);
     initHeroCarousel(coursesList, selectCourseForEnrollment);
     initEnrollmentLookup();
+    initGraduateLookup();
 });

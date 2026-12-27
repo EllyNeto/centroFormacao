@@ -36,15 +36,20 @@
 
 		<div class="row">
 			<div class="col-xl-12">
-				<div class="card">
+				<div class="card" id="accordion-four">
 					{{-- Cabeçalho do cartão --}}
 					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
 						<h4 class="card-title mb-0">Formandos</h4>
-						@if (Auth::user()?->canEdit())
-							<a href="{{ route('registration.create') }}" class="btn btn-primary btn-sm" aria-label="Nova matrícula">
-								Nova<span class="d-none d-sm-inline"> Matrícula</span>
+						<div class="d-flex flex-wrap gap-2">
+							<a href="{{ route('student.report', request()->query()) }}" target="_blank" data-no-pjax="true" class="btn btn-outline-primary btn-sm" aria-label="Gerar relatório de formandos">
+								<i class="fa fa-file-lines me-1"></i> Gerar<span class="d-none d-sm-inline"> Relatório</span>
 							</a>
-						@endif
+							@if (Auth::user()?->canEdit())
+								<a href="{{ route('registration.create') }}" class="btn btn-primary btn-sm" aria-label="Nova matrícula">
+									Nova<span class="d-none d-sm-inline"> Matrícula</span>
+								</a>
+							@endif
+						</div>
 					</div>
 
 					<div class="card-body p-4">
@@ -99,23 +104,22 @@
 							</div>
 						</form>
 
-						{{-- Tabela responsiva de formandos com matrícula confirmada --}}
-						<div class="table-responsive">
-							<table class="display table table-hover style-1 custom-table cf-mobile-cards">
-								<thead>
-									<tr>
-										<th>Nº Estudante</th>
-										<th>Formando</th>
-										<th>BI</th>
-										<th>Curso</th>
-										<th>Turma</th>
-										<th>Contacto</th>
-										<th>Ano Lectivo</th>
-										<th class="text-end">Acções</th>
-									</tr>
-								</thead>
-								<tbody>
-									@forelse ($students as $student)
+						{{-- Tabela Responsiva de Formandos (Modelo Único) --}}
+						<x-module-table :paginator="$students">
+							<x-slot:head>
+								<tr>
+									<th>Nº Estudante</th>
+									<th>Formando</th>
+									<th>BI</th>
+									<th>Curso</th>
+									<th>Turma</th>
+									<th>Contacto</th>
+									<th>Ano Lectivo</th>
+									<th class="text-end">Acções</th>
+								</tr>
+							</x-slot:head>
+
+							@forelse ($students as $student)
 										<tr>
 											<td data-label="Nº Estudante">
 												<span class="badge light badge-success font-w600">
@@ -186,16 +190,7 @@
 											</td>
 										</tr>
 									@endforelse
-								</tbody>
-							</table>
-						</div>
-
-						{{-- Paginação preservando filtros aplicados --}}
-						@if ($students instanceof \Illuminate\Pagination\LengthAwarePaginator && $students->hasPages())
-							<div class="card-footer bg-white border-top">
-								{{ $students->links() }}
-							</div>
-						@endif
+						</x-module-table>
 					</div>
 				</div>
 			</div>

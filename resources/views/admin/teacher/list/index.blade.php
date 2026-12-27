@@ -13,14 +13,63 @@
 				<div class="card" id="accordion-four">
 					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
 						<h4 class="card-title mb-0">Formadores</h4>
-						@if (Auth::user()?->canEdit())
-							<a href="{{ route('teacher.create') }}" class="btn btn-primary btn-sm" aria-label="Cadastrar novo formador">
-								Novo<span class="d-none d-sm-inline"> Formador</span>
+						<div class="d-flex flex-wrap gap-2">
+							<a href="{{ route('teacher.report', request()->query()) }}" target="_blank" data-no-pjax="true" class="btn btn-outline-primary btn-sm" aria-label="Gerar relatório de formadores">
+								<i class="fa fa-file-lines me-1"></i> Gerar<span class="d-none d-sm-inline"> Relatório</span>
 							</a>
-						@endif
+							@if (Auth::user()?->canEdit())
+								<a href="{{ route('teacher.create') }}" class="btn btn-primary btn-sm" aria-label="Cadastrar novo formador">
+									Novo<span class="d-none d-sm-inline"> Formador</span>
+								</a>
+							@endif
+						</div>
 					</div>
 
 					<div class="card-body p-4">
+						{{-- Barra de Filtros --}}
+						<form action="{{ route('teacher.index') }}" method="GET" class="row g-2 align-items-end mb-4 p-3 border rounded bg-light">
+							<div class="col-12 col-md-6 col-lg-3">
+								<label for="teacher_search" class="form-label small font-w600 text-muted mb-1">Pesquisar</label>
+								<input type="text" name="search" id="teacher_search" class="form-control form-control-sm" value="{{ $search }}" placeholder="Nome, BI, email ou telefone...">
+							</div>
+							<div class="col-12 col-sm-6 col-md-4 col-lg-3">
+								<label for="teacher_specialization" class="form-label small font-w600 text-muted mb-1">Especialização</label>
+								<select name="specialization" id="teacher_specialization" class="form-control form-control-sm select2-select">
+									<option value="">Todas as Especializações</option>
+									@foreach ($specializations as $specializationOption)
+										<option value="{{ $specializationOption }}" {{ $specializationFilter === $specializationOption ? 'selected' : '' }}>
+											{{ $specializationOption }}
+										</option>
+									@endforeach
+								</select>
+							</div>
+							<div class="col-12 col-sm-6 col-md-4 col-lg-2">
+								<label for="teacher_gender" class="form-label small font-w600 text-muted mb-1">Género</label>
+								<select name="gender" id="teacher_gender" class="form-control form-control-sm select2-select">
+									<option value="">Todos</option>
+									<option value="Masculino" {{ $genderFilter === 'Masculino' ? 'selected' : '' }}>Masculino</option>
+									<option value="Feminino" {{ $genderFilter === 'Feminino' ? 'selected' : '' }}>Feminino</option>
+								</select>
+							</div>
+							<div class="col-12 col-sm-6 col-md-4 col-lg-2">
+								<label for="teacher_allocation" class="form-label small font-w600 text-muted mb-1">Alocação</label>
+								<select name="allocation" id="teacher_allocation" class="form-control form-control-sm select2-select">
+									<option value="">Todos</option>
+									<option value="with_rooms" {{ $allocationFilter === 'with_rooms' ? 'selected' : '' }}>Com Turmas</option>
+									<option value="without_rooms" {{ $allocationFilter === 'without_rooms' ? 'selected' : '' }}>Sem Turmas</option>
+								</select>
+							</div>
+							<div class="col-12 col-sm-6 col-lg-2 d-flex gap-2">
+								<button type="submit" class="btn btn-primary btn-sm flex-grow-1">
+									<i class="fa fa-filter me-1"></i> Filtrar
+								</button>
+								@if ($search !== '' || $specializationFilter !== '' || $genderFilter !== '' || $allocationFilter !== '')
+									<a href="{{ route('teacher.index') }}" class="btn btn-outline-secondary btn-sm" title="Limpar filtros" aria-label="Limpar filtros">
+										<i class="fa fa-times"></i>
+									</a>
+								@endif
+							</div>
+						</form>
 						{{-- Exibe mensagem de sucesso após criar, actualizar ou eliminar um formador --}}
 						@if (session('success'))
 							<div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
@@ -37,19 +86,18 @@
 							</div>
 						@endif
 
-						{{-- Container responsivo da Tabela --}}
-						<div class="table-responsive">
-							<table id="example4" class="display table table-hover style-1 custom-table cf-mobile-cards">
-								<thead>
-									<tr>
-										<th>Formador</th>
-										<th>Especialização</th>
-										<th>Turmas</th>
-										<th class="text-end">Acções</th>
-									</tr>
-								</thead>
-								<tbody>
-									@forelse ($teachers as $teacher)
+						{{-- Tabela Responsiva de Formadores (Modelo Único) --}}
+						<x-module-table :paginator="$teachers">
+							<x-slot:head>
+								<tr>
+									<th>Formador</th>
+									<th>Especialização</th>
+									<th>Turmas</th>
+									<th class="text-end">Acções</th>
+								</tr>
+							</x-slot:head>
+
+							@forelse ($teachers as $teacher)
 										<tr>
 											{{-- Nome do Formador --}}
 											<td data-label="Formador">
@@ -114,15 +162,7 @@
 											</td>
 										</tr>
 									@endforelse
-								</tbody>
-							</table>
-						</div>
-
-						@if ($teachers instanceof \Illuminate\Pagination\LengthAwarePaginator && $teachers->hasPages())
-							<div class="card-footer bg-white border-top">
-								{{ $teachers->links() }}
-							</div>
-						@endif
+						</x-module-table>
 					</div>
 				</div>
 			</div>

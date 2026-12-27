@@ -41,13 +41,10 @@
 					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
 						<h4 class="card-title mb-0">Matrículas</h4>
 						<div class="d-flex flex-wrap gap-2">
-							<a href="{{ route('registration.report', request()->query()) }}" target="_blank" class="btn btn-outline-primary btn-sm" aria-label="Gerar relatório de matrículas">
+							<a href="{{ route('registration.report', request()->query()) }}" target="_blank" data-no-pjax="true" class="btn btn-outline-primary btn-sm" aria-label="Gerar relatório de matrículas">
 								<i class="fa fa-file-lines me-1"></i> Gerar<span class="d-none d-sm-inline"> Relatório</span>
 							</a>
 							@if (Auth::user()?->canEdit())
-								<a href="{{ route('payment.create') }}" class="btn btn-outline-success btn-sm" aria-label="Registar pagamento">
-									<i class="fa fa-money-bill-wave me-1"></i> Pagamento
-								</a>
 								<a href="{{ route('registration.create') }}" class="btn btn-primary btn-sm" aria-label="Nova matrícula">
 									Nova<span class="d-none d-sm-inline"> Matrícula</span>
 								</a>
@@ -77,11 +74,8 @@
 								<label for="filter_status" class="form-label small font-w600 text-muted mb-1">Estado</label>
 								<select name="status" id="filter_status" class="form-control form-control-sm select2-select">
 									<option value="">Todos os Estados</option>
-									@foreach (\App\Models\Registration::STATUSES as $statusOption)
-										<option value="{{ $statusOption }}" {{ $statusFilter === $statusOption ? 'selected' : '' }}>
-											{{ $statusOption }}
-										</option>
-									@endforeach
+									<option value="Activo" {{ $statusFilter === 'Activo' ? 'selected' : '' }}>Activo</option>
+									<option value="Desactivado" {{ $statusFilter === 'Desactivado' ? 'selected' : '' }}>Desactivado</option>
 								</select>
 							</div>
 							<div class="col-12 col-sm-6 col-lg-4">
@@ -118,23 +112,22 @@
 							</div>
 						</form>
 
-						{{-- Tabela responsiva de matrículas com estado financeiro e acções por registo --}}
-						<div class="table-responsive">
-							<table class="display table table-hover style-1 custom-table cf-mobile-cards">
-								<thead>
-									<tr>
-										<th>ID</th>
-										<th>Candidato</th>
-										<th>Curso</th>
-										<th>Turma</th>
-										<th>Ano Lectivo</th>
-										<th>Pagamento</th>
-										<th>Estado</th>
-										<th class="text-end">Acções</th>
-									</tr>
-								</thead>
-								<tbody>
-									@forelse ($registrations as $registration)
+						{{-- Tabela Responsiva de Matrículas (Modelo Único) --}}
+						<x-module-table :paginator="$registrations">
+							<x-slot:head>
+								<tr>
+									<th>ID</th>
+									<th>Candidato</th>
+									<th>Curso</th>
+									<th>Turma</th>
+									<th>Ano Lectivo</th>
+									<th>Pagamento</th>
+									<th>Estado</th>
+									<th class="text-end">Acções</th>
+								</tr>
+							</x-slot:head>
+
+							@forelse ($registrations as $registration)
 										@php
 											$latestPayment = $registration->latestPayment();
 											$paymentLabel = $registration->enrollment?->paymentStatusLabel() ?? 'Por Pagar';
@@ -242,16 +235,7 @@
 											</td>
 										</tr>
 									@endforelse
-								</tbody>
-							</table>
-						</div>
-
-						{{-- Paginação preservando filtros aplicados --}}
-						@if ($registrations instanceof \Illuminate\Pagination\LengthAwarePaginator && $registrations->hasPages())
-							<div class="card-footer bg-white border-top">
-								{{ $registrations->links() }}
-							</div>
-						@endif
+						</x-module-table>
 					</div>
 				</div>
 			</div>

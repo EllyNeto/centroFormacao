@@ -126,7 +126,7 @@ class UserFeatureTest extends TestCase
         $this->actingAs($editor)->post(route('course.store'), [
             'name' => 'Curso pelo Editor',
             'description' => 'Descrição',
-            'duration' => 40,
+            'duration' => 6,
             'status' => 1,
             'value' => 20000,
             'image' => UploadedFile::fake()->createWithContent('editor.png', (string) base64_decode(self::TINY_PNG_BASE64)),

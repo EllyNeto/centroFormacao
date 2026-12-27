@@ -35,14 +35,19 @@
 		<div class="row">
 			<div class="col-xl-12">
 				<div class="card" id="accordion-four">
-					{{-- Cabeçalho do cartão com título e botão para nova turma --}}
+					{{-- Cabeçalho do cartão com título, relatório geral e botão para nova turma --}}
 					<div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
 						<h4 class="card-title mb-0">Turmas</h4>
-						@if (Auth::user()?->canEdit())
-							<a href="{{ route('room.create') }}" class="btn btn-primary btn-sm" aria-label="Cadastrar nova turma">
-								Nova<span class="d-none d-sm-inline"> Turma</span>
+						<div class="d-flex flex-wrap gap-2">
+							<a href="{{ route('room.report', request()->query()) }}" target="_blank" data-no-pjax="true" class="btn btn-outline-primary btn-sm" aria-label="Gerar relatório de turmas">
+								<i class="fa fa-file-lines me-1"></i> Gerar<span class="d-none d-sm-inline"> Relatório</span>
 							</a>
-						@endif
+							@if (Auth::user()?->canEdit())
+								<a href="{{ route('room.create') }}" class="btn btn-primary btn-sm" aria-label="Cadastrar nova turma">
+									Nova<span class="d-none d-sm-inline"> Turma</span>
+								</a>
+							@endif
+						</div>
 					</div>
 
 					<div class="card-body p-4">
@@ -63,7 +68,11 @@
 
 						{{-- Barra de Filtros --}}
 						<form action="{{ route('room.index') }}" method="GET" class="row g-2 align-items-end mb-4 p-3 border rounded bg-light">
-							<div class="col-12 col-sm-6 col-lg-4">
+							<div class="col-12 col-md-4 col-lg-2">
+								<label for="room_search" class="form-label small font-w600 text-muted mb-1">Pesquisar</label>
+								<input type="text" name="search" id="room_search" class="form-control form-control-sm" value="{{ $search }}" placeholder="Nome da turma...">
+							</div>
+							<div class="col-12 col-sm-6 col-md-4 col-lg-2">
 								<label for="course_id" class="form-label small font-w600 text-muted mb-1">Curso</label>
 								<select name="course_id" id="course_id" class="form-control form-control-sm select2-select">
 									<option value="">Todos os Cursos</option>
@@ -74,7 +83,18 @@
 									@endforeach
 								</select>
 							</div>
-							<div class="col-12 col-sm-6 col-lg-3">
+							<div class="col-12 col-sm-6 col-md-4 col-lg-2">
+								<label for="teacher_id" class="form-label small font-w600 text-muted mb-1">Formador</label>
+								<select name="teacher_id" id="teacher_id" class="form-control form-control-sm select2-select">
+									<option value="">Todos os Formadores</option>
+									@foreach ($teachers as $teacherOption)
+										<option value="{{ $teacherOption->id }}" {{ (int) $teacherFilter === (int) $teacherOption->id ? 'selected' : '' }}>
+											{{ $teacherOption->name }}
+										</option>
+									@endforeach
+								</select>
+							</div>
+							<div class="col-12 col-sm-6 col-lg-2">
 								<label for="shift" class="form-label small font-w600 text-muted mb-1">Turno</label>
 								<select name="shift" id="shift" class="form-control form-control-sm select2-select">
 									<option value="">Todos os Turnos</option>
@@ -85,7 +105,7 @@
 									@endforeach
 								</select>
 							</div>
-							<div class="col-12 col-sm-6 col-lg-3">
+							<div class="col-12 col-sm-6 col-lg-2">
 								<label for="status" class="form-label small font-w600 text-muted mb-1">Estado</label>
 								<select name="status" id="status" class="form-control form-control-sm select2-select">
 									<option value="">Todos os Estados</option>
@@ -96,11 +116,11 @@
 									@endforeach
 								</select>
 							</div>
-							<div class="col-12 col-sm-6 col-lg-2 d-flex gap-2">
+							<div class="col-12 col-lg-2 d-flex gap-2">
 								<button type="submit" class="btn btn-primary btn-sm flex-grow-1">
 									<i class="fa fa-filter me-1"></i> Filtrar
 								</button>
-								@if ($courseFilter !== null || $shiftFilter !== '' || $statusFilter !== '')
+								@if ($search !== '' || $courseFilter !== null || $teacherFilter !== null || $shiftFilter !== '' || $statusFilter !== '')
 									<a href="{{ route('room.index') }}" class="btn btn-outline-secondary btn-sm" title="Limpar filtros">
 										<i class="fa fa-times"></i>
 									</a>
@@ -108,22 +128,21 @@
 							</div>
 						</form>
 
-						{{-- Tabela responsiva de turmas com ocupação, impressão e acções --}}
-						<div class="table-responsive">
-							<table class="display table table-hover style-1 custom-table room-table-min-width cf-mobile-cards">
-								<thead>
-									<tr>
-										<th>Turma</th>
-										<th>Curso</th>
-										<th>Formador</th>
-										<th>Formandos / Vagas</th>
-										<th>Estado</th>
-										<th>Lista da Turma</th>
-										<th class="text-end">Acções</th>
-									</tr>
-								</thead>
-								<tbody>
-									@forelse ($rooms as $room)
+						{{-- Tabela Responsiva de Turmas (Modelo Único) --}}
+						<x-module-table :paginator="$rooms">
+							<x-slot:head>
+								<tr>
+									<th>Turma</th>
+									<th>Curso</th>
+									<th>Formador</th>
+									<th>Formandos / Vagas</th>
+									<th>Estado</th>
+									<th>Lista da Turma</th>
+									<th class="text-end">Acções</th>
+								</tr>
+							</x-slot:head>
+
+							@forelse ($rooms as $room)
 										@php
 											$confirmed = (int) ($room->confirmed_registrations_count ?? 0);
 											$pending = (int) ($room->pending_registrations_count ?? 0);
@@ -225,16 +244,7 @@
 											</td>
 										</tr>
 									@endforelse
-								</tbody>
-							</table>
-						</div>
-
-						{{-- Paginação preservando os filtros aplicados --}}
-						@if ($rooms instanceof \Illuminate\Pagination\LengthAwarePaginator && $rooms->hasPages())
-							<div class="card-footer bg-white border-top">
-								{{ $rooms->links() }}
-							</div>
-						@endif
+						</x-module-table>
 					</div>
 				</div>
 			</div>

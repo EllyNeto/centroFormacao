@@ -57,7 +57,7 @@ class DemoDataSeederTest extends TestCase
         $this->assertSame(3, User::count());
         $this->assertSame(7, Course::count());
         $this->assertSame(3, Course::where('status', true)->where('duration_unit', Course::DURATION_UNIT_MONTHS)->count());
-        $this->assertSame(3, Course::where('status', true)->where('duration_unit', Course::DURATION_UNIT_DAYS)->count());
+        $this->assertSame(3, Course::where('status', true)->where('duration_unit', Course::DURATION_UNIT_WEEKS)->count());
         $this->assertSame(6, Classroom::count());
         $this->assertSame(6, Teacher::count());
         $this->assertSame(8, Room::count());

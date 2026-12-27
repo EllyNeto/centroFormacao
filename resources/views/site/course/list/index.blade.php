@@ -37,15 +37,15 @@
             @php
                 $areaDotClasses = [
                     'all' => 'bg-slate-400',
-                    \App\Models\Course::AREA_TECHNOLOGY => 'bg-sky-400',
-                    \App\Models\Course::AREA_ADMINISTRATION => 'bg-emerald-400',
-                    \App\Models\Course::AREA_OTHER => 'bg-violet-400',
+                    'tecnologia' => 'bg-sky-400',
+                    'administracao' => 'bg-emerald-400',
+                    'diversos' => 'bg-violet-400',
                 ];
 
                 $areaBadgeClasses = [
-                    \App\Models\Course::AREA_TECHNOLOGY => 'bg-slate-950/75 text-sky-100 ring-1 ring-sky-400/35',
-                    \App\Models\Course::AREA_ADMINISTRATION => 'bg-slate-950/75 text-emerald-100 ring-1 ring-emerald-400/35',
-                    \App\Models\Course::AREA_OTHER => 'bg-slate-950/75 text-violet-100 ring-1 ring-violet-400/35',
+                    'tecnologia' => 'bg-slate-950/75 text-sky-100 ring-1 ring-sky-400/35',
+                    'administracao' => 'bg-slate-950/75 text-emerald-100 ring-1 ring-emerald-400/35',
+                    'diversos' => 'bg-slate-950/75 text-violet-100 ring-1 ring-violet-400/35',
                 ];
             @endphp
 

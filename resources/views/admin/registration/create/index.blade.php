@@ -94,8 +94,8 @@
                                 </div>
 
                                 <div class="col-md-4">
-                                    <label for="reg_candidate_bi" class="form-label text-primary font-w600">Número do BI</label>
-                                    <input type="text" id="reg_candidate_bi" class="form-control cf-reg-autofill-input" value="{{ $selectedEnrollment->number_of_identify ?? '' }}" readonly>
+                                    <label for="reg_candidate_bi" class="form-label text-primary font-w600">Documento de Identificação</label>
+                                    <input type="text" id="reg_candidate_bi" class="form-control cf-reg-autofill-input" value="{{ $selectedEnrollment ? $selectedEnrollment->formattedDocument() : '' }}" readonly>
                                 </div>
 
                                 <div class="col-md-4">
@@ -148,11 +148,8 @@
                                 <div class="col-md-4">
                                     <label for="status" class="form-label text-primary font-w600">Estado <span class="text-danger">*</span></label>
                                     <select id="status" name="status" class="form-control select2-select @error('status') is-invalid @enderror" required>
-                                        @foreach (\App\Models\Registration::STATUSES as $statusOption)
-                                            <option value="{{ $statusOption }}" {{ old('status', \App\Models\Registration::STATUS_ACTIVE) == $statusOption ? 'selected' : '' }}>
-                                                {{ $statusOption }}
-                                            </option>
-                                        @endforeach
+                                        <option value="Activo" {{ old('status', 'Activo') == 'Activo' ? 'selected' : '' }}>Activo</option>
+                                        <option value="Desactivado" {{ old('status', 'Activo') == 'Desactivado' ? 'selected' : '' }}>Desactivado</option>
                                     </select>
                                     @error('status')
                                         <div class="invalid-feedback">{{ $message }}</div>

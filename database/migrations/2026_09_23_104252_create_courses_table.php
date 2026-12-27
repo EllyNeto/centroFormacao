@@ -22,12 +22,15 @@ class CreateCoursesTable extends Migration
         Schema::create('courses', function (Blueprint $table) {
             $table->id();
 
-            // Dados principais e descrição do curso
+            // Dados principais, área formativa, descrição e imagem ilustrativa do curso
             $table->string('name');
+            $table->string('area', 40)->nullable();
             $table->text('description');
+            $table->string('image')->nullable();
 
-            // Carga horária (em horas), estado activo/inactivo e valor da propina
+            // Carga horária (em semanas ou meses), estado activo/inactivo e valor da propina
             $table->integer('duration');
+            $table->string('duration_unit', 16)->default('weeks');
             $table->boolean('status');
             $table->decimal('value', 12, 2);
 

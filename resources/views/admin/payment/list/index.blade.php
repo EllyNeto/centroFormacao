@@ -67,7 +67,7 @@
         {{-- 2. Cartão Principal da Tabela --}}
         <div class="row">
             <div class="col-xl-12">
-                <div class="card">
+                <div class="card" id="accordion-four">
                     <div class="card-header flex-wrap d-flex justify-content-between px-4 py-3 align-items-center gap-2">
                         <h4 class="card-title mb-0">Pagamentos</h4>
                         <div class="d-flex flex-wrap gap-2">
@@ -149,22 +149,21 @@
                             </div>
                         </form>
 
-                        {{-- Tabela de Pagamentos --}}
-                        <div class="table-responsive">
-                            <table class="table table-hover style-1 custom-table cf-mobile-cards">
-                                <thead>
-                                    <tr>
-                                        <th>Factura</th>
-                                        <th>Candidato / Curso</th>
-                                        <th>Matrícula</th>
-                                        <th>Montante</th>
-                                        <th>Método / Data</th>
-                                        <th>Estado</th>
-                                        <th class="text-end">Acções</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse ($payments as $payment)
+                        {{-- Tabela Responsiva de Pagamentos (Modelo Único) --}}
+                        <x-module-table :paginator="$payments">
+                            <x-slot:head>
+                                <tr>
+                                    <th>Factura</th>
+                                    <th>Candidato / Curso</th>
+                                    <th>Matrícula</th>
+                                    <th>Montante</th>
+                                    <th>Método / Data</th>
+                                    <th>Estado</th>
+                                    <th class="text-end">Acções</th>
+                                </tr>
+                            </x-slot:head>
+
+                            @forelse ($payments as $payment)
                                         <tr>
                                             <td data-label="Factura">
                                                 <div class="cf-cell-content">
@@ -174,7 +173,7 @@
                                                     @if ($payment->hasReceipt())
                                                         <small class="d-block text-success font-w600">{{ $payment->receipt_number }}</small>
                                                     @endif
-                                                    <small class="d-block text-muted">{{ $payment->payment_type ?: \App\Models\Payment::TYPE_TUITION }}</small>
+                                                    <small class="d-block text-muted">{{ $payment->payment_type ?: 'Propina do Curso' }}</small>
                                                 </div>
                                             </td>
 
@@ -274,16 +273,7 @@
                                             </td>
                                         </tr>
                                     @endforelse
-                                </tbody>
-                            </table>
-                        </div>
-
-                        {{-- Paginação dos pagamentos preservando filtros activos --}}
-                        @if ($payments instanceof \Illuminate\Pagination\LengthAwarePaginator && $payments->hasPages())
-                            <div class="card-footer bg-white border-top">
-                                {{ $payments->links() }}
-                            </div>
-                        @endif
+                        </x-module-table>
                     </div>
                 </div>
             </div>

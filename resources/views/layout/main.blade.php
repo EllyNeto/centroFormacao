@@ -11,7 +11,18 @@
         return asset($relativePath).'?v='.$version;
     };
 
-    $needsDataTables = request()->routeIs('course.index', 'classroom.index', 'teacher.index', 'enrollment.index');
+    $needsDataTables = request()->routeIs(
+        'course.index',
+        'classroom.index',
+        'teacher.index',
+        'room.index',
+        'enrollment.index',
+        'registration.index',
+        'student.index',
+        'payment.index',
+        'user.index',
+        'activity-log.index',
+    );
     $needsCharts = request()->routeIs('dashboard.*', 'report.*');
     $needsSelect2 = request()->routeIs(
         'enrollment.create',
@@ -172,8 +183,14 @@
 		<script src="{{ asset('vendor/select2/js/select2.full.min.js') }}"></script>
 	@endif
 
+	@if (request()->routeIs('course.create', 'course.edit'))
+		<script src="{{ $assetUrl('js/course-form.js') }}"></script>
+	@endif
 	@if (request()->routeIs('room.create', 'room.edit'))
 		<script src="{{ $assetUrl('js/turma-form.js') }}"></script>
+	@endif
+	@if (request()->routeIs('enrollment.create', 'enrollment.edit', 'teacher.create', 'teacher.edit'))
+		<script src="{{ $assetUrl('js/document-type-form.js') }}"></script>
 	@endif
 	@if (request()->routeIs('enrollment.create', 'enrollment.edit'))
 		<script src="{{ $assetUrl('js/enrollment-form.js') }}"></script>

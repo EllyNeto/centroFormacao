@@ -46,15 +46,18 @@
             return;
         }
 
-        // Evita dupla paginação caso a listagem já possua paginação server-side do Laravel
+        // Garante o modelo único de tabela (Cursos) com paginação, contagem e selector de registos
         var hasServerPagination = $table.closest('.card').find('.pagination').length > 0;
+        var allowLastColumnSort = $table.attr('data-orderable-last') === 'true';
 
         $table.DataTable({
             paging: !hasServerPagination,
             info: !hasServerPagination,
             lengthChange: !hasServerPagination,
+            pageLength: 10,
+            lengthMenu: [10, 25, 50, 100],
             order: [],
-            columnDefs: [
+            columnDefs: allowLastColumnSort ? [] : [
                 { orderable: false, targets: -1 }
             ]
         });

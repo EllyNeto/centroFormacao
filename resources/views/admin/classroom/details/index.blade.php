@@ -9,7 +9,7 @@
 
 @section('content')
 @php
-    $rooms = (class_exists(\App\Models\Room::class) && \Illuminate\Support\Facades\Schema::hasTable('rooms')) ? $classroom->rooms : collect();
+    $rooms = $classroom->rooms ?? collect();
 @endphp
 
 {{-- Estrutura principal da página --}}
